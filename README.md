@@ -16,7 +16,7 @@ Or open `lumen-ascent.html` in Chrome, Edge or Firefox. No install and no intern
 | F | Block; just before a hit it parries |
 | 1, 2, 3, 4 | Abilities (made stronger for gold on the skills screen) |
 | Q, E, T | Potion, open chest or finish a fallen boss, lock on |
-| I, K, Esc | Inventory and skins, skills, pause |
+| I or Tab, K, Esc | Inventory and skins, skills, pause |
 
 Climb by walking into walls with vines, ice holds or chains and holding W.
 

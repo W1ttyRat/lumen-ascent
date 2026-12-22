@@ -596,15 +596,17 @@ export function createUi(G) {
     e.stopImmediatePropagation(); G.audio?.unlock?.();
     if (current === 'loading') { e.preventDefault(); return; }
     kbd = true; root.classList.add('kbd');
-    const range = e.target.type === 'range';
+    const range = e.target.type === 'range', bag = !dialog && (current === 'inventory' || current === 'skills'), tab = bag && c === 'Tab' && !e.shiftKey; // Tab opens and closes the inventory; arrows and Shift+Tab move the focus
     if (show3d) { e.preventDefault(); if (!e.repeat) skipShow(); return; }
     if (c === 'Escape' || (c === 'KeyP' && current === 'pause')) { e.preventDefault(); if (!e.repeat) back(); }
     else if (c.startsWith('Arrow')) { if (range && (c === 'ArrowLeft' || c === 'ArrowRight')) return; e.preventDefault(); move(c === 'ArrowRight' ? 1 : c === 'ArrowLeft' ? -1 : 0, c === 'ArrowDown' ? 1 : c === 'ArrowUp' ? -1 : 0); }
-    else if (c === 'Tab') {
+    else if (tab && e.repeat) e.preventDefault();
+    else if (c === 'Tab' && !tab) {
       e.preventDefault(); const f = focusables(), i = f.indexOf(document.activeElement);
       f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus();
-    } else if (!dialog && !e.repeat && (c === 'KeyI' || c === 'KeyK') && (current === 'inventory' || current === 'skills')) {
-      const want = c === 'KeyI' ? 'inventory' : 'skills'; if (current === want) { picked = null; back(); } else set(want);
+    } else if (bag && !e.repeat && (tab || c === 'KeyI' || c === 'KeyK')) {
+      e.preventDefault();
+      const want = c === 'KeyK' ? 'skills' : 'inventory'; if (current === want) { picked = null; back(); } else set(want);
     } else if ((c === 'Enter' || c === 'Space') && !focusables().includes(document.activeElement)) { e.preventDefault(); move(0, 0); }
   }, true);
   let pad = 0, padAt = 0;
