@@ -49,6 +49,8 @@ In the browser console, `__G` is the live game state. `__G.startLevel(1)` jumps 
 | Random enemies and chests | `src/scatter.js` |
 | Boss entrances, finisher | `src/cutscene.js`, `src/finisher.js` |
 | Levels | `src/levels/` (run `npm run check` afterwards) |
+| Item sets and their bonuses | `src/sets.js` |
+| Item icons | `src/icons.js` |
 | Merchant odds | `BOX` and `WAGER` in `src/rpg.js` |
 | Menus and HUD | `src/ui.js`, `src/ui.css` |
 | Sky, light, post effects, quality settings | `src/render.js` |

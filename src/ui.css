@@ -160,6 +160,7 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 #ui .tip-pop ul { list-style: none; } #ui .tip-pop li { display: flex; justify-content: space-between; gap: 1rem; } #ui .tip-pop li.big { font-size: 1.2rem; }
 #ui .up-c { color: var(--good); } #ui .down-c { color: var(--bad); }
 #ui .tip-pop .vs { margin-top: .6rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+#ui .tip-pop .set { margin-top: .6rem; padding-top: .5rem; border-top: 1px solid var(--line); } #ui .set b, #ui .setline b { color: var(--s); font-weight: 400; } #ui .set p { display: flex; gap: .55rem; color: var(--ash); font-size: .95rem; line-height: 1.3; margin-top: .2rem; opacity: .75; } #ui .set p i { font-style: normal; min-width: .7rem; } #ui .set p.on { color: #fff; opacity: 1; } #ui .set p.on i { color: var(--s); } #ui .setline { margin-top: .35rem; font-size: .95rem; line-height: 1.3; }
 #ui .tip-pop .lore { font-style: italic; font-family: var(--display); color: #bfae86; margin-top: .6rem; line-height: 1.35; text-wrap: pretty; }
 #ui .tip-pop .acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; } #ui .tip-pop .hint { margin-top: .6rem; color: var(--ash); font-size: .95rem; }
 

@@ -6,6 +6,7 @@ import { createRender } from './render.js';
 import { createVfx } from './vfx.js';
 import { createAudio } from './audio.js';
 import { createRpg } from './rpg.js';
+import { createSetPowers } from './sets.js';
 import { createUi } from './ui.js';
 import { createInput } from './input.js';
 import { createEnemies } from './enemies.js';
@@ -60,7 +61,7 @@ async function boot() {
   G.preview = createPreview(G);
   G.enemies = createEnemies(G);
   G.player = createPlayer(G);
-  const world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G);
+  const world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G), powers = createSetPowers(G);
   const run = { time: 0, kills: 0, xp: 0, gold: 0 };
   let menu = null, loading = false, panel = null, bossDead = 0, deadT = 0;
 
@@ -197,7 +198,7 @@ async function boot() {
       if (G.state === 'playing') run.time += dt;
       G.level.update?.(dt, G.time, G.player.pos);
       G.player.update(dt); G.enemies.update(dt);
-      if (G.state === 'playing') { world.update(dt); objective(dt); }
+      if (G.state === 'playing') { world.update(dt); powers.update(dt); objective(dt); }
       G.vfx.update(dt); if (G.state !== 'cutscene') G.player.updateCamera(dt);
       if (deadT > 0 && (deadT -= dt) <= 0) { G.input.unlock(); G.ui.show('death'); }
       if (bossDead > 0 && G.state === 'playing' && (bossDead -= dt) <= 0) completeLevel();

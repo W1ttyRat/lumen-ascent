@@ -722,6 +722,8 @@ export function createPlayer(G) {
       const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z; cutPos.copy(camera.position); cutRot.copy(camera.quaternion); cutT = cutDur = seconds; follow.copy(pos); dist = zoom; fovNow = camera.fov;
       setYaw(Math.atan2(dx, dz)); camYaw = yaw; camPitch = clamp(-Math.atan2(e.height * 0.5 - 1.6, Math.hypot(dx, dz)), -0.45, 0.1);
     },
+    /** Quiet healing, a little every frame. */
+    regen(n) { if (alive) hp = Math.min(maxHp(), hp + n); },
     heal(n) {
       n = Math.min(maxHp() - hp, Math.max(0, num(n, 0))); if (!alive || n <= 0) return 0;
       hp += n; events.emit('player:heal', { amount: n }); G.vfx?.burst?.('heal', center(c), {}); popup(n, 'heal'); G.render?.pulse?.('heal', 0.6); return n;

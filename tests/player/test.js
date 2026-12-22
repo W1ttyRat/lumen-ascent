@@ -121,4 +121,11 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
   const s = mk(), r = s.G.rpg, it = r.rollLoot({ level: 1, slot: 'weapon', kind: 'spear', element: 'ice', rarity: 'rare', force: true }); ok(it.kind === 'spear' && it.element === 'ice', 'roll'); r.addItem(it); r.equip(r.inventory[0]); s.press('attack'); s.step(0.6); const a = s.E.arcs[0]; ok(a.range > 3.9 && a.angle < 1.3 && a.element === 'ice' && !a.finisher, 'spear hit');
   r.restock(); ok(r.stock.length === 6 && r.stock.filter((i) => i.element).length >= 2, 'stock'); r.gold = 0; ok(!r.buy(r.stock[0].id), 'too poor'); r.gold = 1e6; const id = r.stock[0].id; ok(r.buy(id) && r.stock.length === 5 && !r.buy(id), 'bought once');
 }
+{ // sets: bonuses at 2, 4 and 6 pieces, kept in the save, smart drops
+  const r = mk().G.rpg, base = r.stats.maxHp; r.addXp(20000); r.rollSet({ boss: 'mossking' }); const wear = () => { const it = r.rollSet({ boss: 'mossking', level: 5 }); r.addItem(it); r.equip(r.inventory.at(-1)); return it; };
+  const seen = new Set(); for (let i = 0; i < 6; i++) seen.add(wear().slot); ok(seen.size === 6, 'six pieces fill six slots'); ok(r.setPower === 'root' && r.setCount('root') === 6, 'full set'); ok(r.stats.maxHp > base, 'life');
+  const full = r.stats.armor; const bare = { ...r.equipment.amulet }; r.unequip('amulet'); r.unequip('gloves'); r.unequip('boots'); ok(!r.setPower && r.setCount('root') === 3 && r.stats.armor < full, 'broken set');
+  ok(r.rollSet({ boss: 'nyxar' }).set === 'void' && r.rollSet({ boss: 'nyxar', level: 9 }).name.startsWith('Voidwalker'), 'boss drops its own set'); r.addItem({ ...bare, id: 'i77777', set: 'constructor' }); ok(!r.inventory.at(-1).set, 'unknown set dropped');
+  r.completeLevel(4); ok(r.progress.unlockedLevel === 5, 'later levels unlock');
+}
 console.log(`${n - fails}/${n} assertions passed`); process.exitCode = fails ? 1 : 0;

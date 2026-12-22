@@ -1244,7 +1244,7 @@ export function createEnemies(G) {
       guard('rewards', () => {
         if (e.gold) G.rpg.addGold(e.gold);
         const tier = e.def.loot || e.isBoss ? e.def.loot || 'boss' : e.isElite ? 'elite' : 'common';
-        if (!e.summoned) for (let k = 0; k < (e.isBoss ? 2 : e.drops); k++) { const item = G.rpg.rollLoot({ level: e.level, tier }); if (item) G.rpg.addItem(item); }
+        if (!e.summoned) for (let k = 0; k < (e.isBoss ? 2 : e.drops); k++) { const item = e.isBoss ? G.rpg.rollSet({ level: e.level, boss: k ? undefined : e.type }) : G.rpg.rollLoot({ level: e.level, tier }); if (item) G.rpg.addItem(item); }
         G.rpg.addXp(e.xp);
       });
     }
