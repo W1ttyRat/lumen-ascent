@@ -628,6 +628,7 @@ export function createLevel(G) {
     name: 'Frostspire', subtitle: 'The Shattered Citadel', group, heightAt, colliders, climbs, spawn: { pos: gp(-50, 101), yaw: Math.atan2(20, -30) }, bounds: { minX: -114, maxX: 114, minZ: -101, maxZ: 112 }, killY: -20,
     hazards: [{ type: 'spikes', test: inRavine, dps: 0, instakill: true }, { type: 'spikes', test: inCrev, dps: 0, instakill: true }],
     spawns, boss: { type: 'jotunn', pos: V(PEAK.x, TOP + 0.05, PEAK.z - 6), level: 8, trigger: { center: V(PEAK.x, TOP, PEAK.z + 12), radius: 7 }, arena: { center: V(PEAK.x, TOP, PEAK.z), radius: 20 } },
+    merchant: { pos: gp(40, 48), yaw: 0.22 }, loot: [[-41, 61], [27, -11], [47, 66], [1, 92], [-35, -56], [-32, 98], [-2, -62], [23, 46], [-17, 81], [60, 46]].map(([x, z]) => gp(x, z)),
     checkpoints, chests, potions, path,
     env: {
       sky: { top: 0x040a1c, horizon: 0x2b4a78, bottom: 0x0a1424, sunColor: 0xdfeaff, sunSize: 0.022, clouds: 0.28, cloudColor: 0x33486c, stars: 1, aurora: 1 }, sunDir: V(-0.62, 0.56, 0.12).normalize(), sunColor: 0xa9c6ff, sunIntensity: 2.3,

@@ -716,6 +716,7 @@ export function createLevel(G) {
     name: 'Verdant Hollow', subtitle: 'Where the old kings sleep beneath the roots', group, heightAt, colliders, climbs, spawn: { pos: P(0, -100), yaw: 0 },
     bounds: { minX: -110, maxX: 110, minZ: -112, maxZ: 120 }, killY: -20, hazards: [], spawns,
     boss: { type: 'mossking', pos: V3(-15, AY, 98), level: 4, trigger: { center: V3(-3, AY, 98), radius: 7 }, arena: { center: V3(-10, AY, 98), radius: 14.5 } }, checkpoints, chests, potions, path, music: 'forest',
+    merchant: { pos: P(-40, 51), yaw: 1.77 }, loot: [[-50, 24], [18, -48], [-15, -42], [14, 72], [-41, 61], [-28, 41], [5, 35], [32, 83], [31, -5]].map(([x, z]) => P(x, z)),
     env: { sky: { top: 0x3f6da8, horizon: 0xf3c58e, bottom: 0x8a7a62, sunColor: 0xffd9a0, sunSize: 1, clouds: 0.5, cloudColor: 0xffe2c4, stars: 0, aurora: 0 }, sunDir: SUN.clone(), sunColor: 0xffd3a0, sunIntensity: 4.2, hemiSky: 0xb4cdee, hemiGround: 0x6a6a44, hemiIntensity: 1.25, envIntensity: 1.0, fogColor: 0xc9c0b0, fogDensity: 0.0014, heightFog: { y: 4, density: 0.0035, falloff: 0.09, max: 0.42 }, exposure: 1.0, bloom: { strength: 0.35, radius: 0.6, threshold: 0.92 }, grade: { tint: 0xfff1dc, saturation: 1.08, contrast: 1.06, vignette: 0.25 }, ambient: 'fireflies' },
     update(dt, time, p) {
       U.uTime.value = time; if (!p) return;

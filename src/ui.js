@@ -1,5 +1,5 @@
 import css from './ui.css';
-import { STAT_INFO, SLOTS, RARITIES, BRANCHES, MAX_LEVEL, MAX_TEMPER } from './rpg.js';
+import { STAT_INFO, SLOTS, RARITIES, BRANCHES, MAX_LEVEL, MAX_TEMPER, BOX, WAGER } from './rpg.js';
 import { clamp, rng } from './util.js';
 
 /*
@@ -53,6 +53,8 @@ const LEVELS = [
   { name: 'Verdant Hollow', sub: 'Where the old kings sleep beneath the roots', art: 'forest' },
   { name: 'Frostspire', sub: 'The Shattered Citadel', art: 'frost' },
   { name: 'Cinder Citadel', sub: 'Where the mountain burns and the Warlord waits', art: 'ember' },
+  { name: 'Sunken Necropolis', sub: 'Where the sun was buried with its queen', art: 'desert' },
+  { name: 'Shattered Firmament', sub: 'What was left when the sky came down', art: 'astral' },
 ];
 const TIPS = [
   'Block at the last moment to parry. A parried enemy is open to a heavy strike.',
@@ -64,6 +66,9 @@ const TIPS = [
   'Spare gold can temper your gear up to five times, or buy potions, from the inventory.',
   'A marked circle on the ground shows where a blow will land. Leave it before it fills.',
   'Press T to lock on to an enemy. It helps most against a single strong foe.',
+  'Something glints away from the road. Leave the path now and then.',
+  'Every level hides a merchant. His boxes can hold a legend, or nothing at all.',
+  'The Empress and the Hollow Star change their rhythm after they hit you. Wait for the blow, not the beat.',
   'Better armour changes how you look as well as how you fight.',
 ];
 const CONTROLS = [
@@ -71,7 +76,7 @@ const CONTROLS = [
   ['Light attack', '@Left mouse'], ['Heavy attack', '@Right mouse'], ['Block, parry', 'F'], ['Lock on', 'T|@or middle mouse'],
   ['Lumen Wave', '1'], ['Radiant Nova', '2'], ['Aegis', '3'], ['Drink potion', 'Q'], ['Interact', 'E'], ['Inventory', 'I|Tab'], ['Skills', 'K'], ['Pause', 'Esc|P'],
 ];
-const BOSS_TITLE = { mossking: 'Root and stone of the old forest', jotunn: 'Last giant of the ice', warlord: 'Lord of the burning crown' };
+const BOSS_TITLE = { mossking: 'Root and stone of the old forest', jotunn: 'Last giant of the ice', warlord: 'Lord of the burning crown', scorpion: 'She who sleeps beneath the sand', nyxar: 'The light that ate the sky' };
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 function statText(k, v, sign = false) {
@@ -87,6 +92,8 @@ function landscape(kind, w, h) {
     forest: { sky: ['#0d2a2c', '#4e7f6c', '#d8c78c'], r: ['#5f8d78', '#3a6a58', '#21493d', '#122d27', '#081814'], orb: ['#fff3c4', 0.68, 0.36, 0.05], tree: 1 },
     frost: { sky: ['#081430', '#224a7a', '#8fb8d4'], r: ['#86abc8', '#567fa6', '#345a82', '#1c395a', '#0c1c30'], orb: ['#eaf4ff', 0.26, 0.2, 0.035], aurora: 1 },
     ember: { sky: ['#12060a', '#5c1812', '#f0843a'], r: ['#8c3420', '#5a1f17', '#371311', '#1e0b0c', '#0d0506'], orb: ['#ffd08a', 0.5, 0.45, 0.075], lava: 1 },
+    desert: { sky: ['#1d5a90', '#7fb0c8', '#f6d79c'], r: ['#d8b078', '#c08a50', '#94602f', '#5c381c', '#2c1a0e'], orb: ['#fff6d8', 0.62, 0.24, 0.05], pyramid: 1 },
+    astral: { sky: ['#07031c', '#2c1468', '#8a4fd0'], r: ['#6a48b8', '#452c8c', '#2c1a62', '#190e3e', '#0b0620'], orb: ['#d8c0ff', 0.7, 0.24, 0.07], aurora: 1, isles: 1 },
   }[kind], R = rng(kind.length * 7919 + kind.charCodeAt(0)), id = kind + w;
   let s = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="s${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${P.sky[0]}"/><stop offset=".42" stop-color="${P.sky[1]}"/><stop offset=".72" stop-color="${P.sky[2]}"/></linearGradient><radialGradient id="o${id}"><stop stop-color="${P.orb[0]}"/><stop offset=".22" stop-color="${P.orb[0]}" stop-opacity=".5"/><stop offset="1" stop-color="${P.orb[0]}" stop-opacity="0"/></radialGradient><linearGradient id="m${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${P.sky[2]}" stop-opacity="0"/><stop offset="1" stop-color="${P.sky[2]}" stop-opacity=".34"/></linearGradient><filter id="b${id}" x="-20%" y="-120%" width="140%" height="340%"><feGaussianBlur stdDeviation="${h / 45}"/></filter></defs><rect width="${w}" height="${h}" fill="url(#s${id})"/>`;
   for (let i = 0; i < 60; i++) s += `<circle cx="${(R() * w).toFixed(0)}" cy="${(R() * h * 0.4).toFixed(0)}" r="${(0.4 + R() * 0.9).toFixed(1)}" fill="#fff" opacity="${(0.15 + R() * 0.6).toFixed(2)}"/>`;
@@ -97,7 +104,7 @@ function landscape(kind, w, h) {
     let y0 = 0, jag = 0; const n = Math.round(w > h ? 90 : 46), ph = R() * 6;
     for (let i = 0; i <= n; i++) {
       const x = (i / n) * w; jag = jag * 0.62 + (R() - 0.5) * 0.3;
-      y0 = base - amp * (Math.exp(-(((x - peak) / (Math.min(w, h * 1.3) * (0.17 + l * 0.05))) ** 2)) * (l < 3 ? 1.05 : 0.35) + 0.22 * Math.sin(x / (w * 0.09) + ph) + jag * (P.tree && l > 1 ? 0.3 : 0.75));
+      y0 = base - amp * (Math.exp(-(((x - peak) / (Math.min(w, h * 1.3) * (0.17 + l * 0.05))) ** 2)) * (l < 3 ? 1.05 : 0.35) + 0.22 * Math.sin(x / (w * 0.09) + ph) + jag * (P.pyramid ? 0.08 : P.tree && l > 1 ? 0.3 : 0.75));
       pts.push([x, y0]);
     }
     let d = `M0 ${h}L` + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L') + `L${w} ${h}z`;
@@ -107,6 +114,8 @@ function landscape(kind, w, h) {
     }
     s += `<path d="${d}" fill="${c}"/>`;
     if (P.lava && l === 2) s += `<path d="M${peak} ${(base - amp * 0.8).toFixed(0)}l${w * 0.012} ${h * 0.07}l${-w * 0.03} ${h * 0.07}l${w * 0.035} ${h * 0.09}l${-w * 0.02} ${h * 0.1}" fill="none" stroke="#ff8a36" stroke-width="${h * 0.006}" stroke-linejoin="round" opacity=".95"/>`;
+    if (P.pyramid && l === 1) { const a = Math.min(w, h) * 0.36, X = w * 0.45, Y = h * 0.74; for (let i = 0; i < 5; i++) { const q = a * (1 - i * 0.19), y = Y - i * h * 0.075; s += `<path d="M${X - q} ${y}h${q * 2}v${-h * 0.076}h${-q * 2}z" fill="#b98448"/><path d="M${X + q * 0.35} ${y}h${q * 0.65}v${-h * 0.076}h${-q * 0.65}z" fill="#8a5a30"/>`; } s += `<path d="M${X} ${Y - h * 0.5}l${h * 0.045} ${h * 0.075}h${-h * 0.09}z" fill="#ffe08a"/>`; }
+    if (P.isles && l === 1) for (let i = 0; i < 6; i++) { const x = w * (0.14 + i * 0.15), y = h * (0.62 - i * 0.075), q = Math.min(w, h) * (0.13 - i * 0.008); s += `<path d="M${x - q} ${y}L${x + q} ${y}L${x + q * 0.35} ${y + q * 0.8}L${x} ${y + q * 1.5}L${x - q * 0.45} ${y + q * 0.7}z" fill="#22124e"/><path d="M${x - q * 0.5} ${y}l${q * 0.14} ${-q * 0.8}l${q * 0.2} ${q * 0.8}zM${x + q * 0.1} ${y}l${q * 0.22} ${-q * 0.5}l${q * 0.16} ${q * 0.5}z" fill="#b48aff"/>`; }
     if (l < 4) s += `<rect y="${base - amp * 0.4}" width="${w}" height="${h}" fill="url(#m${id})" opacity="${0.75 - l * 0.17}"/>`;
   });
   if (P.lava) for (let i = 0; i < 46; i++) s += `<circle cx="${(R() * w).toFixed(0)}" cy="${(h * (0.35 + R() * 0.6)).toFixed(0)}" r="${(0.6 + R() * 1.8).toFixed(1)}" fill="#ffb060" opacity="${(0.3 + R() * 0.6).toFixed(2)}"/>`;
@@ -326,9 +335,16 @@ export function createUi(G) {
         return `<section class="tree"><div class="tname"><h3>${b.name}</h3><p class="muted">${rpg.branchPoints(b.id)} spent</p></div><svg class="lines" viewBox="0 0 23 29" fill="none">${list.filter((s) => s.requires).map((s) => line(rpg.skills.find((q) => q.id === s.requires), s)).join('')}</svg>${list.map((s) => `<button class="node ${s.rank ? 'own' : ''} ${rpg.canLearn(s.id).ok ? 'can' : ''} ${s.branchPoints ? 'cap' : ''}" style="left:${X(s)}rem;top:${Y(s)}rem" data-key="n${s.id}" data-act="learn:${s.id}" data-skill="${s.id}"><span class="gem">${ic(s.icon, '')}</span><span class="nm">${esc(s.name)}</span><span class="pips">${Array.from({ length: s.maxRank }, (_, i) => `<i class="${i < s.rank ? 'on' : ''}"></i>`).join('')}</span></button>`).join('')}</section>`;
       }).join('')}</div><div class="skillfoot">${skillFoot()}</div></div></div>`;
     },
+    merchant() {
+      const stakes = [...new Set([25, 100, 500].filter((n) => n < rpg.gold))], pc = (n) => `${Math.round(n * 100)}%`, cost = rpg.boxCost(), empty = 1 - BOX.reduce((n, [, p]) => n + p, 0);
+      return `<div class="screen scrim"><div class="frame">${head('Wandering merchant', purse())}<p class="deal ${deal.kind || ''}" role="status" data-n="${deal.n || 0}">${esc(deal.text || 'Gold for wonders, traveller. No promises, no refunds.')}</p><div class="trade">
+        <section><h3>Mystery box</h3><p class="muted">Could be a legend. Could be dust.</p><dl class="stats">${BOX.map(([k, p]) => `<dt class="r-${k}">${{ potion: 'Two potions', gold: 'Some gold' }[k] || `${k[0].toUpperCase()}${k.slice(1)} item`}</dt><dd>${pc(p)}</dd>`).join('')}<dt>Nothing</dt><dd>${pc(empty)}</dd></dl>${btn('box', `Open one<i class="coin">${svg('coin')}</i>${fmt(cost)}`, 'main', rpg.gold < cost ? 'disabled' : '')}</section>
+        <section><h3>Double or nothing</h3><p class="muted">Offer gold and he throws a coin.</p><dl class="stats"><dt>Twice your gold</dt><dd>${pc(WAGER.double)}</dd><dt>Five times your gold</dt><dd>${pc(WAGER.jackpot)}</dd><dt>You lose it</dt><dd>${pc(1 - WAGER.double - WAGER.jackpot)}</dd></dl>${stakes.map((n) => btn(`wager:${n}`, `Offer ${fmt(n)}`)).join('')}${btn('allin', `Offer everything, ${fmt(rpg.gold)}`, '', rpg.gold < 1 ? 'disabled' : '')}</section>
+        <section><h3>Potions</h3><p class="muted">The honest part of the trade.</p><dl class="stats"><dt>You carry</dt><dd>${rpg.potions} of ${rpg.maxPotions}</dd></dl>${btn('potion', `Buy one<i class="coin">${svg('coin')}</i>${rpg.potionCost()}`, '', rpg.gold < rpg.potionCost() || rpg.potions >= rpg.maxPotions ? 'disabled' : '')}</section></div></div></div>`;
+    },
     death: () => `<div class="screen death"><h2>Your light fades</h2><div class="column">${btn('respawn', 'Rise at the last beacon', 'main')}${btn('quit', 'Quit to title')}</div></div>`,
     levelcomplete: () => won(summary.name || levelInfo(G.levelIndex || 0).name, 'The guardian has fallen. The way up is open.', `${btn('next', 'Climb on', 'main')}${btn('go:inventory', 'Inventory')}${btn('go:skills', 'Skills')}${btn('quit', 'Quit to title')}`),
-    victory: () => won('The summit is yours', 'The warlord is dead and the first light burns again above the clouds. Return to any level with your gear, your skills and the Prism skin.', btn('quit', 'Return to title', 'main')),
+    victory: () => won('The summit is yours', 'The Hollow Star has gone out and the first light burns again in an open sky. Return to any level with your gear, your skills and the Prism skin.', btn('quit', 'Return to title', 'main')),
   };
   const pct = (v) => `${Math.round(v * 100)}%`, pct1 = (v) => `${+(v * 100).toFixed(1)}%`;
   function won(title, sub, buttons) {
@@ -404,7 +420,7 @@ export function createUi(G) {
     if (dialog) return closeDialog();
     if (current === 'inventory' && picked) { const k = anchorOf(picked); picked = null; hideTip(); k?.classList.remove('picked'); k?.focus(); return; }
     if (stack.length) return set(stack.pop());
-    if (current === 'pause') leave('ui:resume'); else if (current === 'inventory' || current === 'skills' || current === 'settings' || current === 'controls') leave('ui:closepanel'); else if (current === 'levelselect') set('title');
+    if (current === 'pause') leave('ui:resume'); else if (current === 'inventory' || current === 'skills' || current === 'settings' || current === 'controls' || current === 'merchant') leave('ui:closepanel'); else if (current === 'levelselect') set('title');
   }
   function confirm(title, body, yes, fn) {
     closeDialog(); const from = document.activeElement; dialog = add('dialog'); dialog.fn = fn; dialog.from = from;
@@ -421,7 +437,7 @@ export function createUi(G) {
     switch (a) {
       case 'go': open(b); break;
       case 'swap': set(b); break;
-      case 'back': back(); break;
+      case 'back': deal = {}; back(); break;
       case 'resume': leave('ui:resume'); break;
       case 'continue': E.emit('ui:continue', {}); break;
       case 'newgame': if (rpg.hasSave()) confirm('Start over?', 'A new game replaces your saved hero. Skins you have unlocked are kept.', 'Start over', () => E.emit('ui:newgame', {})); else E.emit('ui:newgame', {}); break;
@@ -435,9 +451,12 @@ export function createUi(G) {
       case 'set': { const v = b === 'quality' ? c : c === 'true'; setSetting(b, v); for (const o of el.parentElement.children) o.setAttribute('aria-checked', o === el); break; }
       case 'attr': rpg.spendPoint(b); break;
       case 'skin': if (!rpg.setSkin(b)) { const s = rpg.skins.find((k) => k.id === b); $('.skinnote', screenEl).textContent = `${s.name}. ${s.lock || 'Locked'}.`; } else render(true); break;
-      case 'learn': focusSkill = b; if (!rpg.learn(b)) skillHover(b); break;
+      case 'learn': focusSkill = b; if (rpg.learn(b)) queueMicrotask(() => shine(b)); else skillHover(b); break; // after the redraw that learning queues
       case 'respec': confirm('Reset all points?', `Every attribute and skill point is returned for ${rpg.respecCost()} gold.`, 'Reset', () => rpg.respec()); break;
       case 'potion': rpg.buyPotion(); break;
+      case 'box': { const r = rpg.openBox(); if (r) say(r.kind === 'empty' ? 'Dust and an old button. Better luck next time.' : r.kind === 'gold' ? `${fmt(r.gold)} gold was inside.` : r.kind === 'potion' ? 'Two potions, still warm.' : `${r.item.name}, ${r.item.rarity}.`, r.kind === 'empty' ? 'lose' : 'win'); break; }
+      case 'wager': wager(+b); break;
+      case 'allin': confirm('Offer all your gold?', `If the coin falls wrong, all ${fmt(rpg.gold)} gold is gone.`, 'Offer it', () => wager(rpg.gold)); break;
       case 'junk': for (const i of rpg.inventory.filter((q) => q.rarity === 'common')) rpg.sell(i); break;
       case 'item': {
         const id = el.dataset.item; if (picked) { anchorOf(picked)?.classList.remove('picked'); }
@@ -449,6 +468,15 @@ export function createUi(G) {
       case 'temper': { const it = findItem(picked); if (it) rpg.temper(it); break; }
       case 'sell': { const it = findItem(picked); picked = null; if (it) rpg.sell(it); break; }
     }
+  }
+  let deal = {}; // the merchant's last answer
+  function say(text, kind) { deal = { text, kind, n: (deal.n || 0) + 1 }; if (kind === 'lose') G.audio?.play?.('ui_error'); render(true); }
+  function wager(n) { const m = rpg.wager(n); if (m >= 0) say(m === 5 ? `The coin lands on its edge. ${fmt(n * 5)} gold!` : m ? `It falls your way. ${fmt(n * 2)} gold.` : `Wrong side up. ${fmt(n)} gold lost.`, m ? 'win' : 'lose'); }
+  /** Burst of light on a skill that was just learned: rays, rings, a glint across the gem and flying sparks. */
+  function shine(id) {
+    const n = screenEl?.querySelector(`.node[data-skill="${CSS.escape(id)}"]`); if (!n) return;
+    const N = 16, sparks = Array.from({ length: N }, (_, i) => `<b style="--a:${(i * 360 / N + Math.random() * 14).toFixed(0)}deg;--d:${(3.2 + Math.random() * 2.8).toFixed(1)}rem;--w:${(Math.random() * 0.15).toFixed(2)}s"></b>`).join('');
+    n.querySelector('.gem').insertAdjacentHTML('beforeend', `<span class="shine"><u></u><em></em><em></em><s></s>${sparks}</span>`); n.classList.add('learned');
   }
   function skillHover(id) { focusSkill = id; const f = screenEl && $('.skillfoot', screenEl); if (f) f.innerHTML = skillFoot(); }
 

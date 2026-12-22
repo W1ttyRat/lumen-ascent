@@ -33,6 +33,10 @@ const int = (v, a, b, d) => Math.round(num(v, a, b, d));
 export const xpForLevel = (level) => Math.round(62 + 42 * (level - 1) + 2.2 * (level - 1) ** 2);
 
 /* ------------------------------------------------------------------ enemies */
+/** mystery box odds; whatever is left over is an empty box */
+export const BOX = [['legendary', 0.04], ['epic', 0.1], ['rare', 0.18], ['potion', 0.12], ['gold', 0.2]];
+export const WAGER = { double: 0.42, jackpot: 0.02 };
+const LAST_LEVEL = 4; // index of the final level
 const ENEMIES = {
   goblin: { hp: 46, dmg: 18, armor: 2, xp: 14, gold: 4 },
   archer: { hp: 34, dmg: 16, armor: 0, xp: 15, gold: 5 },
@@ -43,9 +47,17 @@ const ENEMIES = {
   imp: { hp: 36, dmg: 17, armor: 0, xp: 15, gold: 5 },
   emberknight: { hp: 140, dmg: 30, armor: 14, xp: 38, gold: 14 },
   hellhound: { hp: 62, dmg: 21, armor: 2, xp: 19, gold: 4 },
+  scarab: { hp: 40, dmg: 18, armor: 3, xp: 14, gold: 4 },
+  acolyte: { hp: 46, dmg: 20, armor: 0, xp: 18, gold: 8 },
+  jackal: { hp: 145, dmg: 30, armor: 13, xp: 38, gold: 14 },
+  voidling: { hp: 42, dmg: 19, armor: 0, xp: 17, gold: 6 },
+  stalker: { hp: 64, dmg: 21, armor: 3, xp: 20, gold: 5 },
+  riftknight: { hp: 150, dmg: 31, armor: 14, xp: 40, gold: 15 },
   mossking: { hp: 1600, dmg: 32, armor: 8, xp: 150, gold: 120, boss: true },
   jotunn: { hp: 1850, dmg: 33, armor: 10, xp: 230, gold: 150, boss: true },
   warlord: { hp: 1900, dmg: 34, armor: 12, xp: 430, gold: 200, boss: true },
+  scorpion: { hp: 1650, dmg: 32, armor: 12, xp: 520, gold: 240, boss: true },
+  nyxar: { hp: 1650, dmg: 31, armor: 12, xp: 700, gold: 320, boss: true },
 };
 export const hpGrowth = (l) => 1 + 0.31 * (l - 1) + 0.003 * (l - 1) ** 2;
 export const damageGrowth = (l) => 1 + 0.175 * (l - 1) + 0.004 * (l - 1) ** 2;
@@ -312,6 +324,25 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       rpg.gold -= rpg.potionCost(); rpg.potions++; changed(); return true;
     },
 
+    /* the wandering merchant; the shop screen shows these same odds */
+    boxCost() { return 40 + 15 * rpg.level; },
+    /** Mystery box: returns { kind: 'empty'|'gold'|'potion'|'item', gold, item } or null when it cannot be paid. */
+    openBox() {
+      const cost = rpg.boxCost(); if (rpg.gold < cost) return null;
+      rpg.gold -= cost; let roll = random(), out = { kind: 'empty' };
+      const hit = BOX.find(([, p]) => (roll -= p) < 0)?.[0] || 'empty';
+      if (hit === 'gold') { out = { kind: 'gold', gold: Math.round(cost * (0.8 + 1.4 * random())) }; rpg.addGold(out.gold); }
+      else if (hit === 'potion' && rpg.addPotion(2)) out = { kind: 'potion' };
+      else if (hit !== 'empty') { const item = rpg.rollLoot({ level: Math.min(MAX_LEVEL, rpg.level + 1), rarity: hit === 'potion' ? 'uncommon' : hit, force: true }); out = { kind: 'item', item }; rpg.addItem(item); }
+      changed(); return out;
+    },
+    /** Double or nothing. Returns how many times the stake came back (0, 2 or 5), or -1 when it cannot be paid. */
+    wager(stake) {
+      stake = Math.floor(num(stake, 0, 9999999, 0)); if (stake < 1 || rpg.gold < stake) return -1;
+      rpg.gold -= stake; const r = random(), mult = r < WAGER.jackpot ? 5 : r < WAGER.jackpot + WAGER.double ? 2 : 0;
+      if (mult) rpg.addGold(stake * mult); changed(); return mult;
+    },
+
     playerDamage(mult = 1) {
       const s = rpg.stats, crit = random() < s.critChance;
       let a = s.attack * num(mult, 0, 100, 1) * (0.93 + 0.14 * random());
@@ -352,9 +383,9 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     completeLevel(index) {
       index = int(index, 0, 2, 0);
       if (!rpg.progress.cleared.includes(index)) rpg.progress.cleared.push(index);
-      rpg.progress.unlockedLevel = Math.max(rpg.progress.unlockedLevel, Math.min(2, index + 1));
+      rpg.progress.unlockedLevel = Math.max(rpg.progress.unlockedLevel, Math.min(LAST_LEVEL, index + 1));
       if (index >= 1) rpg.unlockSkin('crimson');
-      if (index >= 2) rpg.unlockSkin('prism');
+      if (index >= LAST_LEVEL) rpg.unlockSkin('prism');
       rpg.save();
     },
 
@@ -512,11 +543,11 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     const seen = new Set(), item = (x) => { const it = cleanItem(x); if (it && seen.has(it.id)) it.id = newId(); if (it) seen.add(it.id); return it; };
     if (d.equipment && typeof d.equipment === 'object') for (const s of SLOTS) { const it = item(d.equipment[s]); out.equipment[s] = it && it.slot === s ? it : null; }
     out.inventory = Array.isArray(d.inventory) ? d.inventory.slice(0, MAX_INVENTORY).map(item).filter(Boolean) : [];
-    const cleared = Array.isArray(d.progress?.cleared) ? [...new Set(d.progress.cleared)].filter((i) => i === 0 || i === 1 || i === 2) : [];
-    out.progress = { unlockedLevel: Math.max(int(d.progress?.unlockedLevel, 0, 2, 0), ...cleared.map((i) => Math.min(2, i + 1)), 0), cleared };
+    const cleared = Array.isArray(d.progress?.cleared) ? [...new Set(d.progress.cleared)].filter((i) => Number.isInteger(i) && i >= 0 && i <= LAST_LEVEL) : [];
+    out.progress = { unlockedLevel: Math.max(int(d.progress?.unlockedLevel, 0, LAST_LEVEL, 0), ...cleared.map((i) => Math.min(LAST_LEVEL, i + 1)), 0), cleared };
     out.skins = Array.isArray(d.skins) ? d.skins.filter((i) => SKINS.some((s) => s.id === i)) : [];
     if (cleared.includes(1)) out.skins.push('crimson');
-    if (cleared.includes(2)) out.skins.push('prism');
+    if (cleared.includes(LAST_LEVEL)) out.skins.push('prism');
     const sk = SKINS.find((s) => s.id === d.skin);
     out.skin = sk && (!sk.lock || out.skins.includes(sk.id)) ? sk.id : 'aurora';
     return out;

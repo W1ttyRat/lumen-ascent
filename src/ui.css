@@ -78,13 +78,18 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 #ui .dialog { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(3 5 7 / .78); pointer-events: auto; z-index: 5; }
 #ui .row { display: flex; gap: .8rem; justify-content: center; }
 
+/* merchant */
+#ui .trade { display: grid; grid-template-columns: repeat(3, 19rem); gap: 1.6rem; } #ui .trade section { display: flex; flex-direction: column; gap: .55rem; } #ui .trade .stats { margin-bottom: .7rem !important; } #ui .trade .stats dt[class] { color: var(--r, var(--ash)); } #ui .trade .btn { width: 100%; }
+#ui .deal { font-size: 1.25rem; min-height: 2rem; margin-bottom: 1rem; } #ui .deal.win { color: var(--good); animation: deal .5s ease-out; } #ui .deal.lose { color: #e08478; animation: deal .5s ease-out; }
+@keyframes deal { from { transform: translateY(.5rem) scale(.96); opacity: 0; } }
+
 /* level select */
-#ui .stages { display: grid; grid-template-columns: repeat(3, 22rem); gap: 1.4rem; }
+#ui .stages { display: grid; grid-template-columns: repeat(5, 15.6rem); gap: 1rem; }
 #ui .stage { position: relative; display: block; height: 27rem; overflow: hidden; border: 1px solid var(--line) !important; transition: border-color .2s, transform .2s; }
 #ui .stage .art { position: absolute; inset: 0; } #ui .stage .art svg { transition: transform .8s ease-out; }
 #ui .stage:hover:not(:disabled), #ui.kbd .stage:focus { border-color: var(--lumen) !important; } #ui .stage:hover:not(:disabled) .art svg { transform: scale(1.05); }
 #ui .stage .txt { position: absolute; inset: auto 0 0; padding: 4rem 1.3rem 1.2rem; background: linear-gradient(0deg, rgb(5 8 11 / .95) 35%, transparent); }
-#ui .stage h3 { font-size: 1.7rem; line-height: 1.15; color: #fff; }
+#ui .stage h3 { font-size: 1.45rem; line-height: 1.15; color: #fff; }
 #ui .stage:disabled .art { filter: grayscale(.9) brightness(.45); }
 #ui .stage .lock { position: absolute; left: 50%; top: 34%; width: 3rem; height: 3rem; margin-left: -1.5rem; color: var(--ash); }
 #ui .stage p { text-wrap: balance; } #ui .stage .done { color: var(--good); }
@@ -159,6 +164,18 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 #ui .node { position: absolute; width: 9rem; margin-left: -4.5rem; text-align: center !important; }
 #ui .node .gem { position: relative; display: block; width: 3.9rem; height: 3.9rem; margin: 0 auto .4rem; }
 #ui .node .gem::before { content: ""; position: absolute; inset: .5rem; transform: rotate(45deg); background: linear-gradient(135deg, #27313a, #11161b); border: 1px solid #47525c; transition: border-color .15s, box-shadow .15s; }
+#ui .node.learned { z-index: 2; } #ui .node.learned .gem { animation: learned .7s cubic-bezier(.2, 1.6, .4, 1); } #ui .node.learned .nm { animation: learnedname 1.4s ease-out; }
+#ui .shine, #ui .shine * { position: absolute; pointer-events: none; } #ui .shine { left: 50%; top: 50%; }
+#ui .shine u { width: 15rem; height: 15rem; margin: -7.5rem; border-radius: 50%; mix-blend-mode: screen; opacity: 0; animation: rays 1.4s ease-out; background: radial-gradient(circle, #fff 0, rgb(var(--lumen-rgb) / .7) 12%, transparent 40%), repeating-conic-gradient(rgb(255 240 190 / .75) 0 4deg, transparent 10deg 24deg, rgb(var(--lumen-rgb) / .6) 30deg 32deg, transparent 36deg 45deg); -webkit-mask: radial-gradient(circle, #000 15%, transparent 68%); mask: radial-gradient(circle, #000 15%, transparent 68%); }
+#ui .shine em { width: 3rem; height: 3rem; margin: -1.5rem; border: 2px solid #fff; box-shadow: 0 0 1.2rem rgb(var(--lumen-rgb)), inset 0 0 .8rem rgb(var(--lumen-rgb)); opacity: 0; animation: ringout .8s ease-out; } #ui .shine em + em { border-color: #ffe7a0; animation-delay: .16s; }
+#ui .shine s { width: 2.9rem; height: 2.9rem; margin: -1.45rem; transform: rotate(45deg); background: linear-gradient(90deg, transparent 35%, #fff 50%, transparent 65%) no-repeat 0 0 / 300% 100%; opacity: 0; animation: glint .7s .3s ease-in-out; }
+#ui .shine b { width: 1.1rem; height: .16rem; margin: -.08rem 0 0; border-radius: 1rem; background: linear-gradient(90deg, transparent, #ffe7a0, #fff); box-shadow: 0 0 .5rem rgb(var(--lumen-rgb)); transform-origin: 0 50%; opacity: 0; animation: spark .9s var(--w) cubic-bezier(.1, .7, .3, 1); }
+@keyframes learned { 0% { transform: scale(.7); filter: brightness(4); } 45% { transform: scale(1.3); filter: brightness(2.2); } 100% { transform: none; filter: none; } }
+@keyframes learnedname { 0%, 40% { color: #fff; text-shadow: 0 0 1rem rgb(var(--lumen-rgb)), 0 0 .3rem #ffe7a0; } }
+@keyframes rays { 0% { opacity: 0; transform: scale(.2); } 20% { opacity: 1; } 100% { opacity: 0; transform: scale(1.15) rotate(50deg); } }
+@keyframes ringout { 0% { opacity: 1; transform: rotate(45deg) scale(.8); } 100% { opacity: 0; transform: rotate(45deg) scale(3.4); } }
+@keyframes glint { 0% { opacity: 1; background-position: 100% 0; } 99% { opacity: 1; background-position: 0 0; } 100% { opacity: 0; } }
+@keyframes spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(1.2rem); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scaleX(.2); } }
 #ui .node .gem i { position: absolute; inset: 1.15rem; color: #73808a; }
 #ui .node.can .gem::before { border-color: var(--lumen); } #ui .node.can .gem i { color: #cfd6d6; }
 #ui .node.own .gem::before { background: linear-gradient(135deg, rgb(var(--lumen-rgb) / .6), rgb(var(--lumen-rgb) / .14)), #10151a; border-color: var(--lumen); box-shadow: 0 0 1.1rem rgb(var(--lumen-rgb) / .45); } #ui .node.own .gem i { color: #fff; }

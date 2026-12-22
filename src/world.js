@@ -1,6 +1,7 @@
-// Chests, potions and checkpoints placed by the level data.
+// Chests, potions, hidden loot, the merchant and checkpoints placed by the level data.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createMerchant } from './merchant.js';
 
 function paint(g, hex) {
   const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
@@ -27,6 +28,7 @@ function getKit() {
   const cork = paint(new THREE.CylinderGeometry(0.05, 0.045, 0.09, 10).translate(0, 0.4, 0), '#8a6238');
   kit = {
     base: mergeGeometries(base), lid: lidG, flask: mergeGeometries([flask, cork]),
+    sack: mergeGeometries([paint(new THREE.LatheGeometry([[0, 0], [0.17, 0.02], [0.21, 0.12], [0.13, 0.25], [0.05, 0.29], [0.1, 0.35]].map((p) => new THREE.Vector2(...p)), 16), '#8a5a30'), paint(new THREE.TorusGeometry(0.065, 0.02, 6, 14).rotateX(Math.PI / 2).translate(0, 0.285, 0), '#ffce5a')]),
     glow: new THREE.PlaneGeometry(0.95, 0.55).rotateX(-Math.PI / 2),
     chestMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35 }),
     flaskMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.15, metalness: 0, emissive: '#ff2038', emissiveIntensity: 0.9 }),
@@ -36,7 +38,7 @@ function getKit() {
 
 export function createWorld(G) {
   const group = new THREE.Group(); G.scene.add(group);
-  let chests = [], potions = [], points = [], active = -1;
+  let chests = [], potions = [], points = [], loot = [], merchant = null, active = -1;
   const tmp = new THREE.Vector3();
 
   function clear() {
@@ -44,6 +46,7 @@ export function createWorld(G) {
     for (const c of chests) c.glowMat.dispose();
     for (const p of points) p.beacon?.dispose?.();
     chests = []; potions = []; points = []; active = -1;
+    for (const l of loot) l.glint.material.dispose(); loot = []; merchant = null;
   }
   function load(level) {
     clear(); const k = getKit();
@@ -61,6 +64,11 @@ export function createWorld(G) {
       const o = new THREE.Mesh(k.flask, k.flaskMat); o.position.copy(p.pos); group.add(o);
       potions.push({ pos: p.pos, object: o, taken: false });
     }
+    for (const pos of level.loot || []) {
+      const o = new THREE.Mesh(k.sack, k.chestMat), glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.sprite('star'), color: new THREE.Color(2.4, 1.8, 0.8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+      o.position.copy(pos); o.castShadow = true; glint.position.y = 0.45; o.add(glint); group.add(o); loot.push({ pos, object: o, glint, taken: false });
+    }
+    if (level.merchant) { merchant = createMerchant(level.merchant); group.add(merchant.object); G.physics.addCollider(G.physics.makeCyl(merchant.pos.x, merchant.pos.y + 0.9, merchant.pos.z, 0.5, 0.9, { noCamera: true })); }
     points = (level.checkpoints || []).map((c) => ({ ...c, beacon: G.vfx.beacon(c.pos, '#5ff2e0') }));
   }
   function nearestChest() {
@@ -78,6 +86,12 @@ export function createWorld(G) {
     }
     G.rpg.addGold(20 + Math.round(Math.random() * 20) + G.rpg.level * 6);
   }
+  /** a forgotten sack: gold, a potion or a piece of gear */
+  function takeLoot(l) {
+    l.taken = true; l.object.visible = false; const r = Math.random(), item = r < 0.3 && G.rpg.rollLoot({ level: G.rpg.level, tier: 'chest', force: true });
+    if (item) G.rpg.addItem(item); else if (r > 0.65 || !G.rpg.addPotion()) G.rpg.addGold(15 + Math.round(Math.random() * 20) + G.rpg.level * 5);
+    G.vfx.burst('pickup', tmp.copy(l.pos).setY(l.pos.y + 0.3), { color: '#ffd27a' }); G.audio.play('pickup', { pos: l.pos });
+  }
   function update(dt) {
     const p = G.player.pos;
     for (const c of chests) if (c.open && c.t < 1) {
@@ -92,6 +106,11 @@ export function createWorld(G) {
         G.vfx.burst('pickup', q.object.position, { color: '#ff6a78' }); G.audio.play('pickup', { pos: q.pos });
       }
     }
+    for (const l of loot) if (!l.taken) {
+      const k = Math.max(0, Math.sin(G.time * 1.6 + l.pos.x)) ** 12; l.glint.scale.setScalar(0.25 + 0.9 * k); l.glint.material.opacity = 0.25 + 0.75 * k; l.glint.material.rotation = G.time * 0.5;
+      if (tmp.subVectors(l.pos, p).length() < 1.4) takeLoot(l);
+    }
+    merchant?.update(G.time);
     for (let i = active + 1; i < points.length; i++) {
       const c = points[i];
       if (tmp.subVectors(c.pos, p).length() < (c.radius || 3)) {
@@ -100,8 +119,9 @@ export function createWorld(G) {
       }
     }
     const c = nearestChest();
-    G.ui.prompt(c ? 'Open chest' : null);
-    if (c && G.input.pressed('interact')) openChest(c);
+    const trade = !c && merchant && tmp.subVectors(merchant.pos, p).length() < 2.8;
+    G.ui.prompt(c ? 'Open chest' : trade ? 'Trade with the merchant' : null);
+    if ((c || trade) && G.input.pressed('interact')) { if (c) openChest(c); else G.events.emit('ui:merchant', {}); }
   }
   return { load, clear, update, get checkpoint() { return active >= 0 ? points[active] : null }, get chests() { return chests; } };
 }

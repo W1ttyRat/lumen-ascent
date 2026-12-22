@@ -695,6 +695,7 @@ export async function createLevel(G) {
     checkpoints: [{ pos: V(0, 7.02, 32.5), radius: 3.2 }, { pos: V(0, 16.05, -17.5), radius: 3.2 }, { pos: V(-6, 32, -53.7), radius: 3 }, { pos: V(0.4, 54, -52.6), radius: 3 }],
     chests: [{ pos: V(-66, heightAt(-66, 28), 28), yaw: Math.PI / 2, tier: 'epic' }, { pos: V(19, heightAt(19, 88), 88), yaw: -2, tier: 'rare' }, { pos: V(-31.6, 24, -38), yaw: 0, tier: 'rare' }, { pos: V(-12, 32, -94), yaw: 0, tier: 'epic' }],
     potions: [{ pos: V(-3, heightAt(-3, 74), 74) }, { pos: V(12, heightAt(12, 28), 28) }, { pos: V(26, 16.05, -16) }, { pos: V(20, 32, -53) }, { pos: V(-12, 54, -52) }], path,
+    merchant: { pos: V(6, heightAt(6, 35), 35), yaw: -1.97 }, loot: [[-19, 78], [1, 92], [-15, 21], [-27, 66], [-17, 34], [34, 86]].map(([x, z]) => V(x, heightAt(x, z), z)),
     env: {
       sky: { top: '#2b2748', horizon: '#e0743a', bottom: '#3a1a14', sunColor: '#ffb070', sunSize: 1.3, clouds: 0.72, cloudColor: '#a5563c', stars: 0.12, aurora: 0 },
       sunDir, sunColor: '#ffac70', sunIntensity: 5.2, hemiSky: '#8e86b8', hemiGround: '#6a3524', hemiIntensity: 1.9, envIntensity: 1.0, fogColor: '#' + FOG.getHexString(), fogDensity: FOG_D, heightFog: { y: 2, density: 0.012 }, exposure: 1.2,
