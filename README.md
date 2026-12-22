@@ -3,7 +3,9 @@
 A 3D action RPG that runs in the browser: three levels, nine enemy types, three bosses, levelling, loot, armour and glowing skins.
 
 ## Play
-Open `lumen-ascent.html` in Chrome, Edge or Firefox. No install and no internet needed. Hardware acceleration must be on. If it stutters, set quality to Low in Settings.
+Play online: https://w1ttyrat.github.io/lumen-ascent/
+
+Or open `lumen-ascent.html` in Chrome, Edge or Firefox. No install and no internet needed. Hardware acceleration must be on. If it stutters, set quality to Low in Settings.
 
 | Key | Action |
 |---|---|
