@@ -15,7 +15,7 @@ Or open `lumen-ascent.html` in Chrome, Edge or Firefox. No install and no intern
 | Left / right click | Attack / heavy attack (hold right to charge it) |
 | F | Block; just before a hit it parries |
 | 1, 2, 3, 4 | Abilities (made stronger for gold on the skills screen) |
-| Q, E, T | Potion, open chest, lock on |
+| Q, E, T | Potion, open chest or finish a fallen boss, lock on |
 | I, K, Esc | Inventory and skins, skills, pause |
 
 Climb by walking into walls with vines, ice holds or chains and holding W.
@@ -46,6 +46,8 @@ In the browser console, `__G` is the live game state. `__G.startLevel(1)` jumps 
 | Movement, combat, camera | `src/player.js` |
 | Keys | `src/input.js` |
 | Hero look, skins, armour | `src/hero.js` |
+| Random enemies and chests | `src/scatter.js` |
+| Boss entrances, finisher | `src/cutscene.js`, `src/finisher.js` |
 | Levels | `src/levels/` (run `npm run check` afterwards) |
 | Merchant odds | `BOX` and `WAGER` in `src/rpg.js` |
 | Menus and HUD | `src/ui.js`, `src/ui.css` |

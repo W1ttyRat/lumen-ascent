@@ -14,7 +14,7 @@ G = { scene, camera, renderer, events, input, physics, tex, render, vfx, audio, 
 ## Events (payloads)
 'enemy:hit' {enemy, amount, crit, pos}  | 'enemy:death' {enemy, xp, gold, pos}  | 'player:hit' {amount, blocked, from} | 'player:death' {} | 'player:heal' {amount}
 'player:attack' {kind} | 'player:jump' | 'player:land' {speed} | 'player:dodge' | 'player:step' {surface} | 'player:parry' {pos} | 'player:ability' {id}
-'xp' {amount} | 'levelup' {level} | 'loot' {item} | 'gold' {amount} | 'equip' {item, slot} | 'inventory:change' {} | 'checkpoint' {index} | 'boss:start' {boss} | 'boss:phase' {boss, phase} | 'boss:death' {boss} | 'chest:open' {chest} | 'toast' {text, kind}
+'xp' {amount} | 'levelup' {level} | 'loot' {item} | 'gold' {amount} | 'equip' {item, slot} | 'inventory:change' {} | 'checkpoint' {index} | 'boss:start' {boss} | 'boss:phase' {boss, phase} | 'boss:down' {boss} | 'boss:finish' {boss} | 'boss:death' {boss} | 'chest:open' {chest} | 'toast' {text, kind}
 'ui:newgame' {} | 'ui:continue' {} | 'ui:startlevel' {index} | 'ui:resume' {} | 'ui:pause' {} | 'ui:respawn' {} | 'ui:nextlevel' {} | 'ui:quit' {} | 'ui:settings' {settings} | 'ui:closepanel' {}
 
 ## src/physics.js (DONE, read it) and src/util.js (DONE: rng, noise, clamp, damp ...)

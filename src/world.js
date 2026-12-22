@@ -72,9 +72,9 @@ export function createWorld(G) {
     if (level.merchant) { G.rpg.restock(); merchant = createMerchant(level.merchant); group.add(merchant.object); G.physics.addCollider(G.physics.makeCyl(merchant.pos.x, merchant.pos.y + 0.9, merchant.pos.z, 0.5, 0.9, { noCamera: true })); }
     points = (level.checkpoints || []).map((c) => ({ ...c, beacon: G.vfx.beacon(c.pos, '#5ff2e0') }));
   }
-  /** Some chests are mimics, two on the later levels. Watch the lid: now and then it twitches. */
+  /** Which chests are mimics is rolled anew each time a level loads: one or two, up to three on the later levels. Watch the lid: now and then it twitches. */
   function pickMimics() {
-    const pool = [...chests]; for (let n = (G.levelIndex || 0) > 2 ? 2 : 1; n > 0 && pool.length > 1; n--) pool.splice(Math.floor(Math.random() * pool.length), 1)[0].mimic = true;
+    const pool = [...chests]; for (let n = ((G.levelIndex || 0) > 2 ? 2 : 1) + (Math.random() < 0.35); n > 0 && pool.length > 1; n--) pool.splice(Math.floor(Math.random() * pool.length), 1)[0].mimic = true;
   }
   function nearestChest() {
     let best = null, bd = 2.4;
@@ -127,6 +127,7 @@ export function createWorld(G) {
     }
     const c = nearestChest();
     const trade = !c && merchant && tmp.subVectors(merchant.pos, p).length() < 2.8;
+    const down = G.enemies.finishable; if (down) { G.ui.prompt('Unleash Dawnfall'); if (G.input.pressed('interact')) G.events.emit('boss:finish', { boss: down }); return; }
     G.ui.prompt(c ? 'Open chest' : trade ? 'Trade with the merchant' : null);
     if ((c || trade) && G.input.pressed('interact')) { if (c) openChest(c); else G.events.emit('ui:merchant', {}); }
   }

@@ -587,6 +587,8 @@ export function createRender(G) {
   const render = {
     sun, hemi, sky, dynamicResolution: dyn, get composer() { return composer; }, get quality() { return quality; },
 
+    /** Darkens the scene, but not the light it gives off: 0 normal .. 1 black. */
+    dim(k) { gu.uExposure.value = env.exposure * (1 - k); },
     applyEnv(e) {
       env = { ...DEF_ENV, ...e, sky: { ...DEF_ENV.sky, ...e.sky }, bloom: { ...DEF_ENV.bloom, ...e.bloom }, grade: { ...DEF_ENV.grade, ...e.grade } };
       const s = env.sky;

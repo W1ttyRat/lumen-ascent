@@ -13,6 +13,8 @@ import { createPlayer } from './player.js';
 import { createHero } from './hero.js';
 import { createWorld } from './world.js';
 import { createPreview } from './preview.js';
+import { createFinisher } from './finisher.js';
+import { scatter } from './scatter.js';
 import { createCutscene } from './cutscene.js';
 import { createLevel as level1 } from './levels/level1.js';
 import { createLevel as level2 } from './levels/level2.js';
@@ -58,7 +60,7 @@ async function boot() {
   G.preview = createPreview(G);
   G.enemies = createEnemies(G);
   G.player = createPlayer(G);
-  const world = G.world = createWorld(G), cutscene = createCutscene(G);
+  const world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G);
   const run = { time: 0, kills: 0, xp: 0, gold: 0 };
   let menu = null, loading = false, panel = null, bossDead = 0, deadT = 0;
 
@@ -103,7 +105,7 @@ async function boot() {
       G.levelIndex = clamp(index | 0, 0, LEVELS.length - 1);
       G.ui.setLoading(0.15, 'Raising mountains'); await frame();
       const level = await LEVELS[G.levelIndex](G); G.level = level;
-      G.scene.add(level.group); G.physics.setLevel(level);
+      G.scene.add(level.group); G.physics.setLevel(level); scatter(G, level);
       G.ui.setLoading(0.6, 'Lighting the sky'); await frame();
       G.render.applyEnv(level.env); world.load(level);
       G.ui.setLoading(0.7, 'Waking the enemy'); await frame();
@@ -116,7 +118,7 @@ async function boot() {
       G.ui.setLoading(1, 'Ready'); await frame();
       Object.assign(run, { time: 0, kills: 0, xp: 0, gold: 0 }); bossDead = 0; deadT = 0;
       G.audio.music(level.music); G.audio.ambience(level.music);
-      G.state = 'playing'; G.input.enabled = true; G.ui.show('hud'); G.ui.banner(level.name, level.subtitle); G.input.lock();
+      G.state = 'playing'; G.input.enabled = true; G.ui.show('hud'); G.ui.banner(level.name, level.subtitle); G.enemies.calm(6); G.input.lock();
     } catch (e) {
       console.error('level failed to load', e); G.ui.toast('This level failed to load. Try again from the menu.', 'error'); loading = false; toMenu(); return;
     }
@@ -141,7 +143,7 @@ async function boot() {
   E.on('ui:nextlevel', () => (G.levelIndex + 1 < LEVELS.length ? startLevel(G.levelIndex + 1) : toMenu()));
   E.on('ui:respawn', () => {
     if (!G.level) return;
-    const c = world.checkpoint; G.enemies.resetBoss(); G.enemies.respawnNonBoss(); G.vfx.clear(); G.vfx.ambient(G.level.env.ambient || null);
+    const c = world.checkpoint; G.enemies.resetBoss(); G.enemies.respawnNonBoss(); G.enemies.calm(3); G.vfx.clear(); G.vfx.ambient(G.level.env.ambient || null);
     G.ui.boss(null); G.audio.music(G.level.music); G.player.spawn(c ? c.pos : G.level.spawn.pos, G.level.spawn.yaw); G.player.restore(); deadT = 0; G.state = 'paused'; resume();
   });
   E.on('ui:settings', ({ settings }) => {
@@ -157,6 +159,11 @@ async function boot() {
     bossSeen = G.level; G.state = 'cutscene'; G.ui.show(null);
     cutscene.play(boss, () => { G.state = 'playing'; G.ui.show('hud'); G.ui.boss(boss); });
   });
+  E.on('boss:finish', ({ boss }) => {
+    if (G.state !== 'playing') return; G.state = 'cutscene'; G.ui.show(null);
+    finisher.play(boss, () => { G.state = 'playing'; G.ui.show('hud'); G.ui.boss(boss); G.enemies.rise(boss); });
+  });
+  E.on('boss:down', () => G.ui.banner('Brought to its knees', 'Get close and finish it'));
   E.on('boss:death', ({ boss }) => {
     G.ui.boss(null); G.audio.music(null); if (G.state !== 'playing') { bossDead = 4.5; return; } // both fell at once: no cutscene
     G.state = 'cutscene'; G.ui.show(null); cutscene.play(boss, completeLevel, true);
@@ -180,7 +187,7 @@ async function boot() {
 
   /* ---------- loop ---------- */
   function step(dt) {
-    G.dt = dt; G.time += dt; const s = G.state;
+    G.dt = dt; const s = G.state; if (s !== 'paused' && s !== 'panel') G.time += dt; // moving platforms run on this clock, so it stops with the hero
     if (G.input.enabled || s === 'panel' || s === 'paused') {
       if (G.input.pressed('pause')) { if (s === 'playing') pause(); else if (s === 'paused' || s === 'panel') resume(); }
       else if (G.input.pressed('inventory')) togglePanel('inventory');
@@ -195,7 +202,7 @@ async function boot() {
       if (deadT > 0 && (deadT -= dt) <= 0) { G.input.unlock(); G.ui.show('death'); }
       if (bossDead > 0 && G.state === 'playing' && (bossDead -= dt) <= 0) completeLevel();
     } else if (G.state === 'cutscene') {
-      G.level.update?.(dt, G.time, G.player.pos); cutscene.update(dt); G.vfx.update(dt * cutscene.speed);
+      G.level.update?.(dt, G.time, G.player.pos); const show = finisher.on ? finisher : cutscene; show.update(dt); G.vfx.update(dt * show.speed);
     } else if (s === 'menu' && menu) {
       const a = Math.sin(G.time * 0.12) * 0.35 + 0.25, wide = innerWidth > 900;
       G.camera.fov = 38; G.camera.updateProjectionMatrix();
