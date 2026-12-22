@@ -35,7 +35,7 @@ export function summitPatterns(x) {
   /** the tip of her tail i, in the world */
   const tail = (e, i, out) => { const o = e.model.object; e.tips ??= Array.from({ length: 9 }, (_, k) => o.getObjectByName(`t${k}e`)); return e.tips[i] ? e.tips[i].getWorldPosition(out) : out.copy(e.pos).setY(e.pos.y + 4); };
 
-  return {
+  const SETS = {
     /* ------------------------------------------------ Kitsune: quick, never where she was */
     kitsune: [
       { name: 'tailwhirl', min: 0, max: 9, dur: 1.3, recover: 1.0, w: 5, run(e, def) { // the body only carries the tails: a full turn that sweeps the ground, then all nine come down over her head
@@ -179,7 +179,27 @@ export function summitPatterns(x) {
           anim(e, i % 2 ? 'cast' : 'slam', T * 2); zone(e, { pos: A.center, radius: A.radius + 3, delay: T, mult: 1.15, remote: true, big: true, shake: 0.7, knockback: 6, sound: 'explosion', silent: true, spare: () => safe.some((q) => Math.hypot(q.x - hero().x, q.z - hero().z) < 2.6), onStrike: () => { for (let k = 0; k < 14; k++) { const a = k * 2.4, r = A.radius * Math.sqrt((k + 0.5) / 14); c.set(A.center.x + Math.sin(a) * r, e.pos.y, A.center.z + Math.cos(a) * r); if (safe.some((q) => q.distanceTo(c) < 3.4)) continue; burst('explosion', c, { color: e.def.color, scale: 1.5, count: 14 }); x.spike(c, 'star', 3.2); } } }); return T + 0.15; });
       } },
     ],
+
+    /* ------------------------------------------------ the hydra reborn: everything it was, everything it ate, and wings */
+    unbound: [
+      { name: 'sevenjaws', min: 0, max: 14, dur: 1.2, recover: 0.7, w: 6, run(e, def) { // heads strike in pairs left and right of the hero, then all of them where the hero stands
+        string(e, def, 3 + e.phase, (i, d, at) => { if (!playerOk()) return; turnNow(e); const all = i % 3 === 2, l = clamp(toPlayer(e), 4, 13), sx = dir.z, sz = -dir.x; anim(e, all ? 'slam' : i % 2 ? 'attack2' : 'attack1', d * 2); for (const k of all ? [0] : [-1, 1]) { c.set(e.pos.x + dir.x * l + sx * k * 2.6, e.pos.y, e.pos.z + dir.z * l + sz * k * 2.6); zone(e, { pos: c, radius: all ? 4.6 : 2.5, delay: d, mult: all ? 1.25 : 0.85, atk: at, big: all, heavy: all, fx: 'fire', shake: all ? 0.5 : 0.18, knockback: all ? 11 : 4, sound: all ? 'slam' : 'swing_heavy', onStrike: all ? (z) => { ringOf(e, z.pos, 6.8, 11, { delay: 0.6, spikeFx: 'ember' }, 3); puddle(e, z.pos, 2); } : undefined }); } return d * 0.95; }, (at, dt) => advance(e, dt, 7));
+      } },
+      { name: 'crossfire', min: 0, max: 40, dur: 1.6, recover: 0.8, w: 5, cd: 9, run(e, def) { // seven lines of fire, one from each mouth, and again in the gaps
+        turnNow(e); const y0 = e.yaw; string(e, def, 2 + e.phase, (i, d, at) => { anim(e, 'cast', d * 2); for (let k = 0; k < 7; k++) zone(e, { pos: e.pos, shape: 'line', length: arena().radius * 1.6, radius: 1.15, yaw: y0 + (k + (i % 2) / 2) * TAU / 7, delay: d, mult: 0.9, atk: at, remote: true, ...el(i % 2 ? 'void' : 'fire', { sound: k ? null : 'fire_cast', shake: k ? 0 : 0.25 }) }); return d; }).turn = false;
+      } },
+      { name: 'worldfire', min: 0, max: 40, dur: 9, recover: 1.5, w: 7, cd: 24, phase: 2, run(e, def) { // over the arena on its wings, turning beams of fire below it, and then all of its weight
+        const A = arena().center, T = 5.6 + e.phase * 0.6, turn = rand() < 0.5 ? 1 : -1, y0 = rnd(0, TAU), up = 9; anim(e, 'charge', 1.2); sound('roar', e.pos); burst('dust', e.pos, { count: 40, scale: 3 }); let next = 1.3, k = 0, fell = false;
+        const a = begin(e, def, [], T + 2.6, (at, dt) => { const l = Math.hypot(A.x - e.pos.x, A.z - e.pos.z); if (l > 0.3) { const v = Math.min(14, l * 3); e.mv.set((A.x - e.pos.x) / l * v, 0, (A.z - e.pos.z) / l * v); } else e.mv.set(0, 0, 0);
+          at.data.air = at.t < T + 1.1; e.sink = at.t < T + 0.85 ? -up * clamp(at.t / 1.2) ** 0.7 : -up * (1 - clamp((at.t - T - 0.85) / 0.25) ** 2); if (playerOk() && !fell) facePlayer(e, dt, 2);
+          if (at.t > next && at.t < T - 0.6) { next += 0.34; if (k % 4 === 0) { anim(e, 'cast', 1.3); if (playerOk()) { ahead(e, 0.9, 0.5); zone(e, { pos: c, radius: 2.3, delay: 0.9, mult: 0.85, remote: true, ...el('fire', { shake: 0.2 }) }); } } for (let q = 0; q < 3; q++) zone(e, { pos: A, shape: 'line', length: arena().radius + 1, radius: 1.3, yaw: y0 + turn * k * 0.17 + q * TAU / 3, delay: 0.75, mult: 0.8, remote: true, ...el('fire', { sound: q || k % 2 ? null : 'fire_cast', shake: 0 }) }); k++; }
+          if (at.t > T && !fell) { fell = true; anim(e, 'slam', 2.2); zone(e, { pos: A, radius: 8, delay: 1.1, mult: 1.4, big: true, shake: 0.9, knockback: 14, sound: 'explosion', onStrike: () => { e.sink = 0; wave(e, A, { speed: 12, max: arena().radius * 1.4, mult: 0.8 }); ringOf(e, A, 11, 16, { delay: 0.7, spikeFx: 'ember' }, 4); } }); } }); a.turn = false;
+      } },
+    ],
   };
+  // it has forgotten nothing: moves of the hydra and of the dragon it swallowed
+  const from = (t, ...names) => SETS[t].filter((a) => names.includes(a.name)); SETS.unbound.push(...from('hydra', 'deluge', 'stampede', 'elementstorm', 'lastlight'), ...from('dragon', 'skydive', 'wingbeat', 'tailsweep'));
+  return SETS;
   /** a puddle of venom that stays for t seconds */
   function venom(e, pos, r, t) { const m = fx().venom?.find((q) => !q.visible); if (!m) return; m.visible = true; m.position.set(pos.x, groundY(pos.x, pos.z, pos.y + 1) + 0.05, pos.z); m.scale.setScalar(r); m.userData.u = { e, t: 0, r, L: t }; }
 }

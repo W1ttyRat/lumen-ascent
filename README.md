@@ -47,7 +47,7 @@ In the browser console, `__G` is the live game state. `__G.startLevel(1)` jumps 
 | Keys | `src/input.js` |
 | Hero look, skins, armour | `src/hero.js` |
 | Random enemies and chests | `src/scatter.js` |
-| Boss entrances, finisher | `src/cutscene.js`, `src/finisher.js` |
+| Boss entrances, finisher | `src/cutscene.js`, `src/finisher.js`, `src/duel.js` |
 | Levels | `src/levels/` (run `npm run check` afterwards) |
 | Item sets and their bonuses | `src/sets.js` |
 | Item icons | `src/icons.js` |

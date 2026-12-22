@@ -106,7 +106,8 @@ const TYPES = {
   archmage: { name: 'Veyra, the Drowned Archmage', boss: true, tempo: true, walk: 5.2, run: 9.0, stalk: 0.4, haste: 0.78, poise: 320, thresholds: [0.72, 0.4], color: 0x8a8aff, tele: 0xb08aff, fx: 'magic' },
   // the dragon does not live to see its last phase: at the second threshold its heir takes over
   dragon: { name: 'Vharoth, the Last Dragon', boss: true, tempo: true, heir: 'hydra', girth: 2.1, walk: 5.0, run: 9.5, stalk: 0.6, haste: 0.82, poise: 360, thresholds: [0.7, 0.35], color: 0xff5a1a, tele: 0xff3a10, fx: 'fire' },
-  hydra: { name: 'Ouranys, Devourer of Dragons', boss: true, tempo: true, girth: 2.6, walk: 5.4, run: 10.5, stalk: 0.3, haste: 0.74, poise: 420, thresholds: [0.7, 0.35], color: 0x2affd8, tele: 0x20e8ff, fx: 'ice' },
+  hydra: { name: 'Ouranys, Devourer of Dragons', boss: true, tempo: true, girth: 2.7, walk: 5.8, run: 10.5, stalk: 0.3, haste: 0.74, poise: 420, thresholds: [0.75, 0.45], heir: 'unbound', color: 0x2affd8, tele: 0x20e8ff, fx: 'ice' },
+  unbound: { name: 'Ouranys Unbound', boss: true, tempo: true, girth: 2.6, walk: 6.0, run: 12, stalk: 0.2, haste: 0.68, poise: 480, thresholds: [0.68, 0.34], color: 0xff3a6a, tele: 0xff2a50, fx: 'fire' },
 };
 
 // Fallback numbers when rpg.enemyStats is missing or returns something unusable.
@@ -114,7 +115,7 @@ const BASE = {
   goblin: [46, 16, 2, 14, 6], archer: [36, 15, 1, 15, 7], brute: [130, 24, 8, 36, 18], wolf: [42, 15, 2, 15, 5], wraith: [48, 17, 2, 20, 9], frostguard: [120, 22, 12, 36, 18],
   imp: [36, 15, 1, 16, 7], emberknight: [125, 22, 14, 40, 20], hellhound: [54, 17, 3, 18, 7], alphahound: [150, 25, 9, 46, 18], mossking: [1250, 25, 8, 320, 160], jotunn: [1500, 27, 12, 460, 240], warlord: [1550, 29, 14, 700, 400],
   scarab: [40, 16, 4, 17, 6], acolyte: [50, 18, 2, 21, 9], jackal: [130, 23, 13, 42, 20], voidling: [46, 18, 1, 21, 9], stalker: [62, 19, 5, 22, 8], riftknight: [140, 24, 15, 44, 22], scorpion: [1600, 29, 14, 850, 500], nyxar: [1650, 30, 14, 1000, 600],
-  fox: [50, 19, 2, 19, 7], twintail: [165, 28, 9, 50, 22], foxwisp: [48, 20, 1, 22, 9], foxblade: [155, 28, 12, 50, 23], viper: [48, 19, 2, 20, 7], gorgon: [58, 21, 3, 24, 10], sentinel: [175, 28, 18, 52, 24], apprentice: [54, 21, 1, 24, 10], tome: [50, 20, 2, 22, 8], golem: [190, 30, 16, 55, 25], kitsune: [1750, 33, 14, 1400, 800], medusa: [1800, 34, 15, 1600, 900], archmage: [1800, 35, 14, 1800, 1000], dragon: [1500, 35, 16, 900, 500], hydra: [2300, 38, 17, 2600, 1600],
+  fox: [50, 19, 2, 19, 7], twintail: [165, 28, 9, 50, 22], foxwisp: [48, 20, 1, 22, 9], foxblade: [155, 28, 12, 50, 23], viper: [48, 19, 2, 20, 7], gorgon: [58, 21, 3, 24, 10], sentinel: [175, 28, 18, 52, 24], apprentice: [54, 21, 1, 24, 10], tome: [50, 20, 2, 22, 8], golem: [190, 30, 16, 55, 25], kitsune: [1750, 33, 14, 1400, 800], medusa: [1800, 34, 15, 1600, 900], archmage: [1800, 35, 14, 1800, 1000], dragon: [1500, 35, 16, 900, 500], hydra: [3300, 46, 19, 900, 500], unbound: [3000, 50, 20, 3600, 2400],
   spiderling: [44, 18, 2, 18, 6], hornet: [44, 19, 1, 21, 9], mantis: [150, 27, 12, 48, 22], mimic: [130, 24, 10, 45, 60], mimicling: [30, 15, 1, 8, 10], broodmother: [1700, 32, 14, 1200, 700],
 };
 
@@ -220,7 +221,7 @@ export function createEnemies(G) {
   }
   function fillReserve() {
     if (level.chests?.length) stock('mimic', 1); // built with the level, so opening the wrong chest does not stutter
-    if (boss?.def.adds) stock(boss.def.adds, 2); if (boss?.def.heir) stock(boss.def.heir, 1);
+    if (boss?.def.adds) stock(boss.def.adds, 2); for (let t = boss?.def.heir; t; t = TYPES[t].heir) stock(t, 1);
   }
   function stock(t, n) {
     let a = reserve.get(t); if (!a) reserve.set(t, (a = []));
@@ -240,9 +241,9 @@ export function createEnemies(G) {
         boss.yaw = boss.homeYaw = Math.atan2(tc.x - boss.pos.x, tc.z - boss.pos.z) || 0; settle(boss);
       }
     }
-    fillReserve(); makeBars(); makeWaves(); if (boss) makeSpikes(); if (boss?.type === 'warlord' || boss?.type === 'dragon') makePuddles();
+    fillReserve(); makeBars(); makeWaves(); if (boss) makeSpikes(); if (['warlord', 'dragon', 'unbound'].includes(boss?.type)) makePuddles();
     const own = { kitsune: { orb: [makeOrb(0x4ab8ff)] }, jotunn: { mist: [makeMist(0xd8efff, 9.8, 26 * DEG)] }, scorpion: { mound: [makeMound(0xc99a5a)], twister: [0, 1, 2, 3, 4].map(() => makeTwister(0xe0b070)) }, nyxar: { hole: [makeHole(0xa45cff)], planet: Array.from({ length: 7 }, (_, i) => makePlanet(i)), beam: [0, 1, 2, 3].map(() => makeBeam(0xa45cff, 26)) }, broodmother: { web: Array.from({ length: 12 }, (_, i) => makeWeb(0xdfeef2, i * 2.4)), thread: [makeThread(0xeaf6ff, 0.12)], shade: [makeShadow()], egg: [0, 1, 2, 3, 4].map(makeEgg) },
-      medusa: { venom: Array.from({ length: 10 }, (_, i) => makeVenom(i)) }, archmage: { venom: Array.from({ length: 6 }, (_, i) => makeVenom(i)), hole: [makeHole(0x9a3cff)] }, dragon: { breath: [makeMist(0xff7a22, 17, 13 * DEG)] } }[boss?.type === 'hydra' ? 'dragon' : boss?.type] || {};
+      medusa: { venom: Array.from({ length: 10 }, (_, i) => makeVenom(i)) }, archmage: { venom: Array.from({ length: 6 }, (_, i) => makeVenom(i)), hole: [makeHole(0x9a3cff)] }, dragon: { breath: [makeMist(0xff7a22, 17, 13 * DEG)] } }[['hydra', 'unbound'].includes(boss?.type) ? 'dragon' : boss?.type] || {};
     fx = own; for (const o of Object.values(fx).flat()) G.scene.add(o);
     if (boss?.type === 'nyxar' || boss?.type === 'kitsune') for (let i = 0; i < 4; i++) { const m = buildModel(boss.type); m.setDissolve(0.4); m.object.visible = false; G.scene.add(m.object); phantoms.push({ m, t: 0, life: 0 }); }
     if (G.events) offs.push(G.events.on('player:death', () => { playerDied = true; clearHazards(); }));
@@ -1224,7 +1225,7 @@ export function createEnemies(G) {
     // the player ran away: give up and reset
     e.away = Math.hypot(p.x - arena.center.x, p.z - arena.center.z) > arena.radius * 1.4 + 4 || Math.abs(p.y - e.home.y) > 14 ? e.away + dt : 0;
     if (e.away > 7) { resetBoss(); return; }
-    if (e.pendingPhase && e.def.heir && e.phase === e.def.thresholds.length && !(e.atk && e.atk.data.air)) { // the dragon's last phase belongs to something bigger
+    if (e.pendingPhase && e.def.heir && e.phase === e.def.thresholds.length && !(e.atk && e.atk.data.air)) { // its last phase belongs to something bigger
       e.pendingPhase = false; cancelAttack(e); clearHazards(); setState(e, 'doomed'); e.vulnerable = 0; anim(e, 'stagger', 3); emit('boss:heir', { boss: e }); return;
     }
     if (e.pendingPhase && !(e.atk && e.atk.data.air)) {

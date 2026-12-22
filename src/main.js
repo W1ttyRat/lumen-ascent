@@ -17,6 +17,7 @@ import { createPreview } from './preview.js';
 import { createFinisher } from './finisher.js';
 import { createTiming } from './timing.js';
 import { createFatality } from './fatality.js';
+import { createDuel } from './duel.js';
 import { scatter } from './scatter.js';
 import { createCutscene } from './cutscene.js';
 import { createLevel as level1 } from './levels/level1.js';
@@ -67,7 +68,7 @@ async function boot() {
   G.preview = createPreview(G);
   G.enemies = createEnemies(G);
   G.player = createPlayer(G);
-  const world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G), timing = createTiming(G), fatality = createFatality(G), powers = createSetPowers(G);
+  const world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G), timing = createTiming(G), fatality = createFatality(G), duel = createDuel(G), powers = createSetPowers(G);
   const run = { time: 0, kills: 0, xp: 0, gold: 0 };
   let menu = null, loading = false, panel = null, bossDead = 0, deadT = 0;
 
@@ -179,7 +180,7 @@ async function boot() {
   E.on('boss:heir', ({ boss }) => { // something bigger eats the boss and takes its place
     const h = G.enemies.heir(boss), go = () => { G.enemies.succeed(boss, h); G.audio.music('boss'); G.ui.boss(h); };
     if (G.state !== 'playing') { h.hidden = false; go(); return; }
-    G.audio.music(null); G.ui.boss(null); G.state = 'cutscene'; G.ui.show(null); cutscene.feast(boss, h, () => { G.state = 'playing'; G.ui.show('hud'); go(); });
+    G.audio.music(null); G.ui.boss(null); G.state = 'cutscene'; G.ui.show(null); duel.play(boss, h, () => { G.state = 'playing'; G.ui.show('hud'); go(); });
   });
   E.on('boss:down', () => G.ui.banner('Brought to its knees', 'Get close and finish it'));
   E.on('boss:death', ({ boss }) => {
@@ -221,7 +222,7 @@ async function boot() {
       if (bossDead > 0 && G.state === 'playing' && (bossDead -= dt) <= 0) completeLevel();
     } else if (s === 'timing') { timing.update(dt); G.vfx.update(dt * 0.3); if (G.state === 'timing') G.player.updateCamera(dt);
     } else if (G.state === 'cutscene') {
-      G.level.update?.(dt, G.time, G.player.pos); const show = fatality.on ? fatality : finisher.on ? finisher : cutscene; show.update(dt); G.vfx.update(dt * show.speed);
+      G.level.update?.(dt, G.time, G.player.pos); const show = duel.on ? duel : fatality.on ? fatality : finisher.on ? finisher : cutscene; show.update(dt); G.vfx.update(dt * show.speed);
     } else if (s === 'menu' && menu) {
       const a = Math.sin(G.time * 0.12) * 0.35 + 0.25, wide = innerWidth > 900;
       G.camera.fov = 38; G.camera.updateProjectionMatrix();

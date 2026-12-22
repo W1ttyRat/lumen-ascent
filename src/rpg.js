@@ -81,7 +81,7 @@ const ENEMIES = {
   medusa: { hp: 1550, dmg: 53, armor: 16, xp: 1200, gold: 500, boss: true },
   archmage: { hp: 1550, dmg: 54, armor: 15, xp: 1350, gold: 540, boss: true },
   dragon: { hp: 1300, dmg: 55, armor: 17, xp: 700, gold: 300, boss: true },
-  hydra: { hp: 2000, dmg: 57, armor: 18, xp: 2000, gold: 900, boss: true },
+  hydra: { hp: 2600, dmg: 66, armor: 19, xp: 900, gold: 500, boss: true }, unbound: { hp: 1950, dmg: 72, armor: 20, xp: 2600, gold: 1800, boss: true },
 };
 export const hpGrowth = (l) => 1 + 0.31 * (l - 1) + 0.003 * (l - 1) ** 2;
 export const damageGrowth = (l) => 1 + 0.175 * (l - 1) + 0.004 * (l - 1) ** 2;

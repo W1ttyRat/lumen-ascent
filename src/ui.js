@@ -93,7 +93,7 @@ const CONTROLS = [
   ['Light attack', '@Left mouse'], ['Heavy attack', '@Right mouse'], ['Charged attack', '@Hold right mouse'], ['Block, parry', 'F'], ['Lock on', 'T|@or middle mouse'],
   ['Lumen Wave', '1'], ['Radiant Nova', '2'], ['Aegis', '3'], ['Dawn Arrow', '4'], ['Drink potion', 'Q'], ['Interact', 'E'], ['Inventory', 'I|Tab'], ['Skills', 'K'], ['Pause', 'Esc|P'],
 ];
-const BOSS_TITLE = { mossking: 'Root and stone of the old forest', jotunn: 'Last giant of the ice', warlord: 'Lord of the burning crown', scorpion: 'She who sleeps beneath the sand', nyxar: 'The light that ate the sky', broodmother: 'Mother of the thousand threads', kitsune: 'She has worn a hundred faces', medusa: 'Do not meet her eyes', archmage: 'Master of the five ruins', dragon: 'The fire at the top of the world', hydra: 'The hunger under the top of the world' };
+const BOSS_TITLE = { mossking: 'Root and stone of the old forest', jotunn: 'Last giant of the ice', warlord: 'Lord of the burning crown', scorpion: 'She who sleeps beneath the sand', nyxar: 'The light that ate the sky', broodmother: 'Mother of the thousand threads', kitsune: 'She has worn a hundred faces', medusa: 'Do not meet her eyes', archmage: 'Master of the five ruins', dragon: 'The fire at the top of the world', hydra: 'The hunger under the top of the world', unbound: 'Seven mouths, and the fire of the one it ate' };
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 function statText(k, v, sign = false) {
