@@ -146,11 +146,9 @@ export function createLevel(G) {
   const lights = [[-38, 14, -22, '#38ffc8'], [32, 23, -36, '#38ffc8'], [30, 41, 38, '#ff9a3a'], [-8, 47, 22, '#ffb060']].map(([x, y, z, c]) => { const l = new THREE.PointLight(c, 60, 24, 1.7); l.position.set(x, y, z); group.add(l); return l; });
 
   const S = K.spawn(heightAt), C = (x, y, z, r = 3.2) => ({ pos: V(x, y, z), radius: r }), P = ([x, y, z]) => ({ pos: V(x, y, z) }), sack = (x, z) => V(x, heightAt(x, z), z);
-  let peak = 0; // highest ground reached: a long fall goes back to the beacon instead of all the way down
   const level = {
     name: 'Silken Abyss', subtitle: 'Nothing that falls in here is wasted', summit: 'the great web', group, heightAt, colliders, climbs: K.climbs, path: K.path, music: 'silk',
-    spawn: { pos: V(0, 0.1, 48), yaw: Math.PI }, bounds: { minX: -58, maxX: 58, minZ: -58, maxZ: 58 }, killY: -20,
-    hazards: [{ type: 'spikes', instakill: true, test(p) { if (p !== G.player?.pos || peak < 13 || p.y > 3) return false; peak = 0; return true; } }],
+    spawn: { pos: V(0, 0.1, 48), yaw: Math.PI }, bounds: { minX: -58, maxX: 58, minZ: -58, maxZ: 58 }, killY: -20, hazards: [], // whoever falls lands on the floor and is free to walk
     spawns: [S('spiderling', -4, null, 26, 18, 3), S('spiderling', 3, null, 22, 18, 3), S('spiderling', -9, null, 14, 18, 3), S('hornet', 4, null, 10, 18, 3), S('mantis', -22, null, -8, 18, 3), S('spiderling', -25, null, -14, 18, 2), S('hornet', -16, null, -2, 18, 3),
       S('hornet', -45, 10, -22, 18, 2), S('spiderling', -40, 10, -29, 18, 2), S('spiderling', -44, 10, -30, 18, 2), S('mantis', -13, 14, -50, 19, 2.5), S('spiderling', -8, 14, -46, 19, 2), S('spiderling', -14, 14, -54, 19, 2), S('hornet', 27, 19, -42, 19, 2), S('hornet', 34, 19, -42, 19, 2), S('spiderling', 30, 19, -37, 19, 2),
       S('hornet', 36, 29, -27, 19, 1.5), S('mantis', 51, 32, 5, 20, 2.5), S('hornet', 47, 32, 1, 20, 2), S('hornet', 53, 32, 8, 20, 2), S('mantis', 28, 37, 44, 20, 2.5), S('spiderling', 25, 37, 40, 20, 2), S('spiderling', 32, 37, 40, 20, 2), S('spiderling', 25, 37, 46, 20, 2), S('mantis', -19, 41, 47, 20, 2.5), S('hornet', -14, 41, 44, 20, 2), S('hornet', -22, 41, 42, 20, 2), S('spiderling', -17, 41, 51, 20, 2)],
@@ -164,7 +162,7 @@ export function createLevel(G) {
     },
     pluck(yaw) { slice.value = yaw; strum.value = 1; }, // the boss strums every second slice of her web
     nests, smash,
-    update(dt, time, p) { updateNests(dt, time, p); shaft.uT.value = strings.uT.value = time; strum.value = Math.max(0, strum.value - dt * 2.2); const k = 0.85 + 0.15 * Math.sin(time * 1.4); mats.glow.color.setRGB(0.35 * k, 2.0 * k, 1.5 * k); const e = 0.8 + 0.2 * Math.sin(time * 2.6) ** 3; mats.egg.color.setRGB(2.0 * e, 0.75 * e, 0.18 * e); lights.forEach((l, i) => { l.intensity = 60 * (0.88 + 0.12 * Math.sin(time * 1.4 + i * 2)); }); if (p && G.player?.body?.onGround) peak = Math.max(peak, p.y); },
+    update(dt, time, p) { updateNests(dt, time, p); shaft.uT.value = strings.uT.value = time; strum.value = Math.max(0, strum.value - dt * 2.2); const k = 0.85 + 0.15 * Math.sin(time * 1.4); mats.glow.color.setRGB(0.35 * k, 2.0 * k, 1.5 * k); const e = 0.8 + 0.2 * Math.sin(time * 2.6) ** 3; mats.egg.color.setRGB(2.0 * e, 0.75 * e, 0.18 * e); lights.forEach((l, i) => { l.intensity = 60 * (0.88 + 0.12 * Math.sin(time * 1.4 + i * 2)); }); },
     dispose: K.dispose,
   };
   return level;
