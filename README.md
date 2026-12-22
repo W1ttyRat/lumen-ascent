@@ -49,7 +49,7 @@ In the browser console, `__G` is the live game state. `__G.startLevel(1)` jumps 
 | Levels | `src/levels/` (run `npm run check` afterwards) |
 | Menus and HUD | `src/ui.js`, `src/ui.css` |
 | Sky, light, post effects, quality settings | `src/render.js` |
-| Sound and music | `src/audio.js` |
+| Sound and music | `src/audio.js`, `src/bossmusic.js` |
 | Main loop and game states | `src/main.js` |
 
 ### Known issues and open work
