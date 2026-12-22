@@ -62,7 +62,7 @@ export function createDuel(G) {
   }
   const P = [0, 0, 0, 0, 0, 0], Q = [0, 0, 0, 0, 0, 0], yaw0 = () => Math.atan2(f.x, f.z);
   function move(e, K, dt) {
-    track(K, t, P); track(K, t + 0.05, Q); const o = e.model.object, v = Math.hypot(Q[0] - P[0], Q[1] - P[1]) / 0.05; at(o.position, P); o.rotation.order = 'YXZ'; o.rotation.set(P[4], yaw0() + P[3], P[5]); e.model.setLocomotion(P[2] > 2 && e.type !== 'hydra' ? 24 : v > 0.6 ? v : 0); e.model.update(dt);
+    track(K, t, P); track(K, t + 0.05, Q); const o = e.model.object, v = Math.hypot(Q[0] - P[0], Q[1] - P[1]) / 0.05; at(o.position, P); o.rotation.order = 'YXZ'; o.rotation.set(P[4], yaw0() + P[3], P[5]); const up = P[2] > 1.2 && e.type !== 'hydra'; e.model.setLocomotion(!up && v > 0.6 ? v : 0, +up); e.model.update(dt);
   }
   function breath(m, e, foe, left) { m.visible = left > 0; if (!m.visible) return; e.model.muzzle.getWorldPosition(a); core(foe, 0.55, b); m.position.copy(a); b.sub(a); m.rotation.set(-Math.atan2(b.y, Math.hypot(b.x, b.z)), Math.atan2(b.x, b.z), 0); m.userData.set(G.time * 1.8, Math.min(1, left * 3), 0.4); if (Math.random() < 0.3) burst(m === fire ? 'fire' : 'ice', a.addScaledVector(b, 0.2 + Math.random() * 0.8), 1.8, 8); }
 

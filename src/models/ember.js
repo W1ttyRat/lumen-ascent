@@ -405,8 +405,8 @@ function makeModel(G, type) {
   const muzzle = new THREE.Object3D(); { const [bn, p] = D.muzzle, b = rig.bones[rig.id[bn]]; muzzle.position.copy(v3(p).multiplyScalar(S).applyQuaternion(b.R.clone().invert())); bones[rig.id[bn]].add(muzzle); }
   const nc = rig.nc, cur = Float32Array.from(D.base), pose = Float32Array.from(D.base), snap = Float32Array.from(D.base), cp = new Float32Array(nc);
   const Wq = [], Wp = []; for (let i = 0; i < nb; i++) { Wq.push(new THREE.Quaternion()); Wp.push(new THREE.Vector3()); } const Aq = rig.bones.map(() => new THREE.Quaternion());
-  let act = null, actT = 0, actD = 1, snapT = 1, snapD = 0.12, speedT = 0, first = true, lastYaw = 0, disp = false, back = false;
-  const st = { t: Math.random() * 20, ph: Math.random(), speed: 0, turn: 0, dt: 0 }; const lastPos = new THREE.Vector3();
+  let act = null, actT = 0, actD = 1, snapT = 1, snapD = 0.12, speedT = 0, airT = 0, first = true, lastYaw = 0, disp = false, back = false;
+  const st = { t: Math.random() * 20, ph: Math.random(), speed: 0, turn: 0, dt: 0, air: 0, vy: 0 }; const lastPos = new THREE.Vector3();
   const pset = (n, x, y = 0, z = 0) => { const c = rig.chan[n]; if (c === undefined) return; pose[c] += x; pose[c + 1] += y; pose[c + 2] += z; };
   const pset2 = (n, x, y = 0, z = 0) => { pset(n + 'L', x, y, z); pset(n + 'R', x, -y, -z); };
   const P = { add: pset, add2: pset2, get: (n, i = 0) => pose[rig.chan[n] + i] };
@@ -449,21 +449,21 @@ function makeModel(G, type) {
       const C = D.clips; name = C[name] ? name : name === 'attack2' || name === 'charge' || name === 'slam' ? 'attack1' : /hit|parr/.test(name) ? 'hit' : 'attack1'; if (act && act.hold && name !== 'spawn') return;
       snap.set(cur); snapT = first ? 1 : 0; act = C[name]; actD = max(0.05, duration); snapD = min(0.14, actD * 0.22); actT = 0;
     },
-    /** negative = walking backwards: the same steps, played in reverse */
-    setLocomotion(s) { speedT = abs(s || 0); back = s < 0; },
+    /** negative = walking backwards: the same steps, played in reverse. air: 1 while the feet are off the ground */
+    setLocomotion(s, air = 0) { speedT = abs(s || 0); back = s < 0; airT = air; },
     hitFlash() { U.uFlash.value = 1; },
     setDissolve(k) { k = clamp(k); U.uDis.value = k; const on = k <= 0; for (const m of meshes) { if (m.material.isShaderMaterial) m.visible = k < 0.6; else { m.castShadow = on; m.visible = k < 0.999; } } },
     update(dt) {
-      if (disp) return; dt = min(dt, 0.1); st.dt = dt; st.t += dt; U.uT.value += dt; st.speed = damp(st.speed, speedT, 9, dt);
+      if (disp) return; dt = min(dt, 0.1); st.dt = dt; st.t += dt; U.uT.value += dt; st.speed = damp(st.speed, speedT, 9, dt); st.air = damp(st.air, airT, 7, dt);
       U.uFlash.value = max(0, U.uFlash.value - dt * 7.5);
       const e = object.matrixWorld.elements, yaw = object.rotation.y; if (first) { lastPos.set(e[12], e[13], e[14]); lastYaw = yaw; }
-      if (dt > 0) { st.turn = damp(st.turn, clamp(wrapAngle(yaw - lastYaw) / dt, -4, 4), 6, dt); const vx = clamp((e[12] - lastPos.x) / dt, -12, 12), vz = clamp((e[14] - lastPos.z) / dt, -12, 12), v = U.uVel.value; v.x = damp(v.x, -vx * 0.13, 6, dt); v.z = damp(v.z, -vz * 0.13, 6, dt); }
+      if (dt > 0) { st.vy = damp(st.vy, clamp((e[13] - lastPos.y) / dt, -30, 30), 8, dt); st.turn = damp(st.turn, clamp(wrapAngle(yaw - lastYaw) / dt, -4, 4), 6, dt); const vx = clamp((e[12] - lastPos.x) / dt, -12, 12), vz = clamp((e[14] - lastPos.z) / dt, -12, 12), v = U.uVel.value; v.x = damp(v.x, -vx * 0.13, 6, dt); v.z = damp(v.z, -vz * 0.13, 6, dt); }
       lastYaw = yaw; lastPos.set(e[12], e[13], e[14]);
       pose.set(D.base); if (back) { st.dt = -dt; if (st.ph < 0.5) st.ph += 1; } D.loco(P, st);
       if (act) {
         actT += dt; const t = actT / actD; if (t >= 1 && !act.hold) { snap.set(cur); snapT = 0; snapD = 0.18; act = null; } else {
           sample(act, min(t, 1), cp); const out = act.hold ? 1 : 1 - smoothstep(0.82, 1, t), mv = smoothstep(0.4, 2, st.speed / S);
-          for (let c = 0; c < nc; c++) { const m = act.mask[c]; if (m) { const w = out * (D.legCh[c] ? 1 - mv * act.free : 1); pose[c] += (cp[c] - pose[c]) * w; } }
+          for (let c = 0; c < nc; c++) { const m = act.mask[c]; if (m) { const w = out * (D.legCh[c] ? 1 - mv * act.free : 1) * (D.airCh?.[c] ? 1 - st.air : 1); pose[c] += (cp[c] - pose[c]) * w; } }
         }
       }
       if (snapT < 1) { snapT = min(1, snapT + dt / snapD); const k = EASE.io(snapT); for (let c = 0; c < nc; c++) cur[c] = snap[c] + (pose[c] - snap[c]) * k; } else cur.set(pose);
