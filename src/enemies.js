@@ -286,7 +286,7 @@ export function createEnemies(G) {
     const r = G.player.takeDamage(e.damage * mult, { attacker: e, dir: new V3(d.x, 0, d.z).normalize(), knockback: o.knockback ?? 3, heavy: !!o.heavy, unblockable: !!o.unblockable, root: o.root });
     if (r === 'parried' && !o.remote) onParried(e);
     if (r === 'hit' && o.heavy) shake(0.35, 0.25);
-    if (r === 'hit') e.landed = true;
+    if (r === 'hit') { e.landed = true; if (o.status) G.player.afflict?.(o.status); }
     return r;
   }
   function onParried(e) {
@@ -327,7 +327,7 @@ export function createEnemies(G) {
     if (z.onStrike) z.onStrike(z);
     if (playerOk() && inZone(z) && !z.chase?.caught) {
       _p.set(G.player.pos.x - z.pos.x, 0, G.player.pos.z - z.pos.z); if (_p.lengthSq() < 0.01 || z.shape !== 'circle') { toPlayer(e); _p.copy(_dir); }
-      const r = hurtPlayer(e, z.mult, { knockback: z.knockback ?? 7, heavy: z.heavy !== false, unblockable: !!z.unblockable, remote: !!z.remote, root: z.root || (z.chase && ROOT_TIME) }, _p);
+      const r = hurtPlayer(e, z.mult, { knockback: z.knockback ?? 7, heavy: z.heavy !== false, unblockable: !!z.unblockable, remote: !!z.remote, root: z.root || (z.chase && ROOT_TIME), status: z.status }, _p);
       if (r === 'hit') z.onHit?.();
       if (z.chase && r === 'hit') { // caught: roots close around the player and the rest of the line lets go
         z.chase.caught = true; const p = G.player.pos; for (let i = 0; i < 7; i++) { const a = (i / 7) * 6.283; spike(_c.set(p.x + Math.sin(a) * 1.05, z.pos.y, p.z + Math.cos(a) * 1.05), 'stone', 1.45); } sound('stone_crumble', p);
@@ -434,7 +434,7 @@ export function createEnemies(G) {
     _a.set(e.pos.x, from.y, e.pos.z); _b.subVectors(from, _a); const l = _b.length();
     let start = from;
     if (l > 0.05) { const h = G.physics.raycast(_a, _b.multiplyScalar(1 / l), l); if (h) start = _a.addScaledVector(_b, Math.max(0, h.dist - 0.1)); }
-    const p = { e, kind, pos: new V3().copy(start), vel: v0, g: o.gravity || 0, life: o.life ?? 5, mult: o.mult ?? 1, r: o.radius ?? 0.18, splash: o.splash || 0, knockback: o.knockback ?? 3, heavy: !!o.heavy, reflected: false, passed: false, fx: null, big: o.big, home: o.home || 0 };
+    const p = { e, kind, pos: new V3().copy(start), vel: v0, g: o.gravity || 0, life: o.life ?? 5, mult: o.mult ?? 1, r: o.radius ?? 0.18, splash: o.splash || 0, knockback: o.knockback ?? 3, heavy: !!o.heavy, reflected: false, passed: false, fx: null, big: o.big, home: o.home || 0, status: o.status, onEnd: o.onEnd };
     p.fx = G.vfx ? guard('projectile', () => G.vfx.projectile(kind, { color: o.color, scale: o.scale || 1, dir: v0.clone().normalize() })) : null;
     place(p); projectiles.push(p); return p;
   }
@@ -446,6 +446,7 @@ export function createEnemies(G) {
     const p = projectiles[i]; projectiles.splice(i, 1);
     if (p.fx) guard('proj dispose', () => p.fx.dispose());
     if (!impact) return;
+    p.onEnd?.(p); if (p.kind === 'web') { burst('dust', p.pos, { color: 0xe8f2f5, scale: 0.6 }); return; }
     if (p.splash) { burst('explosion', p.pos, { scale: p.splash / 1.8 }); sound('explosion', p.pos); } else burst(p.kind === 'iceshard' ? 'ice' : p.kind === 'rock' ? 'stone' : p.kind === 'planet' ? 'magic' : p.kind === 'fireball' ? 'fire' : 'spark', p.pos, { count: 8 });
   }
   function splashHit(p) {
@@ -471,7 +472,7 @@ export function createEnemies(G) {
         if (t >= 0) {
           p.pos.addScaledVector(_dir, t);
           _p.set(p.vel.x, 0, p.vel.z); if (_p.lengthSq() < 0.01) _p.set(0, 0, 1);
-          const res = hurtPlayer(p.e, p.mult, { knockback: p.knockback, heavy: p.heavy, remote: true }, _p);
+          const res = hurtPlayer(p.e, p.mult, { knockback: p.knockback, heavy: p.heavy, remote: true, status: p.status }, _p);
           if (projectiles[i] !== p) continue; // the hit killed the player and hazards were cleared
           if (res === 'parried') {
             p.reflected = true; p.life = 4; p.g = 0;
@@ -794,7 +795,7 @@ export function createEnemies(G) {
     if (!playerOk()) return;
     muzzleOf(e, _p); const from = _p.clone(), v = aim(from, speed, o.gravity || 0, o.lead ?? 0.5, _b).clone();
     for (let i = 0; i < n; i++) { const a = n > 1 ? (i / (n - 1) - 0.5) * spread : 0, c = Math.cos(a), s = Math.sin(a); spawnProjectile(e, kind, from, _b.set(v.x * c + v.z * s, v.y, -v.x * s + v.z * c), { mult, knockback: 4, scale: 1.6, radius: 0.3, ...o }); }
-    if (kind === 'iceshard') burst('ice', from, { scale: 1.6 }); sound(kind, e.pos);
+    if (kind === 'iceshard') burst('ice', from, { scale: 1.6 }); sound(kind === 'web' ? 'arrow_shoot' : kind, e.pos);
   }
   /** Throws something on an arc that lands on a telegraphed circle. */
   function lob(e, kind, target, T, radius, mult, o = {}) {
@@ -1033,13 +1034,13 @@ export function createEnemies(G) {
         const n = 2 + e.phase; string(e, def, n, (i, d, at) => { turnNow(e); const last = i === n - 1, l = clamp(toPlayer(e), 2.8, 6.4), s = last ? 0 : i % 2 ? -0.7 : 0.7; anim(e, last ? 'slam' : i % 2 ? 'attack2' : 'attack1', d * 2);
           zone(e, { pos: _p.set(e.pos.x + _dir.x * l + _dir.z * s, e.pos.y, e.pos.z + _dir.z * l - _dir.x * s), radius: last ? 3.0 : 1.9, delay: d, mult: last ? 1.25 : 0.8, atk: at, big: last, heavy: last, shake: last ? 0.35 : 0.1, knockback: last ? 9 : 3, sound: last ? 'slam' : 'swing', spike: last ? 0 : 1.2, spikeFx: 'web' }); }, (at, dt) => advance(e, dt, 5));
       } },
-      { name: 'websnare', min: 1.5, max: 40, dur: 1.4, recover: 0.8, w: 3, cd: 10, run(e, def) { // balls of silk that hold whoever they hit and leave sticky webs behind
+      { name: 'websnare', min: 1.5, max: 40, dur: 1.4, recover: 0.8, w: 3, cd: 10, run(e, def) { // balls of silk that wrap whoever they hit and leave sticky webs behind
         string(e, def, 1 + e.phase, (i, d) => { if (!playerOk()) return; turnNow(e); anim(e, 'cast', d * 1.6); sound('swing', e.pos); const p = G.player.pos, v = G.player.vel; for (let k = 0; k < 2; k++) { const a = rnd(0, 6.283), r = k ? rnd(3, 5) : 0; _c.set(p.x + (v && !k ? v.x * 0.4 : 0) + Math.sin(a) * r, e.pos.y, p.z + (v && !k ? v.z * 0.4 : 0) + Math.cos(a) * r);
-          lob(e, 'fireball', inArena(e, _c, 0.5).clone(), d + 0.4, 1.9, 0.45, { color: 0xe4f4ff, size: 1.6, shake: 0, big: false, heavy: false, knockback: 0, root: 1, onStrike: (z) => web(e, z.pos, 2.7) }); } return d + 0.35; }, (at, dt) => { advance(e, dt, 3); if (playerOk()) facePlayer(e, dt, 5); });
+          lob(e, 'web', inArena(e, _c, 0.5).clone(), d + 0.4, 1.9, 0.45, { size: 2.4, shake: 0, big: false, heavy: false, knockback: 0, status: 'web', onStrike: (z) => web(e, z.pos, 2.7) }); } return d + 0.35; }, (at, dt) => { advance(e, dt, 3); if (playerOk()) facePlayer(e, dt, 5); });
       } },
       { name: 'silkdrop', min: 0, max: 40, dur: 1.4, recover: 1.4, w: 4, cd: 24, run(e, def) { // climbs out of sight on a thread; only the shadow tells where she comes down
         anim(e, 'charge', 1.0); const n = e.phase, up = 19, T = fx.thread[0], S = fx.shade[0];
-        const a = begin(e, def, [], 1e9, (at, dt) => { const D = at.data; D.t += dt; stop(e, dt); T.visible = e.sink < -0.3; if (T.visible) T.userData.set(silk.set(e.pos.x, e.pos.y - e.sink + e.height * 0.55, e.pos.z), silkEnd.set(e.pos.x, e.pos.y + 42, e.pos.z));
+        const a = begin(e, def, [], 1e9, (at, dt) => { const D = at.data; D.t += dt; stop(e, dt); T.visible = e.sink < -0.3; if (T.visible) { muzzleOf(e, silk); T.userData.set(silk, silkEnd.set(silk.x, e.pos.y + 42, silk.z)); }
           if (D.s === 'up') { const k = clamp((D.t - 0.35) / 0.85); if (k > 0 && !D.go) { D.go = D.air = true; anim(e, 'hang', 3); sound('jump', e.pos); burst('dust', e.pos, { count: 18, scale: 1.8 }); } e.sink = -up * k * k; if (D.t > 1.25) { D.s = 'hunt'; D.t = 0; D.hunt = beat(e) + 0.7; } }
           else if (D.s === 'hunt') { S.visible = true; S.position.set(e.pos.x, e.pos.y + 0.06, e.pos.z); S.scale.setScalar(3.9); S.userData.set(clamp(D.t / 0.4) * 0.6); const l = playerOk() ? toPlayer(e) : 0; if (l > 0.3) { const v = Math.min(9, l * 5); e.mv.set(_dir.x * v, 0, _dir.z * v); }
             if (D.t > D.hunt) { D.s = 'wait'; D.t = 0; D.d = Math.max(0.55, beat(e)); e.mv.set(0, 0, 0); zone(e, { pos: e.pos, radius: 3.6, delay: D.d, mult: 1.35, atk: at, big: true, shake: 0.55, knockback: 10, onStrike: () => { D.s = 'land'; D.t = 0; D.n++; e.sink = 0; S.visible = false; anim(e, 'slam', 0.9); for (let k = 0; k < 3 && e.phase > 1; k++) { const y = e.yaw + k * 2.1 + rnd(-0.4, 0.4); web(e, _p.set(e.pos.x + Math.sin(y) * 4.4, e.pos.y, e.pos.z + Math.cos(y) * 4.4), 2.2); } } }); } }
@@ -1054,8 +1055,8 @@ export function createEnemies(G) {
         (at, dt) => { const D = at.data; stop(e, dt); if (D.caught && playerOk()) facePlayer(e, dt, 8); T.visible = (D.line = (D.line || 0) - dt) > 0; if (!T.visible) return; muzzleOf(e, silk); const p = G.player.pos;
           if (D.caught && playerOk()) { silkEnd.set(p.x, p.y + 1, p.z); const l = toPlayer(e); if (l > e.radius + 1.8) G.player.pull?.(-_dir.x * Math.min(17, l * 4), -_dir.z * Math.min(17, l * 4)); } else silkEnd.copy(silk).lerp(D.end, clamp(D.line / 0.3)); T.userData.set(silk, silkEnd); });
       } },
-      { name: 'orbit', min: 1.5, max: 40, dur: 1.4, recover: 0.9, w: 3, cd: 8, run(e, def) { // runs rings around the player and flings bristles whenever it suits her
-        anim(e, 'charge', 1.0); const dir = rand() < 0.5 ? 1 : -1; string(e, def, 3 + e.phase, (i, d) => { if (!i) return 0.7; anim(e, 'charge', 0.8); fan(e, 'iceshard', i % 3 === 0 ? 5 : 3, i % 3 === 0 ? 0.8 : 0.3, 20, 0.5, { color: 0xffd0d0, knockback: 2 }); return d * 0.9; },
+      { name: 'orbit', min: 1.5, max: 40, dur: 1.4, recover: 0.9, w: 3, cd: 8, run(e, def) { // runs rings around the player and flings webs whenever it suits her
+        anim(e, 'charge', 1.0); const dir = rand() < 0.5 ? 1 : -1; string(e, def, 3 + e.phase, (i, d) => { if (!i) return 0.7; anim(e, 'cast', 0.8); fan(e, 'web', i % 3 === 0 ? 5 : 3, i % 3 === 0 ? 0.9 : 0.36, 18, 0.45, { knockback: 1, scale: 1.8, status: 'web' }); return d * 0.9; },
           (at, dt) => { if (!playerOk()) return stop(e, dt); const l = toPlayer(e), x = _dir.x, z = _dir.z, k = clamp((l - 7.5) / 3, -1, 1); facePlayer(e, dt, 8); if (!steer(e, x * k - z * dir, z * k + x * dir, 8, dt)) steer(e, x, z, 5, dt); });
       } },
       { name: 'pluck', min: 0, max: 40, dur: 1.4, recover: 1.1, w: 3, cd: 13, run(e, def) { // strums the great web: every second slice of the arena snaps, then the others

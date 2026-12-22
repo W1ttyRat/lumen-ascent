@@ -127,6 +127,7 @@ export function createWorld(G) {
     }
     const c = nearestChest();
     const trade = !c && merchant && tmp.subVectors(merchant.pos, p).length() < 2.8;
+    if (G.player.wrapped) { G.ui.prompt({ web: 'Tear the cocoon open', stone: 'Break out of the stone', ice: 'Smash the ice' }[G.player.wrapKind], 'Left click'); return; }
     const down = G.enemies.finishable; if (down) { G.ui.prompt('Execute'); if (G.input.pressed('interact')) G.events.emit('boss:finish', { boss: down }); return; }
     G.ui.prompt(c ? 'Open chest' : trade ? 'Trade with the merchant' : null);
     if ((c || trade) && G.input.pressed('interact')) { if (c) openChest(c); else G.events.emit('ui:merchant', {}); }

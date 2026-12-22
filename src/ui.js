@@ -171,7 +171,7 @@ export function createUi(G) {
     danger: $('.danger'), hitdir: $('.hitdir'), cross: $('.cross'), strip: $('.strip'), obj: $('.mk.obj'), bss: $('.mk.bss'), objective: $('.objective span'), dist: $('.objective b'),
     boss: $('.bossbar'), bossName: $('.bossbar h3'), bossFill: $('.bossbar .fill'), bossGhost: $('.bossbar .ghost'), bossBar: $('.bossbar .bar'), target: $('.target'), targetName: $('.target span'), targetFill: $('.target .fill'),
     points: $('.points'), lvl: $('.lvl b'), ring: $('.xpring'), hp: $('.hp .fill'), ghost: $('.hp .ghost'), shield: $('.hp .shield'), hpVal: $('.hp .val'), en: $('.en .fill'), enBar: $('.bar.en'), st: $('.st .fill'),
-    pot: $('.pot'), potN: $('.pot .ct'), prompt: $('.prompt'), promptText: $('.prompt span'),
+    pot: $('.pot'), potN: $('.pot .ct'), prompt: $('.prompt'), promptText: $('.prompt span'), promptKey: $('.prompt kbd'),
     ab: Object.fromEntries(['wave', 'nova', 'aegis', 'arrow'].map((id) => { const e = $(`[data-ab=${id}]`); return [id, { el: e, cd: $('.cd', e), sec: $('.sec', e), ct: $('.ct', e), need: $('.need', e) }]; })),
   };
   const shown = new Map(); // key -> last value written to the DOM
@@ -644,7 +644,7 @@ export function createUi(G) {
       for (const f of Array.isArray(boss.def?.thresholds) ? boss.def.thresholds : [2 / 3, 1 / 3]) { const n = document.createElement('i'); n.className = 'notch'; n.style.cssText = `left:${f * 100}%;right:auto`; H.bossBar.append(n); }
       banner(boss.name || 'Guardian', BOSS_TITLE[boss.type] || '');
     },
-    prompt(t) { hide('pr', H.prompt, !t); if (t) text('prt', H.promptText, t); },
+    prompt(t, key = 'E') { hide('pr', H.prompt, !t); if (t) { text('prt', H.promptText, t); text('prk', H.promptKey, key); } },
     toast, banner,
     /** Black bars and a skip hint while a cutscene plays. */
     cinema(on) { root.classList.toggle('cinema', on); },

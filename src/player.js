@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ELEMENTS, WEAPONS } from './rpg.js';
 import { createHero } from './hero.js';
+import { makeCocoon } from './bossfx.js';
 import { GRAVITY } from './physics.js';
 import { clamp, damp, dampAngle, wrapAngle, smoothstep, lerp } from './util.js';
 
@@ -22,7 +23,8 @@ const COMBO_WINDOW = 0.65; // s after an attack ends in which the chain continue
 const WAVE = { speed: 24, range: 30, radius: 1.15, knock: 5, stagger: 0.5 };
 const ARROW = { speed: 48, range: 60, radius: 0.75, knock: 9, stagger: 1.2 };
 const SHIELD_TIME = 8;
-const SURFACES = ['grass', 'snow', 'stone', 'snow', 'grass', 'grass'];
+const WRAP = { web: 'arrow_hit', stone: 'stone_crumble', ice: 'ice_hit' }; // what can shut the hero in, and its sound
+const SURFACES = ['grass', 'snow', 'stone', 'snow', 'grass', 'grass', 'grass', 'stone', 'stone', 'stone'];
 
 export function createPlayer(G) {
   const { events, physics, camera } = G;
@@ -47,6 +49,7 @@ export function createPlayer(G) {
   let blocking = false, blockT = 0, pressGap = 9, freshBlock = false, parryReady = false;
   let sprinting = false, exhausted = false, staminaDelay = 0, combatT = 99, shieldT = 0, shieldUp = false, potionCd = 0, slowT = 0;
   let climb = null, latch = null, climbCd = 0, climbPush = 0, climbPhase = 0, climbing = false;
+  let wrapN = 0, wrapMax = 1, wrapT = 0, wrapKind = 'web', wrapFree = 0, wrapHit = 0, shell = null, poisonN = 0, poisonT = 0; // held by silk, stone or ice until torn open
   const mantle = { t: 0, dur: 0.55, from: V(), to: V(), top: 0, on: false };
   let hazardT = 0, stepDist = 0, healAcc = 0, airT = 0, time = 0;
   let lock = null;
@@ -284,7 +287,7 @@ export function createPlayer(G) {
   }
   function die() {
     if (!alive) return;
-    alive = false; hp = 0; shield = 0; shieldUp = false; later.length = 0; cancel(); climb = null; climbing = false; mantle.on = false; blocking = false; sprinting = false; stun = 0; lock = null; hitStop = 0;
+    alive = false; hp = 0; unwrap(true); burnN = poisonN = 0; shield = 0; shieldUp = false; later.length = 0; cancel(); climb = null; climbing = false; mantle.on = false; blocking = false; sprinting = false; stun = 0; lock = null; hitStop = 0;
     model.setPose?.({ grounded: true, vy: 0, climbing: false, climbPhase: 0, blocking: false, sprinting: false });
     model.play('die', 1.5); events.emit('player:death', {});
   }
@@ -293,6 +296,32 @@ export function createPlayer(G) {
   function updateBurn(dt) {
     if (!burnN || (burnT -= dt) > 0) return;
     burnT += 1; burnN--; const n = 4 + Math.floor(Math.random() * 3); popup(n, 'player'); G.render?.pulse?.('damage', 0.25); G.vfx?.burst?.('fire', c.copy(pos).setY(pos.y + 0.3), { scale: 0.35, count: 6 }); loseHp(n, {});
+  }
+  /** Shuts the hero in; each press of the attack button tears at it. */
+  function wrap(kind, n) {
+    if (!alive || wrapN || wrapFree > 0 || mantle.on) return; cancel(); climb = null; climbing = blocking = false; rootT = 0; wrapKind = kind; wrapN = wrapMax = n; wrapT = 6; attackBuf = heavyBuf = abilityBuf = jumpBuf = dodgeBuf = 0;
+    if (!shell) { shell = makeCocoon(); G.scene?.add(shell); } shell.visible = true; G.audio?.play?.(WRAP[kind], { pos }); events.emit('player:wrapped', { kind, n });
+  }
+  function unwrap(quiet) { if (!wrapN && !shell?.visible) return; wrapN = 0; if (shell) shell.visible = false; if (quiet) return; wrapFree = 4; iframes = Math.max(iframes, 0.6); stun = 0; center(c); G.vfx?.burst?.(wrapKind === 'web' ? 'dust' : wrapKind, c, { color: wrapKind === 'web' ? 0xe8f2f5 : undefined, count: 26, scale: 1.4 }); G.vfx?.shake?.(0.2, 0.2); events.emit('player:unwrapped', {}); }
+  function updateWrap(dt, inp) {
+    wrapFree = tick(wrapFree, dt); wrapHit = tick(wrapHit, dt); if (!wrapN) return;
+    const tear = inp.pressed('attack'); wrapT -= dt; stun = Math.max(stun, dt * 2); attackBuf = heavyBuf = abilityBuf = jumpBuf = dodgeBuf = 0;
+    if (tear) { wrapN--; wrapHit = 0.16; G.audio?.play?.(WRAP[wrapKind], { pos, volume: 0.6 }); center(c); G.vfx?.burst?.(wrapKind === 'web' ? 'dust' : wrapKind, c, { color: wrapKind === 'web' ? 0xe8f2f5 : undefined, count: 8, scale: 0.6 }); }
+    if (!wrapN || wrapT <= 0) { unwrap(); attackBuf = 0; return; }
+    if (shell) { shell.position.copy(pos); shell.position.x += Math.sin(time * 90) * wrapHit * 0.4; shell.rotation.set(Math.sin(time * 70) * wrapHit * 0.5, yaw, Math.cos(time * 60) * wrapHit * 0.5); shell.userData.set(wrapN / wrapMax, wrapKind); }
+  }
+  /** What an attack leaves behind when it lands. */
+  function afflict(kind) {
+    if (!alive) return;
+    if (WRAP[kind]) wrap(kind, kind === 'stone' ? 5 : kind === 'web' ? 4 : 3);
+    else if (kind === 'fire') { if (!burnN) burnT = 1; burnN = Math.max(burnN, 4); say('Burning'); }
+    else if (kind === 'poison') { if (!poisonN) poisonT = 1; poisonN = 6; say('Poisoned: slower and losing life'); }
+    else if (kind === 'shock') { if (!wrapN) interrupt(0.75); G.vfx?.burst?.('spark', center(c), { color: 0xb9a2ff, count: 20 }); say('Shocked'); }
+    else if (kind === 'void') { energy = Math.max(0, energy - maxEnergy() * 0.5); slowT = Math.max(slowT, 1.5); say('Drained of energy'); }
+  }
+  function updatePoison(dt) {
+    if (!poisonN) return; slowT = Math.max(slowT, 0.1); if ((poisonT -= dt) > 0) return;
+    poisonT += 1; poisonN--; const n = Math.max(1, Math.round(maxHp() * 0.012)); popup(n, 'player'); G.vfx?.burst?.('fire', c.copy(pos).setY(pos.y + 0.8), { color: 0x7dff3a, scale: 0.3, count: 5 }); loseHp(n, {});
   }
   function takeDamage(raw, o = {}) {
     if (!alive || (G.state && G.state !== 'playing')) return 'dodged';
@@ -339,7 +368,7 @@ export function createPlayer(G) {
   function place(p, y) {
     pos.copy(p); const g = physics.groundAt(p.x, p.z, p.y + 0.8, 0.25).y; if (p.y < g || p.y - g < 1.5) pos.y = g + 0.02;
     vel.set(0, 0, 0); body.onGround = true; body.ground = null; body.coyote = 0; body.landSpeed = 0; // grounded: snaps instead of a landing thud
-    cancel(); climb = null; climbing = false; mantle.on = false; stun = rootT = burnN = 0; blocking = false; lock = null; pushT = 0; airT = 0; airJumps = 1; airDodge = 1; jumpBuf = dodgeBuf = attackBuf = heavyBuf = abilityBuf = 0; hitStop = 0; hazardT = 0;
+    cancel(); climb = null; climbing = false; mantle.on = false; unwrap(true); stun = rootT = burnN = poisonN = 0; blocking = false; lock = null; pushT = 0; airT = 0; airJumps = 1; airDodge = 1; jumpBuf = dodgeBuf = attackBuf = heavyBuf = abilityBuf = 0; hitStop = 0; hazardT = 0;
     setYaw(num(y, 0)); camYaw = yaw; camPitch = 0.22; snapCam = true;
     syncModel(0); model.resetCape?.();
   }
@@ -458,7 +487,7 @@ export function createPlayer(G) {
     energy = clamp(energy, 0, maxEnergy()); stamina = clamp(stamina, 0, maxStamina());
 
     // timers
-    iframes = tick(iframes, dt); grace = tick(grace, dt); stun = tick(stun, dt); stunImmune = tick(stunImmune, dt); rootT = tick(rootT, dt); updateBurn(dt); if (!alive) return; pushT = tick(pushT, dt); climbCd = tick(climbCd, dt); potionCd = tick(potionCd, dt); slowT = tick(slowT, dt); staminaDelay = tick(staminaDelay, dt);
+    iframes = tick(iframes, dt); grace = tick(grace, dt); stun = tick(stun, dt); stunImmune = tick(stunImmune, dt); rootT = tick(rootT, dt); updateBurn(dt); updatePoison(dt); if (!alive) return; pushT = tick(pushT, dt); climbCd = tick(climbCd, dt); potionCd = tick(potionCd, dt); slowT = tick(slowT, dt); staminaDelay = tick(staminaDelay, dt);
     attackBuf = tick(attackBuf, dt); heavyBuf = tick(heavyBuf, dt); jumpBuf = tick(jumpBuf, dt); dodgeBuf = tick(dodgeBuf, dt); abilityBuf = tick(abilityBuf, dt); combatT += dt;
     for (const id in cooldowns) cooldowns[id] = tick(cooldowns[id], dt);
     if (waveUsed && !cooldowns.wave && --waveUsed) cooldowns.wave = G.rpg.abilities.wave.cooldown;
@@ -478,7 +507,7 @@ export function createPlayer(G) {
     if (inp.pressed('dodge')) dodgeBuf = 0.22;
     for (let i = 1; i < 5; i++) if (inp.pressed('ability' + i)) { abilityBuf = 0.35; abilityId = ['wave', 'nova', 'aegis', 'arrow'][i - 1]; }
     pressGap += dt; if (inp.pressed('block')) { freshBlock = pressGap > 0.35; pressGap = 0; } // holding or mashing F gives no free parries
-    updateLock(inp);
+    updateWrap(dt, inp); updateLock(inp);
     if (inp.pressed('potion') && stun <= 0) tryPotion();
 
     // hit-stop slows only the hero's animation clock, never the physics
@@ -713,7 +742,9 @@ export function createPlayer(G) {
       place(p, y); grace = 1; model.setDissolve?.(0); model.object.visible = true;
       if (revive) model.play('land', 0.25); // leaves the held death pose
     },
-    update, updateCamera, takeDamage, burn, mire() { slowT = Math.max(slowT, 0.25); }, pull(x, z) { pullX += x; pullZ += z; },
+    update, updateCamera, takeDamage, burn, afflict,
+    /** Presses left until the hero is free of the silk, stone or ice, or 0. */
+    get wrapped() { return wrapN; }, get wrapKind() { return wrapKind; }, get poisoned() { return poisonN > 0; }, mire() { slowT = Math.max(slowT, 0.25); }, pull(x, z) { pullX += x; pullZ += z; },
     /** Cutscenes: the hero stops what they are doing, stands still and faces p. */
     hold(dt, p) { cancel(); stopTrail(); blocking = sprinting = false; lock = null; vel.x = vel.z = 0; physics.moveCharacter(body, dt); setYaw(dampAngle(yaw, Math.atan2(p.x - pos.x, p.z - pos.z), 8, dt)); syncModel(dt); model.object.visible = true; },
     /** The finisher moves the hero by hand. */

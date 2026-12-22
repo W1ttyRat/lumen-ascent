@@ -94,6 +94,11 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
   const s = mk(), root = () => s.p.takeDamage(1, { dir: V(0, 0, -1), knockback: 0, root: 1.5 }); s.held.add('forward'); s.step(0.5); ok(root() === 'hit' && s.p.rooted, 'rooted'); const x = s.p.pos.x, z = s.p.pos.z; s.step(0.5); s.press('dodge'); s.step(0.4); s.press('jump'); s.step(0.4);
   ok(Math.hypot(s.p.pos.x - x, s.p.pos.z - z) < 0.05 && s.p.pos.y < 0.1, 'cannot move, dodge or jump'); s.step(0.8); ok(!s.p.rooted && Math.hypot(s.p.pos.x - x, s.p.pos.z - z) > 1, 'free again'); s.press('dodge'); s.step(0.05); ok(root() === 'dodged' && !s.p.rooted, 'dodge avoids roots');
 }
+{ // silk, stone and ice hold the hero until left clicks tear them open; a dodged hit wraps nobody
+  const s = mk(); s.held.add('forward'); s.step(0.5); s.p.afflict('web'); s.step(0.1); const n = s.p.wrapped, z = s.p.pos.z; ok(n === 4, 'wrapped ' + n); s.press('dodge'); s.press('jump'); s.press('ability1'); s.step(0.5); ok(s.p.wrapped === 4 && Math.abs(s.p.pos.z - z) < 0.3 && s.p.pos.y < 0.1, 'held');
+  const swings = s.E.arcs.length; for (let i = 0; i < 4; i++) { s.press('attack'); s.step(0.1); } ok(!s.p.wrapped, 'torn open'); s.step(0.6); ok(s.p.pos.z > z + 1 && s.E.arcs.length === swings, 'walks on, the last tear is no swing'); s.p.afflict('stone'); ok(!s.p.wrapped, 'not again right away'); s.step(5); s.p.afflict('stone'); ok(s.p.wrapped === 5, 'later it is'); s.step(6.5); ok(!s.p.wrapped, 'lets go by itself in the end');
+  const e0 = s.p.energy; s.p.afflict('void'); ok(s.p.energy < e0, 'drained'); const h = s.p.hp; s.p.afflict('poison'); s.step(3.2); ok(s.p.hp < h && s.p.poisoned, 'poison bites');
+}
 { // burning: one tick of 4-6 health a second for 3 seconds, restarted but never stacked by touching fire again
   const s = mk(), h0 = s.p.hp; s.p.burn(3); s.step(0.5); ok(s.p.hp === h0, 'no tick yet'); s.step(0.6); const h1 = s.p.hp; ok(h0 - h1 >= 4 && h0 - h1 <= 6, 'one tick ' + (h0 - h1)); s.step(4); const all = h0 - s.p.hp; ok(all >= 12 && all <= 18, 'three ticks ' + all);
   const u = mk(), k0 = u.p.hp; for (let i = 0; i < 10; i++) { u.p.burn(3); u.step(0.1); } u.step(5); ok(k0 - u.p.hp <= 24, 'does not stack ' + (k0 - u.p.hp));

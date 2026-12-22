@@ -74,6 +74,19 @@ export function makeWeb(color, seed) {
       float rr=r*(1.+.16*cos((fract(s)-.5)*6.2832))*8.+n(vec2(floor(s),uS))*.5, ring=smoothstep(.16,.02,abs(fract(rr)-.5))*step(r,w*.93*uK); float gum=smoothstep(.55,0.,r)*.35+.1*step(r,w*uK*.9); float al=max(max(spoke,ring*.85),gum)*min(1.,uK*1.5); if(al<.02) discard; gl_FragColor=vec4(uCol*(.8+.4*n(vP*9.+uS)),al); }`, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), 'web', 3);
   m.userData.set = (k) => { u.uK.value = k; }; return m;
 }
+/** What holds the hero still: silk, stone or ice around the whole body. set(strength 0..1, kind), torn open from the top as the strength drops. */
+export function makeCocoon() {
+  const LOOK = { web: [0xe6f0f2, 0], stone: [0x8d8a80, 1], ice: [0x8fdcff, 2] }, u = { uK: { value: 1 }, uM: { value: 0 }, uCol: { value: new THREE.Color() } };
+  const prof = [[0.02, 0], [0.42, 0.05], [0.5, 0.4], [0.5, 0.95], [0.44, 1.4], [0.33, 1.72], [0.2, 1.95], [0.02, 2.05]].map((p) => new THREE.Vector2(...p));
+  const m = hidden(new THREE.Mesh(new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(28), 34), shader(u, 'varying vec3 vP,vN,vV; void main(){ vP=position; vec3 p=position; p.xz*=1.+.05*sin(p.y*19.+atan(p.z,p.x)*3.); vN=normalMatrix*normal; vec4 mv=modelViewMatrix*vec4(p,1.); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }',
+    `uniform float uK,uM; uniform vec3 uCol; varying vec3 vP,vN,vV; void main(){ float a=atan(vP.z,vP.x), f=abs(dot(normalize(vN),normalize(vV))), v=fbm(vec2(a*2.2,vP.y*3.)+vP.xz), hole=fbm(vec2(sin(a)*3.,vP.y*4.+cos(a)*2.));
+      if(hole*.75+vP.y*.16+.05>.28+uK*.8) discard; vec3 c; float al=1.;
+      if(uM<.5){ float s1=abs(sin(vP.y*26.+a*4.+v*5.)), s2=abs(sin(vP.y*17.-a*6.+v*4.)), st=max(smoothstep(.55,1.,s1),smoothstep(.6,1.,s2)); c=uCol*(.42+.55*st)*(.55+.55*f); al=.82+.18*st; if(uK<.7&&st<.25*(1.-uK)*2.) discard; }
+      else if(uM<1.5){ float cr=smoothstep(.05,.0,abs(v-.45)); c=uCol*(.35+.7*v)*(.45+.65*f)*(1.-.75*cr); }
+      else { float cr=smoothstep(.06,.0,abs(v-.48)); c=uCol*(.35+.9*pow(1.-f,2.)+.8*cr)+.1; al=.42+.4*(1.-f)+.35*cr; }
+      gl_FragColor=vec4(c,min(al,1.)); }`, { depthWrite: true, side: THREE.DoubleSide })), 'cocoon', 3);
+  m.userData.set = (k, kind) => { u.uK.value = k; const [col, mode] = LOOK[kind]; u.uCol.value.set(col); u.uM.value = mode; }; return m;
+}
 /** Silk line between two points. set(from, to) */
 export function makeThread(color, r = 0.05) {
   const m = hidden(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color })), 'thread', 5); m.material.color.multiplyScalar(1.3);
