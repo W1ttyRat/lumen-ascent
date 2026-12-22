@@ -127,7 +127,7 @@ export function createWorld(G) {
     }
     const c = nearestChest();
     const trade = !c && merchant && tmp.subVectors(merchant.pos, p).length() < 2.8;
-    const down = G.enemies.finishable; if (down) { G.ui.prompt('Unleash Dawnfall'); if (G.input.pressed('interact')) G.events.emit('boss:finish', { boss: down }); return; }
+    const down = G.enemies.finishable; if (down) { G.ui.prompt('Execute'); if (G.input.pressed('interact')) G.events.emit('boss:finish', { boss: down }); return; }
     G.ui.prompt(c ? 'Open chest' : trade ? 'Trade with the merchant' : null);
     if ((c || trade) && G.input.pressed('interact')) { if (c) openChest(c); else G.events.emit('ui:merchant', {}); }
   }

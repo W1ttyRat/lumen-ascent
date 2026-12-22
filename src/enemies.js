@@ -1124,9 +1124,9 @@ export function createEnemies(G) {
     if (e.state !== 'downed') return; e.vulnerable = 1; setState(e, 'phase', 2.4); anim(e, 'spawn', 1.4); e.roarT = 1.3; e.poise = e.maxPoise;
     emit('boss:phase', { boss: e, phase: e.phase }); checkPhase(e);
   }
-  /** The finisher: an eighth of its life or more, but it never kills. */
+  /** The execution takes a tenth of the boss's life, whatever the hero wears, and never kills. */
   function finish(e) {
-    const r = G.rpg.playerDamage(12), amount = Math.round(clamp(G.rpg.enemyMitigate(r.amount, e.armor, e.level), e.maxHp * 0.12, e.maxHp * 0.18)); e.hp = Math.max(1, e.hp - amount);
+    const amount = Math.round(e.maxHp * 0.1); e.hp = Math.max(1, e.hp - amount);
     guard('flash', () => e.model.hitFlash()); if (G.vfx?.damageNumber) guard('damageNumber', () => G.vfx.damageNumber(_c.set(e.pos.x, e.pos.y + Math.min(e.height, 3.2) + 0.6, e.pos.z), amount, { crit: true, kind: 'enemy' }));
     emit('enemy:hit', { enemy: e, amount, crit: true, pos: e.pos.clone(), blocked: false, kind: 'finisher' }); return amount;
   }
