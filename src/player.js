@@ -251,6 +251,7 @@ export function createPlayer(G) {
         const g = physics.groundAt(w.pos.x, w.pos.z, w.pos.y + 0.1, 0.1).y;
         if (g > w.pos.y + 0.25 && !w.returning) { endWave(i, true); continue outer; } // ran into a cliff
         if (w.aimed) { if (w.pos.y < g + 0.4) w.pos.y = Math.min(g + 0.4, w.pos.y + s); } else w.pos.y += clamp(g + 1.05 - w.pos.y, w.pos.y - g > 4 ? 0 : -0.7 * s, 1.1 * s); // hug the ground
+        G.level?.smash?.(w.pos, w.radius);
         for (const e of enemyList()) {
           if (!valid(e) || w.hit.has(e)) continue;
           if (Math.hypot(e.pos.x - w.pos.x, e.pos.z - w.pos.z) > w.radius + (e.radius || 0.5)) continue;

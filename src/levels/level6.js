@@ -36,7 +36,11 @@ export function createLevel(G) {
   function shroom(x, y, z, r, h, tint = HUES[(R() * 4) | 0]) { const a = R() * 6.28, lx = Math.sin(a) * h * 0.12, lz = Math.cos(a) * h * 0.12; put('stem', new THREE.CylinderGeometry(r * 0.13, r * 0.22, h, 8).translate(0, h / 2, 0), x, y - 0.1, z, { rx: Math.cos(a) * 0.12, rz: -Math.sin(a) * 0.12 }); put('cap', capG, x + lx, y + h, z + lz, { s: [r, r * 0.9, r], tint, ry: a }); put('glow', new THREE.CylinderGeometry(r * 0.88, r * 0.3, r * 0.12, 18, 1, true), x + lx, y + h - r * 0.08, z + lz, { vary: 0.1 }); for (let i = 0; i < 6; i++) { const b = i * 2.4 + a, d = r * (0.25 + 0.1 * i); put('glow', dot, x + lx + Math.sin(b) * d, y + h + r * (0.36 - 0.38 * (d / r) ** 2.2), z + lz + Math.cos(b) * d, { s: [r * 0.07, r * 0.03, r * 0.07] }); } }
   function line(a, b, r = 0.05, sag = 0) { const m = V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - sag, (a[2] + b[2]) / 2); put('silk', new THREE.TubeGeometry(sag ? new THREE.QuadraticBezierCurve3(V(...a), m, V(...b)) : new THREE.LineCurve3(V(...a), V(...b)), sag ? 14 : 1, r, 5), 0, 0, 0, { vary: 0.1 }); }
   function cocoon(x, y, z, s, len) { const p = [[0.02, 1.25], [0.18, 1.0], [0.42, 0.55], [0.5, 0.05], [0.42, -0.5], [0.2, -0.95], [0, -1.05]].map(([r, h]) => new THREE.Vector2(r, h)), g = new THREE.LatheGeometry(p.reverse(), 14), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const k = 1 + 0.1 * Math.sin(q.getY(i) * 16 + Math.atan2(q.getX(i), q.getZ(i)) * 2) + 0.08 * noise3(q.getX(i) * 3 + x, q.getY(i) * 3, q.getZ(i) * 3); q.setXYZ(i, q.getX(i) * k, q.getY(i), q.getZ(i) * k); } g.computeVertexNormals(); put('silk', g, x, y, z, { s, rz: rr(-0.1, 0.1), tint: 0xc9d2cf }); if (len) line([x, y + s * 1.2, z], [x + rr(-0.6, 0.6), y + s + len, z + rr(-0.6, 0.6)], 0.04); }
-  function eggs(x, y, z, n, s = 0.35) { for (let i = 0; i < n; i++) { const a = i * 2.4, d = s * 0.75 * Math.sqrt(i), r = s * rr(0.7, 1.2); put('egg', dot, x + Math.sin(a) * d, y + r * 0.7, z + Math.cos(a) * d, { s: [r * 0.7, r * 0.85, r * 0.7], vary: 0.3 }); put('silk', new THREE.IcosahedronGeometry(1, 1), x + Math.sin(a) * d, y + r * 0.5, z + Math.cos(a) * d, { s: [r * 0.85, r * 0.7, r * 0.85] }); } }
+  const nests = [], eggAt = []; // egg sacs are instanced so that each nest can shake and burst on its own
+  function eggs(x, y, z, n, s = 0.35, still = false) {
+    const nest = { pos: V(x, y, z), r: s * 1.6, from: eggAt.length, n, k: 0, gone: false, still }; nests.push(nest);
+    for (let i = 0; i < n; i++) { const a = i * 2.4, d = s * 0.75 * Math.sqrt(i), r = s * rr(0.7, 1.2); eggAt.push({ x: x + Math.sin(a) * d, y, z: z + Math.cos(a) * d, r, tint: 1 + (R() - 0.5) * 0.6 }); R(); }
+  }
   function hangWeb(x, y, z, s, ry, rx = 0, rz = 0) { put('web', new THREE.PlaneGeometry(2, 2), x, y, z, { s, ry, rx, rz, vary: 0.05 }); }
 
   function shelf([x, y, z, r], { deco = 1, wall = true } = {}) {
@@ -86,7 +90,7 @@ export function createLevel(G) {
   /* ---- the great web ---- */
   { const [x, y, z, r] = TOP; colliders.push(G.physics.makeCyl(x, y - 0.4, z, r, 0.4, { surface: 'grass' }));
     for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.2832 + 0.05 * Math.sin(i * 7.7), sx = Math.cos(a), sz = Math.sin(a), h = y + (i % 3 === 0 ? rr(8, 22) : rr(-7, 7)); line([sx * 1, y - 0.12, sz * 1], [sx * 20.4, y - 0.1, sz * 20.4], 0.1); line([sx * 20.3, y - 0.1, sz * 20.3], [sx * 61, h, sz * 61], i % 3 ? 0.13 : 0.2, 2.5); if (i % 2) line([sx * 14, y - 0.3, sz * 14], [sx * 60, y - rr(12, 26), sz * 60], 0.08, 1.5); }
-    for (let i = 0; i < 11; i++) { const a = Yl + 0.55 + (i / 10) * (6.283 - 1.1), d = 16.4; if (i % 3 === 1) eggs(Math.sin(a) * d, y, Math.cos(a) * d, 7, 0.5); else if (i % 3 === 2) cocoon(Math.sin(a) * d, y + 1.1, Math.cos(a) * d, 1.0, 0); }
+    for (let i = 0; i < 11; i++) { const a = Yl + 0.55 + (i / 10) * (6.283 - 1.1), d = 16.4; if (i % 3 === 1) eggs(Math.sin(a) * d, y, Math.cos(a) * d, 7, 0.5, true); else if (i % 3 === 2) cocoon(Math.sin(a) * d, y + 1.1, Math.cos(a) * d, 1.0, 0); }
     for (let i = 0; i < 16; i++) { const a = R() * 6.283, d = rr(5, 19); cocoon(Math.sin(a) * d, y - rr(4, 11), Math.cos(a) * d, rr(0.7, 1.5), 3 + rr(0, 5)); } }
   const net = new THREE.Mesh(new THREE.CircleGeometry(21, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x4c585e, map: floorTex, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.6, emissive: 0xffffff, emissiveMap: floorTex, emissiveIntensity: 0.04 })); net.position.y = TOP[1]; net.receiveShadow = true; group.add(net); K.disposables.push(net.material);
 
@@ -103,7 +107,37 @@ export function createLevel(G) {
     else if (i % 7 === 0) eggs(x, y, z, 6, rr(0.3, 0.6)); else if (i % 11 === 0) for (let q = 0; q < 6; q++) put('pale', new THREE.TorusGeometry(rr(0.5, 0.7), 0.05, 5, 12, 2.6), x + Math.sin(a) * q * 0.35, y + 0.15, z + Math.cos(a) * q * 0.35, { ry: a, rz: 0.3 }); else for (let q = 0; q < 3; q++) shroom(x + rr(-1, 1), y, z + rr(-1, 1), rr(0.2, 0.7), rr(0.3, 1.6)); }
   // webs and cocoons along the wall
   for (let i = 0; i < 54; i++) { const a = i * 2.4, y = 5 + (i / 54) * 78, r = lerp(58, 32, smoothstep(72, 96, y)), s = rr(4, 9); hangWeb(Math.sin(a) * r, y, Math.cos(a) * r, s, a + rr(-0.5, 0.5), rr(-0.4, 0.4), R() * 6); const b = a + rr(0.3, 0.7), e = r + 2; for (let q = 0; q < 2; q++) line([Math.sin(a + q * 0.05) * e, y + rr(-3, 3), Math.cos(a + q * 0.05) * e], [Math.sin(b + 0.2) * e, y + rr(-6, 6), Math.cos(b + 0.2) * e], 0.06, 2); if (i % 2) cocoon(Math.sin(b) * (r - rr(1, 6)), y - 2, Math.cos(b) * (r - rr(1, 6)), rr(0.8, 1.8), rr(8, 20)); for (let q = 0; q < 2; q++) { const c = a + q, h = rr(3, 50); shroom(Math.sin(c) * 59.6, h, Math.cos(c) * 59.6, rr(0.7, 2.2), 0.4); } }
-  K.finish(['glow', 'egg', 'web', 'silk']);
+  K.finish(['glow', 'web', 'silk']);
+  const sac = (g, m) => { g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); const o = new THREE.InstancedMesh(g, m, eggAt.length); o.frustumCulled = false; group.add(o); K.disposables.push(g, o); return o; };
+  const yolks = sac(new THREE.SphereGeometry(1, 8, 6), mats.egg), husks = sac(new THREE.IcosahedronGeometry(1, 1), mats.silk), em = new THREE.Matrix4(), eq = new THREE.Quaternion(), ee = new THREE.Euler(), ep = V(), es = V(), ec = new THREE.Color();
+  /** Poses one nest: k is how close it is to hatching, 0 to 1. */
+  function poseNest(nest, time) {
+    const k = nest.k; for (let i = nest.from; i < nest.from + nest.n; i++) {
+      const g = eggAt[i], r = nest.gone ? 0 : g.r * (1 + 0.3 * k + 0.1 * k * Math.sin(time * 17 + i * 2)), w = Math.min(1, k * 5) * (0.1 + 0.22 * k), f = 24 + 20 * k; eq.setFromEuler(ee.set(Math.sin(time * f + i * 1.7) * w, 0, Math.cos(time * f * 0.9 + i * 2.3) * w));
+      const jx = Math.sin(time * f * 1.1 + i) * w * 0.12, jz = Math.cos(time * f + i * 3) * w * 0.12;
+      yolks.setMatrixAt(i, em.compose(ep.set(g.x + jx, g.y + r * 0.7, g.z + jz), eq, es.set(r * 0.7, r * 0.85, r * 0.7))); husks.setMatrixAt(i, em.compose(ep.set(g.x + jx, g.y + r * 0.5, g.z + jz), eq, es.set(r * 0.85, r * 0.7 * (1 - 0.35 * k), r * 0.85))); yolks.setColorAt(i, ec.setScalar(g.tint * (1 + 1.6 * k)));
+    }
+    yolks.instanceMatrix.needsUpdate = husks.instanceMatrix.needsUpdate = yolks.instanceColor.needsUpdate = true;
+  }
+  for (const nest of nests) poseNest(nest, 0);
+  const HATCH = 4, WAKE = 4.5, CROWD = 6; let brood = []; // seconds from the first shake to hatching, how near wakes a nest, most hatchlings alive at once
+  function burstNest(nest, color) { nest.gone = true; poseNest(nest, 0); G.vfx?.burst?.('magic', ep.copy(nest.pos).setY(nest.pos.y + 0.5), { color, count: 40, scale: 1.4 }); }
+  /** Weapons and abilities break nests: a circle, or a cone when an angle is given. */
+  function smash(pos, range, yaw = 0, angle = 7) {
+    for (const nest of nests) { if (nest.gone || nest.still) continue; const dx = nest.pos.x - pos.x, dz = nest.pos.z - pos.z, d = Math.hypot(dx, dz); if (d - nest.r > range || Math.abs(nest.pos.y - pos.y) > 2.5) continue;
+      if (d > nest.r + 0.3 && Math.abs(Math.atan2(Math.sin(Math.atan2(dx, dz) - yaw), Math.cos(Math.atan2(dx, dz) - yaw))) > angle / 2 + Math.asin(nest.r / d)) continue;
+      burstNest(nest, 0xffc060); G.audio?.play?.('loot_common', { pos: nest.pos }); }
+  }
+  function updateNests(dt, time, p) {
+    for (const nest of nests) {
+      if (nest.gone || nest.still) continue; const d = Math.hypot(nest.pos.x - p.x, nest.pos.z - p.z), near = d < 14 && Math.abs(nest.pos.y - p.y) < 3;
+      if (!nest.k && !(near && d < WAKE)) continue;
+      if (!nest.k) G.audio?.play?.('alert', { pos: nest.pos, volume: 0.5 }); // once woken it goes on, unless the hero is long gone
+      nest.k = Math.max(0, Math.min(1, nest.k + (near ? dt : -dt) / HATCH));
+      if (nest.k === 1 && (brood = brood.filter((e) => e.alive)).length < CROWD) { const y = nest.pos.y; burstNest(nest, 0xff3a48); G.audio?.play?.('enemy_spawn', { pos: nest.pos }); for (const s of [-1, 1]) { const m = G.enemies?.nestling?.(V(nest.pos.x + s * 0.4, y + 0.05, nest.pos.z), 18 + (y > 15) + (y > 30)); if (m) brood.push(m); } }
+      else poseNest(nest, time);
+    }
+  }
 
   /* ---- light ---- */
   const shaft = K.sheet(new THREE.CylinderGeometry(20, 30, 96, 48, 1, true).translate(4, 48, 3), 'float a=vU.x*6.2832; vec2 q=vec2(cos(a),sin(a)); float r=fb(q*2.6+vec2(uT*.02,0.))*fb(q*7.+uT*.03); float k=smoothstep(.12,.5,r)*smoothstep(0.,.5,vU.y)*smoothstep(1.,.86,vU.y)*smoothstep(4.,26.,vD); gl_FragColor=vec4(uCol*k,k*.16);', '#bfe8f0', { blending: THREE.AdditiveBlending });
@@ -129,7 +163,8 @@ export function createLevel(G) {
       fogColor: '#0d2c30', fogDensity: 0.0085, heightFog: { y: 0, density: 0.03 }, exposure: 1.25, bloom: { strength: 0.6, radius: 0.7, threshold: 0.95 }, grade: { tint: '#eefcff', saturation: 1.1, contrast: 1.06, vignette: 0.38 }, ambient: 'spores',
     },
     pluck(yaw) { slice.value = yaw; strum.value = 1; }, // the boss strums every second slice of her web
-    update(dt, time, p) { shaft.uT.value = strings.uT.value = time; strum.value = Math.max(0, strum.value - dt * 2.2); const k = 0.85 + 0.15 * Math.sin(time * 1.4); mats.glow.color.setRGB(0.35 * k, 2.0 * k, 1.5 * k); const e = 0.8 + 0.2 * Math.sin(time * 2.6) ** 3; mats.egg.color.setRGB(2.0 * e, 0.75 * e, 0.18 * e); lights.forEach((l, i) => { l.intensity = 60 * (0.88 + 0.12 * Math.sin(time * 1.4 + i * 2)); }); if (p && G.player?.body?.onGround) peak = Math.max(peak, p.y); },
+    nests, smash,
+    update(dt, time, p) { updateNests(dt, time, p); shaft.uT.value = strings.uT.value = time; strum.value = Math.max(0, strum.value - dt * 2.2); const k = 0.85 + 0.15 * Math.sin(time * 1.4); mats.glow.color.setRGB(0.35 * k, 2.0 * k, 1.5 * k); const e = 0.8 + 0.2 * Math.sin(time * 2.6) ** 3; mats.egg.color.setRGB(2.0 * e, 0.75 * e, 0.18 * e); lights.forEach((l, i) => { l.intensity = 60 * (0.88 + 0.12 * Math.sin(time * 1.4 + i * 2)); }); if (p && G.player?.body?.onGround) peak = Math.max(peak, p.y); },
     dispose: K.dispose,
   };
   return level;

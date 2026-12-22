@@ -831,6 +831,8 @@ export function createEnemies(G) {
   }
   /** A chest that was no chest: wakes up where it stood. */
   function mimic(pos, yaw, lvl, drops = 1) { const m = makeEnemy('mimic', pos, lvl, { yaw, patrol: 2 }); m.drops = drops; m.state = 'spawning'; m.stateDur = 1.0; m.cool = 0.1; anim(m, 'spawn', 1.0); sound('roar', m.pos); shake(0.15, 0.3); return m; }
+  /** Half-grown spider from a nest that was left alone too long. */
+  function nestling(pos, lvl) { const m = makeEnemy('spiderling', pos, lvl, { patrol: 3 }); m.maxHp = m.hp = Math.round(m.maxHp * 0.5); m.xp = Math.round(m.xp * 0.3); m.gold = m.drops = 0; m.model.object.scale.multiplyScalar(0.7); m.state = 'spawning'; m.stateDur = 0.8; m.cool = 0.8; anim(m, 'spawn', 0.8); return m; }
   const liveAdds = () => { let n = 0; for (const o of list) if (o.summoned && o.alive) n++; return n; };
   // helpers that build one pattern
   const P = {
@@ -1287,7 +1289,7 @@ export function createEnemies(G) {
     }
   }
   function damageInArc({ pos, yaw = 0, range = 2, angle = Math.PI / 2, mult = 1, knockback, stagger: st, kind, element, finisher } = {}) {
-    const hits = [];
+    const hits = []; level?.smash?.(pos, range, yaw, angle);
     for (const e of [...list]) {
       if (!e.alive) continue;
       const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z, d = Math.hypot(dx, dz);
@@ -1300,7 +1302,7 @@ export function createEnemies(G) {
     return hits;
   }
   function damageInRadius({ pos, radius = 3, mult = 1, knockback, stagger: st, kind } = {}) {
-    const hits = [];
+    const hits = []; level?.smash?.(pos, radius);
     for (const e of [...list]) {
       if (!e.alive) continue;
       const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z;
@@ -1374,7 +1376,7 @@ export function createEnemies(G) {
   }
 
   return {
-    list, spawnLevel, update, clear, damageInArc, damageInRadius, damage, nearest, mimic, respawnNonBoss, resetBoss, finish, rise,
+    list, spawnLevel, update, clear, damageInArc, damageInRadius, damage, nearest, mimic, nestling, respawnNonBoss, resetBoss, finish, rise,
     /** Nobody notices the hero for this many seconds, or before the first steps away from here, unless attacked. */
     calm(seconds) { calmT = time + seconds; calmAt = G.player.pos.clone(); },
     /** The boss, while it is down and the hero is close enough for the finisher. */
