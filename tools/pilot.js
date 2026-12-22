@@ -53,6 +53,7 @@ window.PILOT = async function (o = {}) {
   while (t < max && !['levelcomplete', 'victory'].includes(G.state)) {
     t += dt; if (Math.round(t * 60) % 900 === 0) { manage(); await new Promise((r) => setTimeout(r, 0)); }
     if (G.state === 'dead') { relAll(); G.step(dt); if ((deadT += dt) > 3) { deadT = 0; if (rep.deaths >= (o.maxDeaths || 10)) break; G.events.emit('ui:respawn'); relocate(path.length - 1); ignore.clear(); detour = foe = evade = null; } continue; }
+    if (G.state === 'cutscene') { relAll(); G.step(dt); inp.endFrame(); continue; }
     if (G.state !== 'playing') { rep.errors.push('unexpected state ' + G.state); break; }
     const e = P.climbing || !P.body.onGround ? null : EN.list.filter(canFight).sort((a, b) => a.pos.distanceTo(P.pos) - b.pos.distanceTo(P.pos))[0];
     let tx, tz; const w = path[wp]; atkCd -= dt; let fwd = false, keys = { left: false, right: false, back: false };

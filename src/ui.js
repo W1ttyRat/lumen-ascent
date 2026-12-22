@@ -121,6 +121,7 @@ export function createUi(G) {
   const add = (cls, parent = root) => { const d = document.createElement('div'); d.className = cls; parent.append(d); return d; };
 
   /* ================================================================ HUD */
+  add('bars').innerHTML = '<p><kbd>Space</kbd> Skip</p>';
   const hud = add('hud'); hud.hidden = true;
   const abHtml = (id) => { const a = rpg.abilities[id]; return `<div class="ab" data-ab="${id}"><span class="need">Level ${a.unlockLevel}</span><div class="bx">${ic(a.icon || 'star')}<div class="cd"></div><div class="sec"></div></div><kbd>${esc(a.key)}</kbd></div>`; };
   const bearings = []; const DIR = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' }, DEG = 30 / 150; // rem per degree
@@ -525,6 +526,8 @@ export function createUi(G) {
     },
     prompt(t) { hide('pr', H.prompt, !t); if (t) text('prt', H.promptText, t); },
     toast, banner,
+    /** Black bars and a skip hint while a cutscene plays. */
+    cinema(on) { root.classList.toggle('cinema', on); },
     objective(t) { text('objt', H.objective, t || ''); },
     levelSummary(s) { summary = { ...summary, ...s }; if (current === 'levelcomplete' || current === 'victory') render(false); },
   };
@@ -534,7 +537,6 @@ export function createUi(G) {
   E.on('loot', ({ item }) => lootToast(item));
   E.on('levelup', ({ level }) => { const a = Object.values(rpg.abilities).find((q) => q.unlockLevel === level); banner(`Level ${level}`, a ? `${a.name} unlocked. Press ${a.key} to use it.` : 'Life, energy and attack increased'); });
   E.on('checkpoint', () => toast('Beacon lit. Progress saved.', 'good'));
-  E.on('boss:start', ({ boss: b }) => ui.boss(b));
   E.on('boss:phase', ({ phase }) => { H.boss.classList.toggle('enraged', phase >= 3); replay(H.boss, 'pulse'); });
   E.on('boss:death', ({ boss: b }) => { ui.boss(null); banner(`${b?.name || 'The guardian'} has fallen`, ''); });
   E.on('enemy:hit', ({ enemy }) => {

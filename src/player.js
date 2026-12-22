@@ -53,6 +53,8 @@ export function createPlayer(G) {
   const maxHp = () => num(stats().maxHp, 100), maxEnergy = () => num(stats().maxEnergy, 50), maxStamina = () => num(stats().maxStamina, 100);
   const speedMul = () => { const s = num(stats().speed, 1); return clamp(s > 3 ? s / RUN : s, 0.5, 1.6); };
   const lifesteal = () => { const s = num(stats().lifesteal, 0); return s > 1 ? s / 100 : s; };
+  /** Number floating off the hero, or a few metres ahead in first person. */
+  const popup = (n, kind) => { center(c); if (pov > 0.5) { c.x += Math.sin(camYaw) * 4; c.z += Math.cos(camYaw) * 4; } G.vfx?.damageNumber?.(c, n, { kind }); };
   const say = (text) => events.emit('toast', { text, kind: 'warn' });
 
   // ---- visuals from equipment / skin
@@ -125,7 +127,7 @@ export function createPlayer(G) {
   }
   const yawTo = (e) => Math.atan2(e.pos.x - pos.x, e.pos.z - pos.z);
   function aimYaw(range, cone) {
-    const base = wish.lengthSq() > 0.05 ? Math.atan2(wish.x, wish.z) : camYaw;
+    const base = wish.lengthSq() > 0.05 && pov < 0.5 ? Math.atan2(wish.x, wish.z) : camYaw;
     let t = findTarget(range, base, cone);
     if (!t && wish.lengthSq() <= 0.05) t = findTarget(range, yaw, cone);
     act.target = t;
@@ -265,7 +267,7 @@ export function createPlayer(G) {
     vel.x += d.x * kb; vel.z += d.z * kb; pushT = 0.18;
     iframes = blocked ? 0.12 : 0.4;
     loseHp(dmg, { blocked, attacker: at });
-    if (!blocked && dmg >= 1) { model.hitFlash?.(); G.render?.pulse?.('damage', clamp(dmg / maxHp() * 3, 0.25, 1)); G.vfx?.damageNumber?.(center(c), dmg, { kind: 'player' }); G.vfx?.shake?.(o.heavy ? 0.4 : 0.16, 0.2); }
+    if (!blocked && dmg >= 1) { model.hitFlash?.(); G.render?.pulse?.('damage', clamp(dmg / maxHp() * 3, 0.25, 1)); popup(dmg, 'player'); G.vfx?.shake?.(o.heavy ? 0.4 : 0.16, 0.2); }
     if (alive && !blocked) {
       const armored = action?.kind === 'attack' && action.name === 'heavy';
       if (o.heavy || (dmg > maxHp() * 0.2 && stunImmune <= 0 && !armored)) { climbCd = 0.4; interrupt(o.heavy ? 0.55 : 0.32); } else if (!action && !climbing) model.play('hit', 0.28);
@@ -289,7 +291,7 @@ export function createPlayer(G) {
     model.object.position.copy(pos); model.object.rotation.y = yaw;
     if (alive) {
       const p = syncModel.p || (syncModel.p = {});
-      p.grounded = body.onGround || airT < 0.08; p.vy = vel.y; p.climbing = climbing; p.climbPhase = climbPhase; p.blocking = blocking; p.sprinting = sprinting;
+      p.grounded = body.onGround || airT < 0.08; p.vy = vel.y; p.climbing = climbing; p.climbPhase = climbPhase; p.blocking = blocking; p.sprinting = sprinting; p.ready = pov > 0.4;
       model.setPose?.(p);
       const sp = climbing || mantle.on ? 0 : Math.hypot(vel.x, vel.z);
       // second argument: travel direction relative to the facing, for strafing while locked on or blocking
@@ -445,7 +447,7 @@ export function createPlayer(G) {
     if (kill) { if (lv.hazards.some((h) => h.type === 'lava')) G.vfx?.burst?.('fire', center(c), { scale: 1.6 }); fallRespawn(); return; } // costs 25% health, back to the checkpoint
     if (dps <= 0) { hazardT = 0; return; }
     hazardT -= dt;
-    if (hazardT <= 0) { hazardT = 0.4; const n = dps * 0.4; loseHp(n, {}); G.vfx?.damageNumber?.(center(c), n, { kind: 'player' }); G.render?.pulse?.('damage', 0.35); if (alive) model.hitFlash?.(); }
+    if (hazardT <= 0) { hazardT = 0.4; const n = dps * 0.4; loseHp(n, {}); popup(n, 'player'); G.render?.pulse?.('damage', 0.35); if (alive) model.hitFlash?.(); }
   }
 
   function updateFree(dt, adt, inp) {
@@ -503,7 +505,7 @@ export function createPlayer(G) {
       let lx = 0, lz = 0; const q = act.t / act.dur;
       if (q < 0.55) {
         let s = 2.4 * (0.4 + wl);
-        if (valid(act.target)) { const gap = Math.hypot(act.target.pos.x - pos.x, act.target.pos.z - pos.z) - (act.target.radius || 0.5) - RADIUS - 0.75; s = clamp(gap / Math.max(0.08, (0.5 - q) * act.dur), 0, 9); }
+        if (valid(act.target)) { const gap = Math.hypot(act.target.pos.x - pos.x, act.target.pos.z - pos.z) - (act.target.radius || 0.5) - RADIUS - (pov > 0.5 ? 1.2 : 0.75); s = clamp(gap / Math.max(0.08, (0.5 - q) * act.dur), 0, 9); }
         lx = Math.sin(act.yaw) * s; lz = Math.cos(act.yaw) * s;
         if (body.onGround && physics.groundAt(pos.x + Math.sin(act.yaw) * 0.8, pos.z + Math.cos(act.yaw) * 0.8, pos.y + 0.5, 0.2).y < pos.y - 1) lx = lz = 0; // never lunge off a ledge
       }
@@ -514,6 +516,7 @@ export function createPlayer(G) {
     if (!busy || busy === 'drink') {
       if (valid(lock) && !sprinting && body.onGround) setYaw(dampAngle(yaw, yawTo(lock), 14, dt));
       else if (blocking) { const t = findTarget(6, camYaw, 2.6); setYaw(dampAngle(yaw, t ? yawTo(t) : camYaw, 14, dt)); }
+      else if (pov > 0.5) setYaw(dampAngle(yaw, camYaw, 20, dt)); // first person: the body faces where you look
       else if (moving) setYaw(dampAngle(yaw, Math.atan2(wish.x, wish.z), body.onGround ? 15 : 8, dt));
     }
 
@@ -553,6 +556,8 @@ export function createPlayer(G) {
 
   // ---- camera
   let camYaw = 0, camPitch = 0.22, zoom = 4.7, zoomT = 4.7, dist = 4.7, snapCam = true, fovBase = camera.fov || 60, fovNow = fovBase, idleLook = 9, shoulder = 0.5;
+  let wantPov = true, lean = 0, pov = 0, cutT = 0, cutDur = 1; // pov: 0 third person .. 1 first person (boss fights); cutT: time left of the move out of a cutscene
+  const eye = V(), cutPos = V(), cutRot = new THREE.Quaternion(), eyeRot = new THREE.Quaternion();
   const follow = V(), head = V(), pivot = V(), view = V(), ray = V(), side = V();
   /** Free distance from `from` along unit `dir`, with a margin. */
   function sweep(from, dir, len, margin) {
@@ -570,13 +575,17 @@ export function createPlayer(G) {
     const inp = G.input, L = inp?.look, playing = !G.state || G.state === 'playing';
     const lx = playing && L ? num(L.x, 0) : 0, ly = playing && L ? num(L.y, 0) : 0;
     idleLook = lx || ly ? 0 : idleLook + dt;
-    if (playing && inp?.wheel) zoomT = clamp(zoomT + inp.wheel * 0.7, 2.6, 9);
+    const fight = alive && !climbing && !mantle.on && !!G.enemies?.boss?.active && G.enemies.boss.alive;
+    if (playing && inp?.wheel) { // in a boss fight the wheel first steps out of first person, and back in from the closest zoom
+      if (fight && wantPov && inp.wheel > 0) wantPov = false; else if (fight && zoomT <= 2.6 && inp.wheel < 0) wantPov = true;
+      else zoomT = clamp(zoomT + inp.wheel * 0.7, 2.6, 9);
+    }
     zoom = damp(zoom, zoomT, 10, dt);
     let want = zoom;
     if (valid(lock) && alive) {
       const dx = lock.pos.x - pos.x, dz = lock.pos.z - pos.z, h = Math.hypot(dx, dz), dy = lock.pos.y + (lock.height || 1.8) * 0.5 - (pos.y + 1.4);
       if (h > 0.6) camYaw = dampAngle(camYaw, Math.atan2(dx, dz), 7, dt);
-      camPitch = damp(camPitch, clamp(0.24 - Math.atan2(dy, Math.max(h, 2)) * 0.55, -0.45, 0.75), 5, dt);
+      camPitch = damp(camPitch, clamp((pov > 0.5 ? 0.1 : 0.24) - Math.atan2(dy, Math.max(h, 2)) * (pov > 0.5 ? 0.8 : 0.55), -0.5, 0.75), 5, dt);
       want += clamp(((lock.height || 1.8) - 2) * 0.55, 0, 2.4);
     } else {
       camYaw = wrapAngle(camYaw - lx); camPitch = clamp(camPitch + ly, -1.0, 1.3);
@@ -607,12 +616,18 @@ export function createPlayer(G) {
     const floor = physics.heightAt(camera.position.x, camera.position.z) + 0.3; if (camera.position.y < floor) camera.position.y = floor;
     aim.copy(pivot).addScaledVector(view, 6); // look past the hero so the clamp above never flips the view
     camera.up.copy(UP); camera.lookAt(aim);
+    // boss fights: once the camera is behind the hero it moves on into first person
+    if (snapCam) { pov = cutT = 0; wantPov = true; } else if (cutT > 0) cutT = Math.max(0, cutT - dt); else pov = clamp(pov + (fight && wantPov ? dt / 0.9 : -dt / 0.6), 0, 1);
+    const pk = smoothstep(0, 1, pov);
+    if (pk > 0) { lean = damp(lean, sprinting ? 0.5 : 0, 9, dt); eye.copy(follow).y += 1.66; eye.x += Math.sin(camYaw) * lean; eye.z += Math.cos(camYaw) * lean; camera.position.lerp(eye, pk); }
+    if (cutT > 0) { const k = smoothstep(0, 1, 1 - cutT / cutDur); camera.position.lerpVectors(cutPos, eye.copy(camera.position), k); camera.position.y += Math.sin(Math.PI * k) * 1.2; camera.quaternion.slerpQuaternions(cutRot, eyeRot.copy(camera.quaternion), k); }
     const sh = G.vfx?.shakeOffset; if (sh && G.settings?.shake !== false && Number.isFinite(sh.x + sh.y + sh.z)) camera.position.add(sh);
-    const fov = fovBase + (sprinting && Math.hypot(vel.x, vel.z) > RUN ? 7 : action?.kind === 'dodge' ? 3 : 0);
+    const fov = fovBase + (sprinting && Math.hypot(vel.x, vel.z) > RUN ? 7 : action?.kind === 'dodge' ? 3 : 0) + pk * 12;
     fovNow = snapCam ? fovBase : damp(fovNow, fov, 6, dt);
     if (Math.abs(camera.fov - fovNow) > 0.01) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
-    model.object.visible = dist > 0.75; // never look through the inside of the hero
+    const inside = pov > 0.6; model.object.visible = inside ? action?.kind !== 'dodge' : dist > 0.75; // never look through the inside of the hero
+    if (model.bones) { model.bones.head.scale.setScalar(inside ? 0.001 : 1); model.meshes.cape.visible = !inside; }
     snapCam = false;
   }
 
@@ -624,7 +639,7 @@ export function createPlayer(G) {
     events.on('enemy:hit', ({ amount }) => {
       const ls = lifesteal(); if (!alive || ls <= 0 || hp >= maxHp()) return;
       const n = Math.min(num(amount, 0) * ls, maxHp() * 0.08); hp = Math.min(maxHp(), hp + n); healAcc += n;
-      if (healAcc >= Math.max(5, maxHp() * 0.04)) { G.vfx?.damageNumber?.(center(c), healAcc, { kind: 'heal' }); healAcc = 0; }
+      if (healAcc >= Math.max(5, maxHp() * 0.04)) { popup(healAcc, 'heal'); healAcc = 0; }
     }),
   ];
 
@@ -648,9 +663,16 @@ export function createPlayer(G) {
       if (revive) model.play('land', 0.25); // leaves the held death pose
     },
     update, updateCamera, takeDamage,
+    /** Cutscenes: the hero stops what they are doing, stands still and faces p. */
+    hold(dt, p) { cancel(); stopTrail(); blocking = sprinting = false; lock = null; vel.x = vel.z = 0; physics.moveCharacter(body, dt); setYaw(dampAngle(yaw, Math.atan2(p.x - pos.x, p.z - pos.z), 8, dt)); syncModel(dt); model.object.visible = true; },
+    /** Moves the camera from where a cutscene left it to behind the hero, looking at enemy e. */
+    takeCamera(e, seconds = 1.3) {
+      const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z; cutPos.copy(camera.position); cutRot.copy(camera.quaternion); cutT = cutDur = seconds; pov = 0; follow.copy(pos); dist = zoom; fovNow = camera.fov;
+      setYaw(Math.atan2(dx, dz)); camYaw = yaw; camPitch = clamp(-Math.atan2(e.height * 0.5 - 1.6, Math.hypot(dx, dz)), -0.45, 0.1);
+    },
     heal(n) {
       n = Math.min(maxHp() - hp, Math.max(0, num(n, 0))); if (!alive || n <= 0) return 0;
-      hp += n; events.emit('player:heal', { amount: n }); G.vfx?.burst?.('heal', center(c), {}); G.vfx?.damageNumber?.(c, n, { kind: 'heal' }); G.render?.pulse?.('heal', 0.6); return n;
+      hp += n; events.emit('player:heal', { amount: n }); G.vfx?.burst?.('heal', center(c), {}); popup(n, 'heal'); G.render?.pulse?.('heal', 0.6); return n;
     },
     kill: die,
     /** Full hp / energy / stamina, cooldowns cleared; does not move the hero. */

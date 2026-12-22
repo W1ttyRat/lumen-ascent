@@ -12,6 +12,7 @@ import { createEnemies } from './enemies.js';
 import { createPlayer } from './player.js';
 import { createHero } from './hero.js';
 import { createWorld } from './world.js';
+import { createCutscene } from './cutscene.js';
 import { createLevel as level1 } from './levels/level1.js';
 import { createLevel as level2 } from './levels/level2.js';
 import { createLevel as level3 } from './levels/level3.js';
@@ -52,7 +53,7 @@ async function boot() {
   G.ui = createUi(G);
   G.enemies = createEnemies(G);
   G.player = createPlayer(G);
-  const world = G.world = createWorld(G);
+  const world = G.world = createWorld(G), cutscene = createCutscene(G);
   const run = { time: 0, kills: 0, xp: 0, gold: 0 };
   let menu = null, loading = false, panel = null, bossDead = 0, deadT = 0;
 
@@ -144,7 +145,12 @@ async function boot() {
   E.on('skin', () => menu?.hero.setSkin(G.rpg.skin));
   E.on('enemy:death', ({ xp = 0, gold = 0 }) => { run.kills++; run.xp += xp; run.gold += gold; });
   E.on('player:death', () => { G.state = 'dead'; deadT = 1.8; });
-  E.on('boss:start', ({ boss }) => { G.ui.boss(boss); G.audio.music('boss'); });
+  let bossSeen = null; // the level whose entrance has been shown: a retry goes straight to the fight
+  E.on('boss:start', ({ boss }) => {
+    G.audio.music('boss'); if (bossSeen === G.level || G.state !== 'playing') { G.ui.boss(boss); return; }
+    bossSeen = G.level; G.state = 'cutscene'; G.ui.show(null);
+    cutscene.play(boss, () => { G.state = 'playing'; G.ui.show('hud'); G.ui.boss(boss); });
+  });
   E.on('boss:death', () => { bossDead = 4.5; G.ui.boss(null); G.audio.music(null); });
   function completeLevel() {
     const pr = G.rpg.progress, i = G.levelIndex, last = i === LEVELS.length - 1;
@@ -179,6 +185,8 @@ async function boot() {
       G.vfx.update(dt); G.player.updateCamera(dt);
       if (deadT > 0 && (deadT -= dt) <= 0) { G.input.unlock(); G.ui.show('death'); }
       if (bossDead > 0 && G.state === 'playing' && (bossDead -= dt) <= 0) completeLevel();
+    } else if (G.state === 'cutscene') {
+      G.level.update?.(dt, G.time, G.player.pos); cutscene.update(dt); G.vfx.update(dt);
     } else if (s === 'menu' && menu) {
       const a = Math.sin(G.time * 0.12) * 0.35 + 0.25, wide = innerWidth > 900;
       G.camera.fov = 38; G.camera.updateProjectionMatrix();

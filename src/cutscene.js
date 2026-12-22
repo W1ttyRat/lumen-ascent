@@ -1,0 +1,75 @@
+// Boss entrance cutscenes: a few camera shots per boss, then the camera is handed back to the player.
+import * as THREE from 'three';
+import { lerp, smoothstep } from './util.js';
+
+// Shot: [seconds, subject, camera from, camera to, look height from, to, field of view, [[time, cue]...]]
+// 'boss' shots measure in boss heights: [toward the hero, sideways, up]. 'hero' and 'over' shots measure in metres: [toward the boss, sideways, up].
+// 'boss' and 'over' look at the boss (height as a share of its own), 'hero' looks at the hero (metres).
+const SHOTS = {
+  mossking: [ // the ruin wakes up
+    [2.8, 'boss', [0.8, 0.45, 0.08], [1.15, 0.25, 0.3], 0.2, 0.65, 40, [[0, 'wake'], [0.1, 'crumble'], [1.4, 'crumble']]],
+    [1.7, 'hero', [2.7, 0.8, 1.45], [2.0, 0.45, 1.6], 1.45, 1.55, 36, []],
+    [3.3, 'boss', [1.7, -0.6, 0.1], [1.35, -0.35, 0.15], 0.6, 0.72, 48, [[0.25, 'roar']]],
+  ],
+  jotunn: [ // down through the blizzard, then the ground breaks
+    [2.6, 'boss', [3.0, 1.3, 2.1], [1.6, 0.6, 1.0], 0.5, 0.7, 42, [[0, 'wake'], [0.9, 'crack']]],
+    [1.5, 'boss', [0.8, 0.35, 0.95], [0.7, -0.1, 0.92], 0.86, 0.86, 34, []],
+    [1.5, 'hero', [2.6, -0.8, 1.45], [2.0, -0.4, 1.6], 1.45, 1.55, 36, []],
+    [3.9, 'over', [-2.8, 1.1, 1.0], [-2.1, 0.9, 1.3], 0.5, 0.6, 38, [[0.1, 'slam'], [1.5, 'roar']]],
+  ],
+  warlord: [ // falls out of the burning sky
+    [2.9, 'over', [-2.4, 1.2, 0.8], [-1.7, 1.0, 1.1], 0.6, 0.6, 52, [[0, 'drop']]],
+    [1.5, 'boss', [0.85, 0.4, 0.8], [0.75, -0.1, 0.85], 0.82, 0.82, 34, []],
+    [1.5, 'hero', [2.6, 0.8, 1.45], [2.0, 0.4, 1.6], 1.45, 1.55, 36, []],
+    [3.3, 'boss', [1.6, -0.6, 0.1], [1.3, -0.3, 0.16], 0.6, 0.72, 48, [[0.25, 'roar']]],
+  ],
+};
+const DROP = 1.7, FX = { mossking: 'stone', jotunn: 'ice', warlord: 'fire' };
+
+export function createCutscene(G) {
+  const V = () => new THREE.Vector3(), from = V(), to = V(), look = V(), f = V(), s = V(), cam = V(), dir = V(), at = V();
+  let boss = null, done = null, shots = null, n = 0, t = 0, cue = 0, drop = -1;
+
+  const play3 = (name, o) => G.audio.play(name, { pos: boss.pos, ...o }), fx = (kind, scale, up = 0.2) => G.vfx.burst(kind, at.copy(boss.pos).setY(boss.pos.y + up), { scale });
+  const CUES = {
+    wake() { boss.model.play('spawn', 2.6); fx('dust', 2.5); play3('slam', { volume: 0.6 }); G.vfx.shake(0.2, 1.6); },
+    crumble() { play3('stone_crumble'); fx('stone', 1.4); },
+    crack() { play3('ice_hit'); fx('ice', 1.6); },
+    slam() { boss.model.play('slam', 1.4); drop = 0.7; },
+    drop() { boss.model.play('slam', DROP * 2); drop = DROP; },
+    roar() { boss.model.play('roar', 2.6); play3('boss_roar'); fx('dust', 3); fx(FX[boss.type], 2.5, boss.height * 0.5); G.vfx.shake(0.45, 1.6); G.ui.boss(boss); },
+  };
+
+  /** Runs the entrance of enemy e, then calls fn. */
+  function play(e, fn) {
+    boss = e; done = fn; shots = SHOTS[e.type]; n = t = cue = 0; drop = -1;
+    f.set(G.player.pos.x - e.pos.x, 0, G.player.pos.z - e.pos.z).normalize(); s.set(f.z, 0, -f.x); // boss to hero, and sideways
+    e.yaw = Math.atan2(f.x, f.z); e.model.object.rotation.y = e.yaw; G.ui.cinema(true); aim(0);
+  }
+  function end() {
+    boss.model.object.position.copy(boss.pos); G.ui.cinema(false); boss.t = boss.stateDur - 2; // the boss waits until the camera has arrived
+    G.player.takeCamera(boss); const fn = done; boss = done = null; fn();
+  }
+  function aim(k) {
+    const [, on, a, b, h0, h1, fov] = shots[n], p = G.player.pos, own = on === 'boss', m = own ? boss.height : 1, base = own ? boss.pos : p, side = own ? 1 : -1;
+    const spot = (v, o) => v.copy(base).addScaledVector(f, o[0] * m * side).addScaledVector(s, o[1] * m).setY(base.y + o[2] * m);
+    cam.lerpVectors(spot(from, a), spot(to, b), k); const h = lerp(h0, h1, k);
+    if (on === 'hero') look.copy(p).setY(p.y + h); else { look.copy(boss.model.object.position); look.y += h * boss.height; }
+    dir.copy(cam).sub(look); const d = dir.length(), hit = G.physics.raycast(look, dir.divideScalar(d), d + 0.3, true); if (hit) cam.copy(look).addScaledVector(dir, Math.max(0.8, hit.dist - 0.3)); // walls never hide the subject
+    cam.y = Math.max(cam.y, G.physics.heightAt(cam.x, cam.z) + 0.25);
+    const c = G.camera; c.position.copy(cam); if (G.settings.shake !== false) c.position.add(G.vfx.shakeOffset); c.up.set(0, 1, 0); c.lookAt(look); c.fov = fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
+  }
+  function update(dt) {
+    if (G.input.pressed('jump') || G.input.pressed('pause')) { end(); return; }
+    t += dt; const shot = shots[n]; while (cue < shot[7].length && t >= shot[7][cue][0]) CUES[shot[7][cue++][1]]();
+    if (drop > 0) { // counts down to the moment the boss hits the ground
+      drop -= dt; if (boss.type === 'warlord') { const u = Math.max(0, drop / DROP); boss.model.object.position.y = boss.pos.y + 22 * u * (2 - u); }
+      if (drop <= 0) { boss.model.object.position.copy(boss.pos); play3('slam'); play3('explosion'); fx('dust', 3); fx(FX[boss.type], 2.5); G.vfx.shake(0.7, 0.8); }
+    }
+    G.player.hold(dt, boss.pos);
+    for (const e of G.enemies.list) if (e.alive && !e.asleep) { e.model.setLocomotion(0); e.model.update(dt); }
+    aim(smoothstep(0, 1, Math.min(1, t / shot[0])));
+    if (t >= shot[0]) { n++; t = cue = 0; if (n >= shots.length) end(); }
+  }
+  return { play, update };
+}

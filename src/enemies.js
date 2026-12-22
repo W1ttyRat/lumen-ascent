@@ -815,15 +815,16 @@ export function createEnemies(G) {
 
   function startBoss(e) {
     if (e.active || !e.alive) return;
-    e.active = true; e.away = 0; setState(e, 'intro', 2.4); anim(e, 'roar', 2.4); sound('roar', e.pos); shake(0.4, 1.2); turnNow(e);
+    e.active = true; e.away = 0; setState(e, 'intro', 2.4); turnNow(e);
     emit('boss:start', { boss: e });
+    if (G.state !== 'cutscene') { anim(e, 'roar', 2.4); sound('roar', e.pos); shake(0.4, 1.2); } // the cutscene roars at its own moment
   }
   function thinkBoss(e, dt) {
     const p = G.player.pos, alive = playerOk(), arena = level.boss.arena;
     e.t += dt;
     if (e.state === 'dormant') {
       stop(e, dt); const t = level.boss.trigger;
-      if (alive && t && Math.hypot(p.x - t.center.x, p.z - t.center.z) < t.radius && Math.abs(p.y - t.center.y) < 8) startBoss(e);
+      if (alive && !G.player.climbing && G.player.body?.onGround !== false && t && Math.hypot(p.x - t.center.x, p.z - t.center.z) < t.radius && Math.abs(p.y - t.center.y) < 8) startBoss(e);
       return;
     }
     const d = toPlayer(e);
