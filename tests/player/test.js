@@ -5,6 +5,8 @@ import { createPhysics, makeBox } from '../../src/physics.js';
 import { createRpg } from '../../src/rpg.js';
 import { createDial, TURN, ARC } from '../../src/timing.js';
 import { createQuest, QUESTS } from '../../src/quests.js';
+import { ENEMY_TYPES } from '../../src/enemies.js';
+import { createArena } from '../../src/arena.js';
 const DT = 1 / 60; let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
 const near = (a, b, e, m) => ok(Math.abs(a - b) <= e, `${m}: ${a} vs ${b}`);
@@ -13,7 +15,7 @@ function mk(opt = {}) {
   const held = new Set(), pr = new Set(), log = [];
   const input = { down: (a) => held.has(a), pressed: (a) => pr.has(a), released: () => false, look: { x: 0, y: 0 }, wheel: 0,
     get move() { let x = held.has('right') - held.has('left'), y = held.has('forward') - held.has('back'); const l = Math.hypot(x, y) || 1; return { x: x / Math.max(1, l), y: y / Math.max(1, l) }; } };
-  const level = { heightAt: opt.heightAt || (() => 0), colliders: opt.colliders || [], climbs: opt.climbs || [], bounds: { minX: -90, maxX: 90, minZ: -90, maxZ: 90 }, killY: -20, hazards: opt.hazards || [], checkpoints: opt.checkpoints || [], spawns: [] };
+  const level = { heightAt: opt.heightAt || (() => 0), colliders: opt.colliders || [], climbs: opt.climbs || [], bounds: { minX: -90, maxX: 90, minZ: -90, maxZ: 90 }, killY: -20, hazards: opt.hazards || [], spawn: { pos: opt.spawn || V(0, 0, 0), yaw: 0 }, checkpoints: opt.checkpoints || [], spawns: [] };
   const events = createEvents(), physics = createPhysics(); physics.setLevel(level);
   const G = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(60, 1.7, 0.1, 500), events, physics, input, level, levelIndex: 0, state: 'playing', settings: {}, time: 0 };
   G.rpg = createRpg(G);
@@ -87,7 +89,7 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
 }
 { // abilities
   const s = mk({ colliders: [makeBox(0, 3, 15, 5, 3, 0.5)] }); const e1 = enemy(0, 0, 6), e2 = enemy(0.4, 0, 10), e3 = enemy(0, 0, 19); s.E.list.push(e1, e2, e3); const en = s.p.energy; s.press('ability1'); s.step(DT * 2); ok(s.p.energy < en - 10 && s.p.cooldowns.wave > 3, 'cost, cooldown'); s.press('ability1'); s.step(2);
-  ok(s.E.dmg.length === 2 && s.E.dmg[0][0] === e1 && s.E.dmg[1][0] === e2, 'wave pierces once each, wall stops it: ' + s.E.dmg.length); s.press('ability2'); s.step(1); ok(!s.E.rad.length && s.count('toast') >= 1, 'nova locked');
+  ok(s.E.dmg.length === 1 && s.E.dmg[0][0] === e1, 'the plain wave stops at the first enemy ' + s.E.dmg.length); s.press('ability2'); s.step(1); ok(!s.E.rad.length && s.count('toast') >= 1, 'nova locked');
   s.G.rpg.addXp(3000); s.step(DT); ok(s.p.hp === s.p.maxHp && s.G.rpg.level > 4, 'levelup restores'); s.p.restore(); s.press('ability2'); s.step(1); ok(s.E.rad.length === 1, 'nova'); s.p.restore(); s.p.hp = 20; s.press('ability3'); s.step(0.6); ok(s.p.shield > 20 && s.p.hp > 20, 'aegis'); const h = s.p.hp; s.p.takeDamage(8, { dir: V(0, 0, -1) }); near(s.p.hp, h, 0.5, 'shield absorbs'); s.step(11); ok(s.p.shield === 0, 'shield expires');
   s.p.hp = 20; const k = s.G.rpg.potions; s.press('potion'); s.step(0.1); ok(s.p.hp > 25 && s.G.rpg.potions === k - 1, 'potion');
   const sl = mk({ heightAt: (x, z) => Math.max(0, z - 4) * 0.5 }); const u = enemy(0, 8, 20); sl.E.list.push(u); sl.p.camYaw = 0; sl.press('ability1'); sl.step(2); ok(sl.E.dmg.length === 1, 'wave climbs a slope');
@@ -115,7 +117,7 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
   const s = mk(), A = s.G.rpg; A.gold = 1e5; A.level = 10; A.addGold(0); A.upgradeAbility('wave'); const use = (k, sec = 1) => { s.p.restore(); s.press(k); s.step(sec); }; const e = enemy(0, 0, 9); s.E.list.push(e);
   A.level = 9; A.addXp(1e5); use('ability1', 2); ok(A.abilities.wave.rank === 1 && s.E.dmg.length === 1 && s.p.waveCharges === 1, 'rank 1: one wave per cast, a charge left');
   s.press('ability1'); s.step(0.7); s.press('ability1'); s.step(0.7); ok(s.p.waveCharges === 0 && s.count('player:ability') === 2, 'two charges, no third'); s.step(A.abilities.wave.cooldown); ok(s.p.waveCharges === 1, 'refills one at a time'); s.step(A.abilities.wave.cooldown); ok(s.p.waveCharges === 2, 'full again');
-  A.upgradeAbility('wave'); if (A.abilities.wave.rank < 2) A.upgradeAbility('wave'); s.E.dmg.length = 0; use('ability1', 2); ok(s.E.dmg.length === 1, 'one wide wave ' + s.E.dmg.length);
+  const far = enemy(0, 0, 13); s.E.list.push(far); s.E.dmg.length = 0; use('ability1', 2); ok(s.E.dmg.length === 1, 'rank 1 still stops at the first'); A.upgradeAbility('wave'); s.E.dmg.length = 0; use('ability1', 2); ok(A.abilities.wave.rank === 2 && s.E.dmg.length === 2, 'rank 2 cuts through ' + s.E.dmg.length); s.E.list.splice(s.E.list.indexOf(far), 1);
   A.upgradeAbility('wave'); s.E.dmg.length = 0; use('ability1', 4); ok(A.abilities.wave.rank === 3 && s.E.dmg.length === 2, 'it comes back ' + s.E.dmg.length); ok(!A.upgradeAbility('wave'), 'three ranks at most');
   s.E.dmg.length = 0; use('ability4', 1.5); ok(s.E.dmg.length === 1 && s.p.cooldowns.arrow > 10, 'arrow hits once, long cooldown');
   A.upgradeAbility('nova'); s.E.rad.length = 0; use('ability2', 2); ok(s.E.rad.length === 2, 'two bursts'); A.upgradeAbility('aegis'); s.E.rad.length = 0; use('ability3', 0.6); ok(s.p.shield > 0 && !s.E.rad.length, 'shield up'); s.step(14); ok(s.E.rad.length === 1, 'shield ends with a burst ' + s.E.rad.length);
@@ -144,11 +146,24 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
 { // quests: the wall is sealed until the task is done and handed in
   const run = (index) => { const s = mk({ climbs: [0, 1].map((i) => ({ center: V(i * 9, 0, 9), width: 5, height: 9, normal: V(0, 0, -1) })) }), said = [], G = s.G; Object.assign(G, { levelIndex: index, vfx: { burst() {}, shake() {} }, audio: { play() {} }, ui: { speak: (n, t) => said.push(t), toast() {}, banner() {} } }); G.enemies.questFoe = () => null; const q = createQuest(G); q.load(G.level); return { G, q, said, at(p) { s.p.pos.copy(p); return q.update(0.1); } }; };
   { const { G, q, at, said } = run(3), st = () => q.state; ok(G.level.climbs.length === 1 && !q.text, 'sealed, nothing asked yet'); at(st().pos).run(); ok(said.length === 1 && q.text, 'asked'); const m = (h) => st().marks.find((x) => x.hue === h).pos, o = st().order; at(m(o[0])).run(); at(m(o[2])).run(); ok(st().n === 0, 'a wrong stone starts over'); for (const h of o) at(m(h)).run(); ok(st().state === 'back' && !st().open && q.target === st().pos, 'done, still sealed'); at(st().pos).run(); ok(st().open && G.level.climbs.length === 2 && G.rpg.gold > 0 && !q.text, 'handed in, open'); }
+  { const { G, q, said, at } = run(3), st = () => q.state, wait = (n) => { let p; for (let i = 0; i < n; i++) p = at(G.level.spawn.pos); return p; }; ok(st().here && st().here.distanceTo(G.level.spawn.pos) < 6 && !q.text, 'the stranger waits at the start'); const p = wait(40); ok(said.length === 1 && q.text && q.target && st().state === 'on', 'asks by himself'); at(st().here).run(); ok(said.length === 2, 'and repeats it when asked'); at(V(40, 0, 40)); ok(!st().here && st().man.position.distanceTo(st().pos) < 0.1, 'then waits at the wall'); }
+  for (let i = 0; i < 9; i++) if (!['nests', 'hunt'].includes(QUESTS[i].kind)) { const { G, q, said, at } = run(i); for (let k = 0; k < 40; k++) at(G.level.spawn.pos); ok(said.length === 1 && q.text && q.target, `level ${i + 1} tells its task at the start: ${q.text}`); }
   { const { q, at } = run(1), st = () => q.state; at(st().src).run(); for (let i = 0; i < 160; i++) at(V(80, 0, -80)); at(st().marks[0].pos); ok(st().n === 0, 'the flame dies on the way'); at(st().src).run(); at(st().marks[0].pos); ok(st().n === 1, 'one brazier per flame'); at(st().marks[1].pos); ok(st().n === 1, 'the flame is spent'); }
   { const { q, at } = run(0); for (const m of q.state.marks) at(m.pos); ok(q.state.state === 'back', 'collected before anyone asked'); } { const { q } = run(9); ok(!q.state && !QUESTS[9], 'no quest on the last mountain'); }
 }
 { // the timing ring: only a press inside the arc counts, and there is one turn
   const run = (when) => { const d = createDial(200); let t = 0; while (d.state === 'run' && t < 5) { t += 0.01; d.step(0.01, when !== null && t >= when); } return d.state; }, deg = TURN / 360;
   ok(run(210 * deg) === 'hit', 'inside'); ok(run(150 * deg) === 'miss', 'early'); ok(run((205 + ARC) * deg) === 'miss', 'late'); ok(run(null) === 'miss', 'never pressed');
+}
+{ // the boss arena: closed while the fight lasts, rocks give cover and break
+  const s = mk(), G = s.G, a = createArena(G), c = V(0, 0, 0), boss = { alive: true, active: true, state: 'fight', phase: 1, pos: V(0, 0, 10), radius: 1.4 }; Object.assign(G, { levelIndex: 0, tex: { triplanar: () => new THREE.MeshBasicMaterial() }, vfx: { burst() {}, shake() {} }, audio: { play() {} } }); G.enemies.boss = null; G.level.boss = { pos: V(0, 0, 10), arena: { center: c, radius: 14.5 } }; a.load(G.level);
+  const p = V(0, 0, 18), v = V(0, 0, 5); a.update(0.1); a.hold(p, v); ok(p.z === 18 && a.rocks.length === 4, 'open before the fight, four rocks'); G.enemies.boss = boss; p.set(0, 0, 14.4); a.update(0.1); a.hold(p, v); ok(a.closed && p.z < 14.3 && v.z === 0, 'nobody walks out');
+  const r = a.rocks[0], out = r.pos.clone().multiplyScalar(1.5); ok(a.hides(c, out) && !a.hides(c, out.clone().negate().applyAxisAngle(V(0, 1, 0), 0.8)), 'hidden only behind a rock'); for (let i = 0; i < 3; i++) a.strike(r.pos, 3); ok(!r.hp && r.collider.disabled && !a.hides(c, out), 'three heavy blows break it');
+  s.p.pos.set(0, 0, 0); boss.phase = 2; for (let i = 0; i < 15; i++) a.update(0.1); ok(r.hp === 3 && !r.collider.disabled && a.hides(c, out), 'stands again in the next stage'); boss.alive = false; a.update(0.1); p.set(0, 0, 15); a.hold(p, v); ok(!a.closed && p.z === 15, 'open after the fight');
+}
+{ // every boss asks for more than the one before it: more blows to bring down (for a hero of that level), harder hits, less rest
+  const r = createRpg({ events: createEvents() }), levels = { mossking: 4, jotunn: 8, warlord: 13, scorpion: 16, nyxar: 19, broodmother: 22, kitsune: 25, medusa: 28, archmage: 31, dragon: 34, hydra: 35, unbound: 36 }; let last = null;
+  for (const [t, L] of Object.entries(levels)) { const e = r.enemyStats(t, L), d = ENEMY_TYPES[t], now = { hp: e.maxHp, blows: e.maxHp / (12 + 3.5 * L), damage: e.damage, haste: -(d.haste ?? 1), poise: d.poise, stalk: -d.stalk }; if (t === 'dragon') now.hp = last.hp; if (t === 'dragon' || t === 'hydra') now.blows = last.blows; /* the last three are one fight; the first two leave it early */ if (t === 'unbound') now.blows += (0.65 * r.enemyStats('dragon', 34).maxHp + 0.55 * r.enemyStats('hydra', 35).maxHp) / 134; /* one fight in three stages */ if (last) for (const k in now) ok(now[k] >= last[k], `${t} ${k} ${now[k]} after ${last[k]}`); last = now; }
+  const hits = r.enemyStats('wolf', 4).maxHp / (r.stats.attack * r.abilities.wave.mult); ok(hits > 3, 'a wolf of world 2 lives through several waves ' + hits.toFixed(1));
 }
 console.log(`${n - fails}/${n} assertions passed`); process.exitCode = fails ? 1 : 0;

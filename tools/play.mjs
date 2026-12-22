@@ -2,7 +2,7 @@
 import { createRequire } from 'module'; import path from 'path'; import fs from 'fs'; import { pathToFileURL } from 'url';
 const SHOTS = process.env.SHOTS || 'scratch/main'; fs.mkdirSync(SHOTS, { recursive: true });
 const { chromium } = createRequire(import.meta.url)('playwright');
-const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const b = await chromium.launch({ executablePath: process.env.EXE, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 try {
   const p = await b.newPage({ viewport: { width: 960, height: 540 } }); p.setDefaultTimeout(240000); let n = 0;
   p.on('console', (m) => { if (!/GPU stall|GL Driver|swiftshader/i.test(m.text()) && n++ < 60) console.log(m.type(), m.text().slice(0, 900)); }); p.on('pageerror', (e) => console.log('PAGEERROR', e.stack));
