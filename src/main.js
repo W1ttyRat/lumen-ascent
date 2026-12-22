@@ -12,15 +12,17 @@ import { createEnemies } from './enemies.js';
 import { createPlayer } from './player.js';
 import { createHero } from './hero.js';
 import { createWorld } from './world.js';
+import { createPreview } from './preview.js';
 import { createCutscene } from './cutscene.js';
 import { createLevel as level1 } from './levels/level1.js';
 import { createLevel as level2 } from './levels/level2.js';
 import { createLevel as level3 } from './levels/level3.js';
 import { createLevel as level4 } from './levels/level4.js';
 import { createLevel as level5 } from './levels/level5.js';
+import { createLevel as level6 } from './levels/level6.js';
 import { clamp, noise2 } from './util.js';
 
-const LEVELS = [level1, level2, level3, level4, level5];
+const LEVELS = [level1, level2, level3, level4, level5, level6];
 const SETTINGS_KEY = 'lumen-ascent-settings';
 const frame = () => new Promise((r) => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); });
 
@@ -53,6 +55,7 @@ async function boot() {
   G.audio = createAudio(G);
   G.input = createInput(canvas, G);
   G.ui = createUi(G);
+  G.preview = createPreview(G);
   G.enemies = createEnemies(G);
   G.player = createPlayer(G);
   const world = G.world = createWorld(G), cutscene = createCutscene(G);

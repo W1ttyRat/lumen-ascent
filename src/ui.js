@@ -1,5 +1,5 @@
 import css from './ui.css';
-import { STAT_INFO, SLOTS, RARITIES, BRANCHES, MAX_LEVEL, MAX_TEMPER, BOX, WAGER } from './rpg.js';
+import { STAT_INFO, SLOTS, RARITIES, BRANCHES, MAX_LEVEL, MAX_TEMPER, BOX, WAGER, WEAPONS, ELEMENTS, UPGRADES } from './rpg.js';
 import { clamp, rng } from './util.js';
 
 /*
@@ -12,6 +12,10 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 /* two-tone icons on a 24 grid: .45 opacity parts are the shaded side */
 const I = {
+  arrow: '<path d="M21.500 2.500 19.200 10l-2.300-2.300L9 15.600 8.400 15 16.300 7.100 14 4.800z"/><path opacity=".55" d="M8.200 12.900 11.100 15.800 6.500 20.400 6.200 17.800 3.600 17.500z"/><path opacity=".4" d="M3 9.500 8 4.500 7 8.500zM14.500 21 19.500 16 15.500 17z"/>',
+  axe: '<path d="M10.300 5.500 12.200 3.600 5.300 21.300 3.200 20.500z" opacity=".55"/><path d="M10.500 4.200C13.500 1.500 18.500 1.500 21.800 4.800c.4 4.700-1.800 8.700-5.600 10.200.2-3-2.700-5.500-7.300-6z"/>',
+  spear: '<path d="M21.800 2.200 19.600 9.200 14.800 4.400z"/><path opacity=".55" d="M15.800 6.700 17.300 8.200 3.700 21.800 2.200 20.300z"/><path d="M12.200 6.200 17.800 11.800 16.600 13 11 7.400z"/>',
+  hammer: '<path opacity=".55" d="M11.200 9.800 13.400 12 5 21.400 2.600 19z"/><path d="M9.300 4.800 13 1.500 22.500 11 19.200 14.700z"/><path opacity=".6" d="M8.300 6 9.300 4.800 19.200 14.700 18 15.700z"/>',
   sword: '<path d="M21.2 2.8 20.300 6.500 10.800 16 8 13.200 17.500 3.700z"/><path opacity=".5" d="M5.500 11.700 6.800 10.400 13.600 17.200 12.300 18.500zM8 14.700 9.300 16 5.600 19.700 4.300 18.400z"/><circle cx="4.100" cy="19.900" r="1.700"/>',
   helm: '<path fill-rule="evenodd" d="M12 2.300c-5.200 0-8.200 3.600-8.200 8.600v7.200l5 3.700v-7L6 13.200v-2.400h12v2.400l-2.800 1.600v7l5-3.700v-7.200c0-5-3-8.600-8.200-8.600z"/><path opacity=".55" d="M10.900 10.800h2.200v7.400L12 19.600l-1.100-1.400zM11.300 2.300h1.400v7h-1.400z"/>',
   chest: '<path d="M8 2.600 3.600 4.800 2.300 10.200l3.200 1.300v8.700l6.500 1.900V5.700C10 5.600 8.600 4.400 8 2.600z"/><path opacity=".55" d="M16 2.600l4.400 2.200 1.300 5.400-3.200 1.300v8.700L12 22.100V5.700c2-.1 3.400-1.300 4-3.100z"/>',
@@ -42,7 +46,7 @@ const I = {
 };
 const svg = (n) => `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${I[n] || I.star}</svg>`;
 const ic = (n, cls = 'ic') => `<i class="${cls}">${svg(n)}</i>`;
-const slotIcon = (s) => (s === 'weapon' ? 'sword' : s);
+const slotIcon = (s) => (s === 'weapon' ? 'sword' : s), itemIcon = (it) => (it.slot === 'weapon' && it.kind) || slotIcon(it.slot);
 const SLOT_NAME = { weapon: 'Weapon', helm: 'Helm', chest: 'Chest', gloves: 'Gloves', boots: 'Boots', amulet: 'Amulet' };
 const RULE = '<svg class="rule" preserveAspectRatio="xMidYMid" viewBox="0 0 512 20" fill="currentColor" aria-hidden="true"><path opacity=".75" d="M0 9.500 236 9 236 11 0 10.500zM512 9.500 276 9 276 11 512 10.500z"/><path d="M256 0l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>';
 const ATTR_INFO = [
@@ -55,6 +59,7 @@ const LEVELS = [
   { name: 'Cinder Citadel', sub: 'Where the mountain burns and the Warlord waits', art: 'ember' },
   { name: 'Sunken Necropolis', sub: 'Where the sun was buried with its queen', art: 'desert' },
   { name: 'Shattered Firmament', sub: 'What was left when the sky came down', art: 'astral' },
+  { name: 'Silken Abyss', sub: 'Nothing that falls in here is wasted', art: 'silk' },
 ];
 const TIPS = [
   'Block at the last moment to parry. A parried enemy is open to a heavy strike.',
@@ -68,15 +73,19 @@ const TIPS = [
   'Press T to lock on to an enemy. It helps most against a single strong foe.',
   'Something glints away from the road. Leave the path now and then.',
   'Every level hides a merchant. His boxes can hold a legend, or nothing at all.',
-  'The Empress and the Hollow Star change their rhythm after they hit you. Wait for the blow, not the beat.',
+  'The Empress, the Hollow Star and the Broodmother change their rhythm after they hit you. Wait for the blow, not the beat.',
+  'Trample an egg sac before it hatches. Stay out of the webs, they slow you down.',
+  'Hold the right mouse button to charge a heavy blow. You cannot move while you gather the light.',
+  'Spears reach far, axes cut wide, hammers break guards. Fire burns, ice slows, lightning leaps.',
+  'Not every chest is a chest. Watch the lid for a moment before you reach for it.',
   'Better armour changes how you look as well as how you fight.',
 ];
 const CONTROLS = [
   ['Move', 'W A S D'], ['Look', '@Mouse'], ['Jump', 'Space'], ['Sprint', '@Hold|Shift'], ['Dodge', 'C|@or tap|Shift'], ['Climb', '@Walk into a marked wall'],
-  ['Light attack', '@Left mouse'], ['Heavy attack', '@Right mouse'], ['Block, parry', 'F'], ['Lock on', 'T|@or middle mouse'],
-  ['Lumen Wave', '1'], ['Radiant Nova', '2'], ['Aegis', '3'], ['Drink potion', 'Q'], ['Interact', 'E'], ['Inventory', 'I|Tab'], ['Skills', 'K'], ['Pause', 'Esc|P'],
+  ['Light attack', '@Left mouse'], ['Heavy attack', '@Right mouse'], ['Charged attack', '@Hold right mouse'], ['Block, parry', 'F'], ['Lock on', 'T|@or middle mouse'],
+  ['Lumen Wave', '1'], ['Radiant Nova', '2'], ['Aegis', '3'], ['Dawn Arrow', '4'], ['Drink potion', 'Q'], ['Interact', 'E'], ['Inventory', 'I|Tab'], ['Skills', 'K'], ['Pause', 'Esc|P'],
 ];
-const BOSS_TITLE = { mossking: 'Root and stone of the old forest', jotunn: 'Last giant of the ice', warlord: 'Lord of the burning crown', scorpion: 'She who sleeps beneath the sand', nyxar: 'The light that ate the sky' };
+const BOSS_TITLE = { mossking: 'Root and stone of the old forest', jotunn: 'Last giant of the ice', warlord: 'Lord of the burning crown', scorpion: 'She who sleeps beneath the sand', nyxar: 'The light that ate the sky', broodmother: 'Mother of the thousand threads' };
 
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 function statText(k, v, sign = false) {
@@ -94,6 +103,7 @@ function landscape(kind, w, h) {
     ember: { sky: ['#12060a', '#5c1812', '#f0843a'], r: ['#8c3420', '#5a1f17', '#371311', '#1e0b0c', '#0d0506'], orb: ['#ffd08a', 0.5, 0.45, 0.075], lava: 1 },
     desert: { sky: ['#1d5a90', '#7fb0c8', '#f6d79c'], r: ['#d8b078', '#c08a50', '#94602f', '#5c381c', '#2c1a0e'], orb: ['#fff6d8', 0.62, 0.24, 0.05], pyramid: 1 },
     astral: { sky: ['#07031c', '#2c1468', '#8a4fd0'], r: ['#6a48b8', '#452c8c', '#2c1a62', '#190e3e', '#0b0620'], orb: ['#d8c0ff', 0.7, 0.24, 0.07], aurora: 1, isles: 1 },
+    silk: { sky: ['#03090f', '#0d3238', '#4f9a94'], r: ['#2f6e6c', '#1f4f50', '#143638', '#0c2325', '#051112'], orb: ['#e6fbff', 0.5, 0.17, 0.05], web: 1 },
   }[kind], R = rng(kind.length * 7919 + kind.charCodeAt(0)), id = kind + w;
   let s = `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="s${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${P.sky[0]}"/><stop offset=".42" stop-color="${P.sky[1]}"/><stop offset=".72" stop-color="${P.sky[2]}"/></linearGradient><radialGradient id="o${id}"><stop stop-color="${P.orb[0]}"/><stop offset=".22" stop-color="${P.orb[0]}" stop-opacity=".5"/><stop offset="1" stop-color="${P.orb[0]}" stop-opacity="0"/></radialGradient><linearGradient id="m${id}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${P.sky[2]}" stop-opacity="0"/><stop offset="1" stop-color="${P.sky[2]}" stop-opacity=".34"/></linearGradient><filter id="b${id}" x="-20%" y="-120%" width="140%" height="340%"><feGaussianBlur stdDeviation="${h / 45}"/></filter></defs><rect width="${w}" height="${h}" fill="url(#s${id})"/>`;
   for (let i = 0; i < 60; i++) s += `<circle cx="${(R() * w).toFixed(0)}" cy="${(R() * h * 0.4).toFixed(0)}" r="${(0.4 + R() * 0.9).toFixed(1)}" fill="#fff" opacity="${(0.15 + R() * 0.6).toFixed(2)}"/>`;
@@ -115,6 +125,8 @@ function landscape(kind, w, h) {
     s += `<path d="${d}" fill="${c}"/>`;
     if (P.lava && l === 2) s += `<path d="M${peak} ${(base - amp * 0.8).toFixed(0)}l${w * 0.012} ${h * 0.07}l${-w * 0.03} ${h * 0.07}l${w * 0.035} ${h * 0.09}l${-w * 0.02} ${h * 0.1}" fill="none" stroke="#ff8a36" stroke-width="${h * 0.006}" stroke-linejoin="round" opacity=".95"/>`;
     if (P.pyramid && l === 1) { const a = Math.min(w, h) * 0.36, X = w * 0.45, Y = h * 0.74; for (let i = 0; i < 5; i++) { const q = a * (1 - i * 0.19), y = Y - i * h * 0.075; s += `<path d="M${X - q} ${y}h${q * 2}v${-h * 0.076}h${-q * 2}z" fill="#b98448"/><path d="M${X + q * 0.35} ${y}h${q * 0.65}v${-h * 0.076}h${-q * 0.65}z" fill="#8a5a30"/>`; } s += `<path d="M${X} ${Y - h * 0.5}l${h * 0.045} ${h * 0.075}h${-h * 0.09}z" fill="#ffe08a"/>`; }
+    if (P.web && l === 1) { const X = w * 0.5, Y = h * 0.4, q = Math.min(w, h) * 0.36, pt = (i, r) => { const a = i / 14 * 6.2832; return `${(X + Math.cos(a) * r).toFixed(1)} ${(Y + Math.sin(a) * r * 0.86).toFixed(1)}`; }; let d = ''; for (let i = 0; i < 14; i++) d += `M${X} ${Y}L${pt(i, q * (i % 2 ? 1.5 : 2.2))}`; for (let k = 1; k < 9; k++) for (let i = 0; i < 14; i++) d += `M${pt(i, q * k / 8)}Q${pt(i + 0.5, q * k / 8 * 0.86)} ${pt(i + 1, q * k / 8)}`; s += `<path d="${d}" fill="none" stroke="#dff4f6" stroke-width="${Math.min(w, h) / 420}" opacity=".6"/>`;
+      let legs = ''; for (const m of [-1, 1]) for (let i = 0; i < 4; i++) { const a = -0.95 + i * 0.62, u = Math.cos(a) * m, v = Math.sin(a); legs += `M${X} ${Y}Q${X + u * q * 0.42} ${Y + v * q * 0.42 - q * 0.2} ${X + u * q * 0.62} ${Y + v * q * 0.7 + q * 0.06}`; } s += `<path d="${legs}" fill="none" stroke="#050a0c" stroke-width="${q * 0.055}" stroke-linecap="round"/><ellipse cx="${X}" cy="${Y - q * 0.2}" rx="${q * 0.2}" ry="${q * 0.25}" fill="#070c0f"/><circle cx="${X}" cy="${Y + q * 0.09}" r="${q * 0.115}" fill="#070c0f"/><path d="M${X - q * 0.07} ${Y - q * 0.32}h${q * 0.14}l${-q * 0.1} ${q * 0.12}l${q * 0.1} ${q * 0.12}h${-q * 0.14}l${q * 0.1} ${-q * 0.12}z" fill="#ff3a48"/>`; for (const x of [-0.055, -0.018, 0.018, 0.055]) s += `<circle cx="${X + x * q}" cy="${Y + q * 0.14}" r="${q * 0.013}" fill="#ff5a60"/>`; }
     if (P.isles && l === 1) for (let i = 0; i < 6; i++) { const x = w * (0.14 + i * 0.15), y = h * (0.62 - i * 0.075), q = Math.min(w, h) * (0.13 - i * 0.008); s += `<path d="M${x - q} ${y}L${x + q} ${y}L${x + q * 0.35} ${y + q * 0.8}L${x} ${y + q * 1.5}L${x - q * 0.45} ${y + q * 0.7}z" fill="#22124e"/><path d="M${x - q * 0.5} ${y}l${q * 0.14} ${-q * 0.8}l${q * 0.2} ${q * 0.8}zM${x + q * 0.1} ${y}l${q * 0.22} ${-q * 0.5}l${q * 0.16} ${q * 0.5}z" fill="#b48aff"/>`; }
     if (l < 4) s += `<rect y="${base - amp * 0.4}" width="${w}" height="${h}" fill="url(#m${id})" opacity="${0.75 - l * 0.17}"/>`;
   });
@@ -148,7 +160,7 @@ export function createUi(G) {
     <div class="points" hidden></div>
     <div class="vitals"><div class="lvl"><svg viewBox="0 0 40 40"><path d="M20 2 38 20 20 38 2 20z" fill="#0b1015" fill-opacity=".85" stroke="#96825a" stroke-opacity=".6"/><path class="xpring" pathLength="100" d="M20 2 38 20 20 38 2 20z"/></svg><b></b></div>
       <div class="bars"><div class="bar hp"><i class="ghost"></i><i class="fill"></i><i class="shield"></i><span class="val"></span></div><div class="bar en"><i class="fill"></i></div><div class="bar st"><i class="fill"></i></div></div></div>
-    <div class="belt"><div class="ab pot"><div class="bx">${ic('potion')}<div class="ct"></div></div><kbd>Q</kbd></div>${['wave', 'nova', 'aegis'].map(abHtml).join('')}</div>
+    <div class="belt"><div class="ab pot"><div class="bx">${ic('potion')}<div class="ct"></div></div><kbd>Q</kbd></div>${['wave', 'nova', 'aegis', 'arrow'].map(abHtml).join('')}</div>
     <div class="prompt" hidden><kbd>E</kbd><span></span></div>`;
   const $ = (s, p = hud) => p.querySelector(s);
   const H = {
@@ -156,7 +168,7 @@ export function createUi(G) {
     boss: $('.bossbar'), bossName: $('.bossbar h3'), bossFill: $('.bossbar .fill'), bossGhost: $('.bossbar .ghost'), bossBar: $('.bossbar .bar'), target: $('.target'), targetName: $('.target span'), targetFill: $('.target .fill'),
     points: $('.points'), lvl: $('.lvl b'), ring: $('.xpring'), hp: $('.hp .fill'), ghost: $('.hp .ghost'), shield: $('.hp .shield'), hpVal: $('.hp .val'), en: $('.en .fill'), enBar: $('.bar.en'), st: $('.st .fill'),
     pot: $('.pot'), potN: $('.pot .ct'), prompt: $('.prompt'), promptText: $('.prompt span'),
-    ab: Object.fromEntries(['wave', 'nova', 'aegis'].map((id) => { const e = $(`[data-ab=${id}]`); return [id, { el: e, cd: $('.cd', e), sec: $('.sec', e), need: $('.need', e) }]; })),
+    ab: Object.fromEntries(['wave', 'nova', 'aegis', 'arrow'].map((id) => { const e = $(`[data-ab=${id}]`); return [id, { el: e, cd: $('.cd', e), sec: $('.sec', e), need: $('.need', e) }]; })),
   };
   const shown = new Map(); // key -> last value written to the DOM
   const put = (key, v, fn) => { if (shown.get(key) !== v) { shown.set(key, v); fn(v); } };
@@ -260,7 +272,7 @@ export function createUi(G) {
   function lootToast(item) {
     if (!item || seenLoot.has(item.id + item.name)) return; seenLoot.add(item.id + item.name);
     if (seenLoot.size > 200) seenLoot.clear();
-    pushToast(`${ic(slotIcon(item.slot))}<span><b>${esc(item.name)}</b><small>${esc(cap(item.rarity))} ${esc(SLOT_NAME[item.slot].toLowerCase())}, level ${item.level}</small></span>`, `loot r-${esc(item.rarity)}`, 4600);
+    pushToast(`${ic(itemIcon(item))}<span><b>${esc(item.name)}</b><small>${esc(cap(kindText(item)))}, level ${item.level}</small></span>`, `loot r-${esc(item.rarity)}`, 4600);
   }
   let ban = null, banTimer = 0;
   function banner(title, sub = '') {
@@ -273,6 +285,9 @@ export function createUi(G) {
   /* ================================================================ screens */
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
   let screenEl = null, current = null, stack = [], picked = null, focusSkill = null, summary = { name: '', time: 0, kills: 0, xp: 0, gold: 0 }, dialog = null, tipEl = null, kbd = false, tip = 0;
+  const gem = (it) => (it.element ? `<b class="el" style="--e:${ELEMENTS[it.element].color}" title="${ELEMENTS[it.element].name}"></b>` : '');
+  /** 'epic lightning axe', 'rare helm' */
+  const kindText = (it) => `${it.rarity} ${it.slot === 'weapon' ? `${it.element ? ELEMENTS[it.element].name.toLowerCase() + ' ' : ''}${WEAPONS[it.kind].name.toLowerCase()}` : SLOT_NAME[it.slot].toLowerCase()}`;
   const btn = (act, label, cls = '', extra = '') => `<button class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;
   const head = (title, right = '') => `<div class="head"><h2>${title}</h2>${right}<button class="close" data-act="back" aria-label="Close">${svg('close')}</button></div>`;
   const purse = () => `<span class="purse"><i>${svg('coin')}</i>${fmt(rpg.gold)}</span>`;
@@ -313,13 +328,14 @@ export function createUi(G) {
       const skin = rpg.skins.find((k) => k.id === rpg.skin), junk = rpg.inventory.filter((i) => i.rarity === 'common');
       const row = (k, v) => `<dt>${k}</dt><dd>${v}</dd>`;
       return `<div class="screen scrim"><div class="frame">${head('Inventory', `${btn('swap:skills', 'Skills', 'small')}${purse()}`)}<div class="inv">
-        <section><div class="doll"><div class="figure">${FIGURE}</div>${SLOTS.map((k) => { const it = rpg.equipment[k]; return `<button class="slot ${it ? `has r-${it.rarity}` : ''} ${it && it.id === picked ? 'picked' : ''}" style="${pos[k]}" data-key="s${k}" data-act="item" ${it ? `data-item="${esc(it.id)}"` : ''} aria-label="${SLOT_NAME[k]}: ${it ? esc(it.name) : 'empty'}">${it ? ic(slotIcon(k)) : ic(slotIcon(k), 'ghost')}</button>`; }).join('')}</div>
+        <section><div class="doll"><div class="figure"></div>${SLOTS.map((k) => { const it = rpg.equipment[k]; return `<button class="slot ${it ? `has r-${it.rarity}` : ''} ${it && it.id === picked ? 'picked' : ''}" style="${pos[k]}" data-slot="${k}" data-key="s${k}" data-act="item" ${it ? `data-item="${esc(it.id)}"` : ''} aria-label="${SLOT_NAME[k]}: ${it ? esc(it.name) : 'empty'}">${it ? ic(itemIcon(it)) + gem(it) : ic(slotIcon(k), 'ghost')}</button>`; }).join('')}</div>
           <h3 style="margin-top:1rem">Light</h3><div class="skins" role="radiogroup" aria-label="Skin">${rpg.skins.map((k) => `<button class="swatch ${k.id}" style="--c:${esc(k.color)}" role="radio" aria-checked="${k.id === rpg.skin}" aria-disabled="${!k.unlocked}" data-key="k${k.id}" data-act="skin:${k.id}" aria-label="${esc(k.name)}">${k.unlocked ? '' : ic('lock', 'lk')}</button>`).join('')}</div><p class="skinnote muted">${esc(skin.name)}. ${esc(skin.desc)}</p></section>
         <section><div class="between"><h3>Pack</h3><span class="muted">${rpg.inventory.length} of ${rpg.maxInventory}</span></div><div class="grid">${Array.from({ length: rpg.maxInventory }, (_, i) => {
-          const it = rpg.inventory[i]; if (!it) return '<div class="cell"></div>';
+          const it = rpg.inventory[i]; if (!it) return '<div class="pk"><div class="cell"></div></div>';
           const cur = rpg.equipment[it.slot], up = better(it, cur);
-          return `<button class="cell has r-${it.rarity} ${it.id === picked ? 'picked' : ''}" data-key="c${i}" data-act="item" data-item="${esc(it.id)}" aria-label="${esc(it.name)}">${ic(slotIcon(it.slot))}${up ? ic('up', 'up') : ''}${it.fresh ? '<span class="new"></span>' : ''}<span class="lv">${it.level}</span></button>`;
+          return `<div class="pk"><button class="cell has r-${it.rarity} ${it.id === picked ? 'picked' : ''}" data-key="c${i}" data-act="item" data-item="${esc(it.id)}" aria-label="${esc(it.name)}">${ic(itemIcon(it))}${gem(it)}${up ? ic('up', 'up') : ''}${it.fresh ? '<span class="new"></span>' : ''}<span class="lv">${it.level}</span></button><button class="sellb" data-key="v${i}" data-act="sellnow:${esc(it.id)}" aria-label="Sell ${esc(it.name)} for ${it.value} gold" title="Sell">${svg('coin')}${fmt(it.value)}</button></div>`;
         }).join('')}</div>
+          <div class="packhint"><p class="muted">Double-click or drag an item onto its slot to wear it.</p>${rpg.inventory.length ? btn('sellall', 'Sell all', 'small') : ''}</div>
           <div class="packfoot"><i class="flask">${svg('potion')}</i><span>${rpg.potions} of ${rpg.maxPotions} potions</span>${btn('potion', `Buy one<i class="coin">${svg('coin')}</i>${rpg.potionCost()}`, 'small', rpg.gold < rpg.potionCost() || rpg.potions >= rpg.maxPotions ? 'disabled' : '')}${junk.length ? btn('junk', `Sell ${junk.length} common`, 'small') : ''}</div></section>
         <section><div class="between"><h3>Level ${rpg.level}</h3><span class="muted">${rpg.level >= MAX_LEVEL ? 'Highest level' : `${fmt(rpg.xp)} of ${fmt(rpg.xpNext)} XP`}</span></div><div class="xprow"><i style="width:${rpg.level >= MAX_LEVEL ? 100 : (rpg.xp / rpg.xpNext) * 100}%"></i></div>
           <div class="between"><h3>Attributes</h3><span class="${rpg.points ? 'pts' : 'muted'}">${rpg.points} to spend</span></div>
@@ -329,22 +345,27 @@ export function createUi(G) {
     },
     skills() {
       const X = (s) => 6.4 + s.col * 10.2, Y = (s) => [4.2, 13, 21.5][s.row];
-      return `<div class="screen scrim"><div class="frame">${head('Skills', `${btn('swap:inventory', 'Inventory', 'small')}<span class="${rpg.skillPoints ? 'pts' : 'muted'}">${rpg.skillPoints} skill point${rpg.skillPoints === 1 ? '' : 's'}</span>`)}<div class="trees">${BRANCHES.map((b) => {
+      return `<div class="screen scrim"><div class="frame">${head('Skills', `${btn('swap:inventory', 'Inventory', 'small')}<span class="${rpg.skillPoints ? 'pts' : 'muted'}">${rpg.skillPoints} skill point${rpg.skillPoints === 1 ? '' : 's'}</span>${purse()}`)}<div class="trees">${BRANCHES.map((b) => {
         const list = rpg.skills.filter((s) => s.branch === b.id);
         const line = (a, s) => `<path d="M${X(a)} ${Y(a) + 6.7}L${X(s)} ${Y(s) + 0.15}" stroke="${a.rank ? 'var(--lumen)' : '#47525c'}" stroke-width="${a.rank ? 0.14 : 0.09}"/>`;
         return `<section class="tree"><div class="tname"><h3>${b.name}</h3><p class="muted">${rpg.branchPoints(b.id)} spent</p></div><svg class="lines" viewBox="0 0 23 29" fill="none">${list.filter((s) => s.requires).map((s) => line(rpg.skills.find((q) => q.id === s.requires), s)).join('')}</svg>${list.map((s) => `<button class="node ${s.rank ? 'own' : ''} ${rpg.canLearn(s.id).ok ? 'can' : ''} ${s.branchPoints ? 'cap' : ''}" style="left:${X(s)}rem;top:${Y(s)}rem" data-key="n${s.id}" data-act="learn:${s.id}" data-skill="${s.id}"><span class="gem">${ic(s.icon, '')}</span><span class="nm">${esc(s.name)}</span><span class="pips">${Array.from({ length: s.maxRank }, (_, i) => `<i class="${i < s.rank ? 'on' : ''}"></i>`).join('')}</span></button>`).join('')}</section>`;
-      }).join('')}</div><div class="skillfoot">${skillFoot()}</div></div></div>`;
+      }).join('')}</div><div class="abil3">${Object.values(rpg.abilities).map((a) => { const cost = rpg.upgradeCost(a.id), next = UPGRADES[a.id][a.rank];
+        return `<div class="abcard ${a.unlocked ? '' : 'off'}" data-ability="${a.id}"><span class="gem">${ic(a.icon)}</span><div><b>${esc(a.name)}</b><span class="pips">${UPGRADES[a.id].map((_, i) => `<i class="${i < a.rank ? 'on' : ''}"></i>`).join('')}</span><p class="muted">${a.unlocked ? (a.id === 'aegis' ? `Absorbs ${a.shield}` : `${Math.round(a.mult * 100)}% damage`) + `, ${a.cost} energy, ${a.cooldown} s` : `Unlocks at level ${a.unlockLevel}`}</p><p>${next ? `Next: ${esc(next)}` : 'Fully upgraded.'}</p></div>${next ? btn(`upgrade:${a.id}`, `Upgrade<i class="coin">${svg('coin')}</i>${fmt(cost)}`, 'small', `data-key="u${a.id}" aria-label="Upgrade ${esc(a.name)} for ${cost} gold" ${a.unlocked && rpg.gold >= cost ? '' : 'disabled'}`) : ''}</div>`; }).join('')}</div><div class="skillfoot">${skillFoot()}</div></div></div>`;
     },
     merchant() {
       const stakes = [...new Set([25, 100, 500].filter((n) => n < rpg.gold))], pc = (n) => `${Math.round(n * 100)}%`, cost = rpg.boxCost(), empty = 1 - BOX.reduce((n, [, p]) => n + p, 0);
-      return `<div class="screen scrim"><div class="frame">${head('Wandering merchant', purse())}<p class="deal ${deal.kind || ''}" role="status" data-n="${deal.n || 0}">${esc(deal.text || 'Gold for wonders, traveller. No promises, no refunds.')}</p><div class="trade">
+      const tabs = `<div class="seg tabs" role="tablist">${[['shop', 'Shop'], ['gamble', 'Gamble']].map(([k, t]) => `<button role="tab" aria-checked="${counter === k}" aria-selected="${counter === k}" data-key="t${k}" data-act="counter:${k}">${t}</button>`).join('')}</div>`;
+      const top = `<div class="screen scrim"><div class="frame">${head('Wandering merchant', tabs + purse())}<p class="deal ${deal.kind || ''}" role="status" data-n="${deal.n || 0}">${esc(deal.text || (counter === 'shop' ? 'Everything here is honestly found. New goods on every mountain.' : 'Gold for wonders, traveller. No promises, no refunds.'))}</p>`;
+      if (counter === 'shop') return `${top}<div class="wares">${rpg.stock.map((it) => { const price = rpg.price(it), main = it.stats.attack && it.slot === 'weapon' ? 'attack' : it.stats.armor ? 'armor' : Object.keys(it.stats)[0], up = better(it, rpg.equipment[it.slot]);
+        return `<section class="ware r-${it.rarity}"><div class="cell has r-${it.rarity}" data-item="${esc(it.id)}">${ic(itemIcon(it))}${gem(it)}${up ? ic('up', 'up') : ''}</div><div><h3>${esc(it.name)}</h3><p class="muted">${cap(kindText(it))}, level ${it.level}</p><p>${STAT_INFO[main].label} ${statText(main, it.stats[main])}${it.element ? `. ${ELEMENTS[it.element].note}` : it.kind ? `. ${WEAPONS[it.kind].note}` : ''}</p></div>${btn(`buy:${esc(it.id)}`, `Buy<i class="coin">${svg('coin')}</i>${fmt(price)}`, 'small', `data-key="b${esc(it.id)}" ${rpg.gold < price ? 'disabled' : ''}`)}</section>`; }).join('') || '<p class="muted">Sold out. You have a good eye.</p>'}</div>
+        <div class="packfoot"><i class="flask">${svg('potion')}</i><span>${rpg.potions} of ${rpg.maxPotions} potions</span>${btn('potion', `Buy one<i class="coin">${svg('coin')}</i>${rpg.potionCost()}`, 'small', rpg.gold < rpg.potionCost() || rpg.potions >= rpg.maxPotions ? 'disabled' : '')}<span class="muted">Pack ${rpg.inventory.length} of ${rpg.maxInventory}</span></div></div></div>`;
+      return `${top}<div class="trade">
         <section><h3>Mystery box</h3><p class="muted">Could be a legend. Could be dust.</p><dl class="stats">${BOX.map(([k, p]) => `<dt class="r-${k}">${{ potion: 'Two potions', gold: 'Some gold' }[k] || `${k[0].toUpperCase()}${k.slice(1)} item`}</dt><dd>${pc(p)}</dd>`).join('')}<dt>Nothing</dt><dd>${pc(empty)}</dd></dl>${btn('box', `Open one<i class="coin">${svg('coin')}</i>${fmt(cost)}`, 'main', rpg.gold < cost ? 'disabled' : '')}</section>
-        <section><h3>Double or nothing</h3><p class="muted">Offer gold and he throws a coin.</p><dl class="stats"><dt>Twice your gold</dt><dd>${pc(WAGER.double)}</dd><dt>Five times your gold</dt><dd>${pc(WAGER.jackpot)}</dd><dt>You lose it</dt><dd>${pc(1 - WAGER.double - WAGER.jackpot)}</dd></dl>${stakes.map((n) => btn(`wager:${n}`, `Offer ${fmt(n)}`)).join('')}${btn('allin', `Offer everything, ${fmt(rpg.gold)}`, '', rpg.gold < 1 ? 'disabled' : '')}</section>
-        <section><h3>Potions</h3><p class="muted">The honest part of the trade.</p><dl class="stats"><dt>You carry</dt><dd>${rpg.potions} of ${rpg.maxPotions}</dd></dl>${btn('potion', `Buy one<i class="coin">${svg('coin')}</i>${rpg.potionCost()}`, '', rpg.gold < rpg.potionCost() || rpg.potions >= rpg.maxPotions ? 'disabled' : '')}</section></div></div></div>`;
+        <section><h3>Double or nothing</h3><p class="muted">Offer gold and he throws a coin.</p><dl class="stats"><dt>Twice your gold</dt><dd>${pc(WAGER.double)}</dd><dt>Five times your gold</dt><dd>${pc(WAGER.jackpot)}</dd><dt>You lose it</dt><dd>${pc(1 - WAGER.double - WAGER.jackpot)}</dd></dl>${stakes.map((n) => btn(`wager:${n}`, `Offer ${fmt(n)}`)).join('')}${btn('allin', `Offer everything, ${fmt(rpg.gold)}`, '', rpg.gold < 1 ? 'disabled' : '')}</section></div></div></div>`;
     },
     death: () => `<div class="screen death"><h2>Your light fades</h2><div class="column">${btn('respawn', 'Rise at the last beacon', 'main')}${btn('quit', 'Quit to title')}</div></div>`,
     levelcomplete: () => won(summary.name || levelInfo(G.levelIndex || 0).name, 'The guardian has fallen. The way up is open.', `${btn('next', 'Climb on', 'main')}${btn('go:inventory', 'Inventory')}${btn('go:skills', 'Skills')}${btn('quit', 'Quit to title')}`),
-    victory: () => won('The summit is yours', 'The Hollow Star has gone out and the first light burns again in an open sky. Return to any level with your gear, your skills and the Prism skin.', btn('quit', 'Return to title', 'main')),
+    victory: () => won('The summit is yours', 'The Broodmother\u2019s web is torn and the first light burns all the way down to the bottom of the world. Return to any level with your gear, your skills and the Prism skin.', btn('quit', 'Return to title', 'main')),
   };
   const pct = (v) => `${Math.round(v * 100)}%`, pct1 = (v) => `${+(v * 100).toFixed(1)}%`;
   function won(title, sub, buttons) {
@@ -357,17 +378,17 @@ export function createUi(G) {
     const s = rpg.skills.find((k) => k.id === focusSkill);
     const spent = rpg.skills.some((k) => k.rank) || Object.values(rpg.attrs).some((v) => v > 5);
     const reset = btn('respec', `Reset all points<i class="coin">${svg('coin')}</i>${rpg.respecCost()}`, 'small', !spent || rpg.gold < rpg.respecCost() ? 'disabled' : '');
-    if (!s) return `<div class="abil3">${Object.values(rpg.abilities).map((a) => `<div class="${a.unlocked ? '' : 'off'}">${ic(a.icon)}<div><b>${esc(a.name)}</b><br><span class="muted">${a.unlocked ? (a.id === 'aegis' ? `Absorbs ${a.shield}` : `${Math.round(a.mult * 100)}% damage`) + `, ${a.cost} energy, ${a.cooldown} s` : `Unlocks at level ${a.unlockLevel}`}</span></div></div>`).join('')}</div>${reset}`;
+    if (!s) return `<p class="muted">Skill points come with every level. Gold makes your four abilities stronger.</p>${reset}`;
     const c = rpg.canLearn(s.id);
     return `<div><h3>${esc(s.name)} <span class="muted" style="font:1rem var(--body)">rank ${s.rank} of ${s.maxRank}</span></h3><p>${esc(s.desc)}</p><p class="${c.ok ? 'up-c' : 'muted'}">${c.ok ? 'Select to learn for 1 skill point' : esc(c.why)}</p></div>${reset}`;
   }
   /** rough usefulness, only for the green arrow in the pack */
   const W = { attack: 3, armor: 1, maxHp: 0.35, critChance: 250, critDamage: 25, speed: 60, lifesteal: 500, maxEnergy: 0.15, energyRegen: 2, maxStamina: 0.1, staminaRegen: 0.5 };
-  const score = (it) => { let n = 0; for (const k in it.stats) n += it.stats[k] * (W[k] || 0); return n; };
+  const score = (it) => { let n = it.element ? 8 + it.level : 0; for (const k in it.stats) n += it.stats[k] * (W[k] || 0); return n; };
   const better = (it, cur) => !cur || score(it) > score(cur) * 1.02;
 
   /* ---------- item tooltip ---------- */
-  const findItem = (id) => rpg.inventory.find((i) => i.id === id) || SLOTS.map((s) => rpg.equipment[s]).find((i) => i && i.id === id);
+  const findItem = (id) => rpg.inventory.find((i) => i.id === id) || rpg.stock.find((i) => i.id === id) || SLOTS.map((s) => rpg.equipment[s]).find((i) => i && i.id === id);
   function showTip(id, anchor, pinned) {
     const it = findItem(id); hideTip(); if (!it || !anchor || !screenEl) return;
     const worn = rpg.equipment[it.slot]?.id === it.id, cur = worn ? null : rpg.equipment[it.slot];
@@ -375,11 +396,11 @@ export function createUi(G) {
     const main = { weapon: 'attack' }[it.slot] || (it.stats.armor ? 'armor' : null), keys = Object.keys(it.stats).sort((a, b) => (b === main) - (a === main));
     const diff = worn ? [] : rpg.compare(it), cost = rpg.temperCost(it);
     tipEl = add(`tip-pop r-${it.rarity} ${pinned ? 'pinned' : ''}`, screenEl);
-    tipEl.innerHTML = `<h3>${esc(it.name)}${it.plus ? ` +${it.plus}` : ''}</h3><p class="kind">${cap(it.rarity)} ${SLOT_NAME[it.slot].toLowerCase()}, level ${it.level}</p>
+    tipEl.innerHTML = `<h3>${esc(it.name)}${it.plus ? ` +${it.plus}` : ''}</h3><p class="kind">${cap(kindText(it))}, level ${it.level}</p>${it.kind ? `<p class="trait">${WEAPONS[it.kind].note}.${it.element ? ` <span style="color:${ELEMENTS[it.element].color}">${ELEMENTS[it.element].note}.</span>` : ''}</p>` : ''}
       <ul>${keys.map((k) => `<li class="${k === main ? 'big' : ''}"><span>${STAT_INFO[k].label}</span><span>${statText(k, it.stats[k], k !== main)}</span></li>`).join('')}</ul>
       ${worn ? '' : `<div class="vs"><p class="muted">${cur ? `Compared with ${esc(cur.name)}` : 'Nothing worn in this slot'}</p><ul>${!cur ? '' : diff.map((d) => `<li><span>${STAT_INFO[d.stat].label}</span><span class="${d.delta > 0 ? 'up-c' : 'down-c'}">${statText(d.stat, d.delta, true)}</span></li>`).join('') || '<li class="muted">No difference</li>'}</ul></div>`}
       <p class="lore">${esc(it.desc)}</p>
-      ${pinned ? `<div class="acts">${btn(worn ? 'unequip' : 'equip', worn ? 'Unequip' : 'Equip', 'small main', 'data-key="tEquip"')}${it.plus < MAX_TEMPER ? btn('temper', `Temper<i class="coin">${svg('coin')}</i>${cost}`, 'small', `data-key="tTemper" ${rpg.gold < cost ? 'disabled' : ''}`) : ''}${worn ? '' : btn('sell', `Sell<i class="coin">${svg('coin')}</i>${it.value}`, 'small', 'data-key="tSell"')}</div>` : `<p class="hint">${worn ? 'Click for options' : 'Click for options, double-click to equip'}</p>`}`;
+      ${pinned ? `<div class="acts">${btn(worn ? 'unequip' : 'equip', worn ? 'Unequip' : 'Equip', 'small main', 'data-key="tEquip"')}${it.plus < MAX_TEMPER ? btn('temper', `Temper<i class="coin">${svg('coin')}</i>${cost}`, 'small', `data-key="tTemper" ${rpg.gold < cost ? 'disabled' : ''}`) : ''}${worn ? '' : btn('sell', `Sell<i class="coin">${svg('coin')}</i>${it.value}`, 'small', 'data-key="tSell"')}</div>` : current === 'merchant' ? '' : `<p class="hint">${worn ? 'Click for options' : 'Click for options, double-click to equip'}</p>`}`;
     const a = anchor.getBoundingClientRect(), t = tipEl.getBoundingClientRect(), m = rem * 0.6;
     let x = a.right + m; if (x + t.width > innerWidth - m) x = a.left - m - t.width;
     tipEl.style.left = clamp(x, m, Math.max(m, innerWidth - t.width - m)) + 'px'; tipEl.style.top = clamp(a.top - m, m, Math.max(m, innerHeight - t.height - m)) + 'px';
@@ -395,16 +416,18 @@ export function createUi(G) {
     const t = document.createElement('template'); t.innerHTML = VIEW[current]().trim(); screenEl = t.content.firstElementChild;
     if (keepFocus) screenEl.style.animation = 'none';
     root.insertBefore(screenEl, toasts);
+    if (current === 'inventory') $('.figure', screenEl).append(portrait);
     if (current === 'inventory' && picked) { if (findItem(picked)) showTip(picked, anchorOf(picked), true); else picked = null; }
     const f = (key && screenEl.querySelector(`[data-key="${CSS.escape(key)}"]:not(:disabled)`)) || (!keepFocus && first());
     if (f) f.focus({ preventScroll: true });
   }
+  const portrait = document.createElement('canvas'); portrait.setAttribute('role', 'img'); portrait.setAttribute('aria-label', 'Your hero. Drag to turn.'); // outlives the redraws, so it never blinks
   const first = () => { for (const q of ['.menu button', '.seg [aria-checked=true]', '.btn.main', '.stage:not(:disabled)', '.cell.has', '.slot', '.node.can', '.node', '.btn', '.close']) { const f = screenEl?.querySelector(q); if (f) return f; } return null; };
   function open(name) { // navigation inside the menus, remembers the way back
     stack.push(current); set(name);
   }
   function set(name) {
-    closeDialog(); current = name; picked = null; focusSkill = null; const isHud = name === 'hud';
+    closeDialog(); endShow(); if (name === 'inventory') G.preview?.face(); current = name; picked = null; focusSkill = null; const isHud = name === 'hud';
     if (name === 'loading') tip = (tip + 1 + Math.floor(Math.random() * (TIPS.length - 1))) % TIPS.length;
     hud.hidden = !isHud; toasts.classList.toggle('menu', !isHud);
     if (!isHud) for (const t of [...live]) if (t.el.classList.contains('loot') || t.key === 'gold') dropToast(t, true);
@@ -417,6 +440,7 @@ export function createUi(G) {
     E.emit(event, {}); if (current === was && G.state === 'playing') show('hud');
   }
   function back() {
+    if (show3d) return skipShow();
     if (dialog) return closeDialog();
     if (current === 'inventory' && picked) { const k = anchorOf(picked); picked = null; hideTip(); k?.classList.remove('picked'); k?.focus(); return; }
     if (stack.length) return set(stack.pop());
@@ -451,40 +475,99 @@ export function createUi(G) {
       case 'set': { const v = b === 'quality' ? c : c === 'true'; setSetting(b, v); for (const o of el.parentElement.children) o.setAttribute('aria-checked', o === el); break; }
       case 'attr': rpg.spendPoint(b); break;
       case 'skin': if (!rpg.setSkin(b)) { const s = rpg.skins.find((k) => k.id === b); $('.skinnote', screenEl).textContent = `${s.name}. ${s.lock || 'Locked'}.`; } else render(true); break;
-      case 'learn': focusSkill = b; if (rpg.learn(b)) queueMicrotask(() => shine(b)); else skillHover(b); break; // after the redraw that learning queues
+      case 'learn': focusSkill = b; if (rpg.learn(b)) queueMicrotask(() => shine(`.node[data-skill=${b}]`)); else skillHover(b); break; // after the redraw that learning queues
       case 'respec': confirm('Reset all points?', `Every attribute and skill point is returned for ${rpg.respecCost()} gold.`, 'Reset', () => rpg.respec()); break;
       case 'potion': rpg.buyPotion(); break;
-      case 'box': { const r = rpg.openBox(); if (r) say(r.kind === 'empty' ? 'Dust and an old button. Better luck next time.' : r.kind === 'gold' ? `${fmt(r.gold)} gold was inside.` : r.kind === 'potion' ? 'Two potions, still warm.' : `${r.item.name}, ${r.item.rarity}.`, r.kind === 'empty' ? 'lose' : 'win'); break; }
+      case 'counter': counter = b; deal = {}; render(true); break;
+      case 'buy': { const it = rpg.stock.find((i) => i.id === b); if (it && rpg.buy(b)) say(`${it.name} is yours.`, 'win'); else if (it) say('Your pack is full.', 'lose'); break; }
+      case 'upgrade': if (rpg.upgradeAbility(b)) queueMicrotask(() => shine(`[data-ability=${b}]`)); break;
+      case 'box': { const r = rpg.openBox(); if (r) openBox(r, () => say(r.kind === 'empty' ? 'Dust and an old button. Better luck next time.' : r.kind === 'gold' ? `${fmt(r.gold)} gold was inside.` : r.kind === 'potion' ? 'Two potions, still warm.' : `${r.item.name}, ${r.item.rarity}.`, r.kind === 'empty' ? 'lose' : 'win')); break; }
       case 'wager': wager(+b); break;
       case 'allin': confirm('Offer all your gold?', `If the coin falls wrong, all ${fmt(rpg.gold)} gold is gone.`, 'Offer it', () => wager(rpg.gold)); break;
+      case 'sellall': { const all = [...rpg.inventory]; confirm('Sell everything in the pack?', `${all.length} item${all.length === 1 ? '' : 's'} for ${fmt(all.reduce((n, it) => n + it.value, 0))} gold. What you wear stays on.`, 'Sell all', () => { picked = null; for (const it of all) rpg.sell(it); render(true); }); break; }
       case 'junk': for (const i of rpg.inventory.filter((q) => q.rarity === 'common')) rpg.sell(i); break;
       case 'item': {
-        const id = el.dataset.item; if (picked) { anchorOf(picked)?.classList.remove('picked'); }
+        const id = el.dataset.item, twice = id && id === lastPick.id && performance.now() - lastPick.t < 420; lastPick = { id, t: performance.now() };
+        if (twice) { lastPick = {}; picked = null; swap(id); break; }
+        if (picked) { anchorOf(picked)?.classList.remove('picked'); }
         if (!id || id === picked) { picked = null; hideTip(); break; }
         picked = id; el.classList.add('picked'); showTip(id, el, true); if (kbd) $('.btn', tipEl)?.focus(); break;
       }
-      case 'equip': { const it = findItem(picked); picked = null; if (it) rpg.equip(it); break; }
-      case 'unequip': { const it = findItem(picked); if (it && !rpg.unequip(it.slot)) toast('Your pack is full.', 'warn'); else picked = null; render(true); break; }
+      case 'equip': case 'unequip': { const id = picked; picked = null; swap(id); break; }
       case 'temper': { const it = findItem(picked); if (it) rpg.temper(it); break; }
+      case 'sellnow': { const it = findItem(b); if (!it) break; picked = null; if (RARITIES.indexOf(it.rarity) > 2) confirm('Sell it?', `${it.name} is ${it.rarity}. The merchant pays ${fmt(it.value)} gold.`, 'Sell', () => rpg.sell(it)); else rpg.sell(it); break; }
       case 'sell': { const it = findItem(picked); picked = null; if (it) rpg.sell(it); break; }
     }
   }
+  /** Wear an item from the pack, or take off a worn one. */
+  function swap(id) {
+    const it = findItem(id); if (!it) return;
+    if (rpg.equipment[it.slot]?.id !== id) rpg.equip(it); else if (!rpg.unequip(it.slot)) toast('Your pack is full.', 'warn');
+    render(true);
+  }
+  let lastPick = {}, counter = 'shop';
   let deal = {}; // the merchant's last answer
-  function say(text, kind) { deal = { text, kind, n: (deal.n || 0) + 1 }; if (kind === 'lose') G.audio?.play?.('ui_error'); render(true); }
-  function wager(n) { const m = rpg.wager(n); if (m >= 0) say(m === 5 ? `The coin lands on its edge. ${fmt(n * 5)} gold!` : m ? `It falls your way. ${fmt(n * 2)} gold.` : `Wrong side up. ${fmt(n)} gold lost.`, m ? 'win' : 'lose'); }
+  function say(text, kind) { deal = { text, kind, n: (deal.n || 0) + 1 }; if (current === 'merchant') render(true); }
+  /** A short show over the screen: plays for T ms, then onEnd reveals the result. Any key or click skips ahead, another one closes it. */
+  let show3d = null;
+  function play3d(cls, html, T, onEnd, done) {
+    endShow(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) T = 200;
+    const el = add('show3d ' + cls), s = (show3d = { el, done, ended: false, timer: 0 }); el.innerHTML = html; el.setAttribute('role', 'status'); root.classList.add('busy');
+    s.end = () => { s.ended = true; el.classList.add('done'); onEnd(); clearTimeout(s.timer); s.timer = setTimeout(endShow, 2100); }; s.timer = setTimeout(s.end, T);
+  }
+  function endShow() { const s = show3d; if (!s) return; show3d = null; clearTimeout(s.timer); s.el.remove(); root.classList.remove('busy'); s.done(); }
+  function skipShow() { if (!show3d) return; if (show3d.ended) endShow(); else show3d.end(); }
+  const ping = (name, o) => G.audio?.play?.(name, o);
+  const flecks = (n) => Array.from({ length: n }, (_, i) => `<b style="--a:${(i * 360 / n + Math.random() * 12).toFixed(0)}deg;--d:${(9 + Math.random() * 11).toFixed(1)}rem;--w:${(Math.random() * 0.18).toFixed(2)}s"></b>`).join('');
+  function flipCoin(m, stake, done) {
+    const rim = Array.from({ length: 13 }, (_, i) => `<i style="transform:translateZ(${(i - 6) * 0.075}rem)"></i>`).join(''), ray = Array.from({ length: 16 }, (_, i) => `<path d="M50 9 53 24H47z" transform="rotate(${i * 22.5} 50 50)"/>`).join('');
+    const face = (cls, art) => `<div class="face ${cls}"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#7a4e12" stroke-width="1.6" stroke-dasharray="2.2 2.2"/><g fill="#7d5212">${art}</g></svg></div>`;
+    play3d(`toss ${m === 5 ? 'edge' : m ? 'win' : 'lose'}`, `<div class="glow"></div><div class="flecks">${flecks(26)}</div><div class="air"><div class="coin3">${rim}${face('sun', `<circle cx="50" cy="50" r="17"/><circle cx="50" cy="50" r="12" fill="#f3cd72"/><path d="M50 40l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/>${ray}`)}${face('skull', '<path fill-rule="evenodd" d="M50 20c-17 0-27 11-27 25 0 9 4 15 10 19v12h34V64c6-4 10-10 10-19 0-14-10-25-27-25zM39 41a7.500 7.500 0 1 1 0 15 7.500 7.500 0 0 1 0-15zm22 0a7.500 7.500 0 1 1 0 15 7.500 7.500 0 0 1 0-15zM50 56l4 8h-8z"/><path d="M36 79h6v7h-6zM47 79h6v7h-6zM58 79h6v7h-6z"/>')}</div></div><div class="shade"></div><p class="verdict"><strong>${m === 5 ? 'On its edge!' : m ? 'Light side up' : 'Skull side up'}</strong><span>${m ? `+${fmt(stake * m)} gold` : `${fmt(stake)} gold lost`}</span></p>`,
+      2500, () => { ping(m ? (m === 5 ? 'loot_legendary' : 'loot_rare') : 'ui_error'); if (m) ping('gold'); }, done);
+    ping('gold', { volume: 0.5 }); ping('swing', { volume: 0.5 });
+  }
+  function openBox(r, done) {
+    const rare = r.item?.rarity || { gold: 'legendary', potion: 'uncommon', empty: 'common' }[r.kind], wall = (n) => `<div class="w ${n}"><i>?</i></div>`;
+    play3d(`crate r-${rare} ${r.kind}`, `<div class="glow"></div><div class="flecks">${flecks(r.kind === 'empty' ? 8 : 30)}</div><div class="prize">${r.item ? ic(itemIcon(r.item)) : r.kind === 'empty' ? '' : ic(r.kind === 'gold' ? 'coin' : 'potion')}</div><div class="hop"><div class="cube">${['fr', 'bk', 'lf', 'rt', 'bt'].map(wall).join('')}<div class="lid"><div class="w tp"><i>?</i></div>${['lfr', 'lbk', 'llf', 'lrt'].map((n) => `<div class="w ${n}"></div>`).join('')}</div></div></div><p class="verdict"><strong>${r.item ? esc(r.item.name) : { gold: `${fmt(r.gold)} gold`, potion: 'Two potions', empty: 'Dust' }[r.kind]}</strong><span>${r.item ? `${cap(kindText(r.item))}, level ${r.item.level}` : { gold: 'Coins, still warm', potion: 'Red and shining', empty: 'And an old button' }[r.kind]}</span></p>`,
+      1900, () => ping(r.item ? 'loot_' + r.item.rarity : r.kind === 'gold' ? 'gold' : r.kind === 'potion' ? 'potion' : 'ui_error'), done);
+    ping('chest', { volume: 0.7 });
+  }
+  function wager(n) { const m = rpg.wager(n); if (m >= 0) flipCoin(m, n, () => say(m === 5 ? `The coin lands on its edge. ${fmt(n * 5)} gold!` : m ? `It falls your way. ${fmt(n * 2)} gold.` : `Wrong side up. ${fmt(n)} gold lost.`, m ? 'win' : 'lose')); }
   /** Burst of light on a skill that was just learned: rays, rings, a glint across the gem and flying sparks. */
-  function shine(id) {
-    const n = screenEl?.querySelector(`.node[data-skill="${CSS.escape(id)}"]`); if (!n) return;
+  function shine(sel) {
+    const n = screenEl?.querySelector(sel); if (!n) return;
     const N = 16, sparks = Array.from({ length: N }, (_, i) => `<b style="--a:${(i * 360 / N + Math.random() * 14).toFixed(0)}deg;--d:${(3.2 + Math.random() * 2.8).toFixed(1)}rem;--w:${(Math.random() * 0.15).toFixed(2)}s"></b>`).join('');
     n.querySelector('.gem').insertAdjacentHTML('beforeend', `<span class="shine"><u></u><em></em><em></em><s></s>${sparks}</span>`); n.classList.add('learned');
   }
   function skillHover(id) { focusSkill = id; const f = screenEl && $('.skillfoot', screenEl); if (f) f.innerHTML = skillFoot(); }
 
-  root.addEventListener('click', (e) => { const b = e.target.closest?.('[data-act]'); if (!b || b.disabled || (dialog && !dialog.contains(b))) { if (!b && picked && !e.target.closest?.('.tip-pop')) back(); return; } click(); act(b.dataset.act, b); });
-  root.addEventListener('dblclick', (e) => { const b = e.target.closest?.('.cell[data-item]'); if (!b) return; const it = rpg.inventory.find((i) => i.id === b.dataset.item); if (it) { picked = null; rpg.equip(it); } });
+  root.addEventListener('click', (e) => { if (show3d) return skipShow(); if (drag.done) { drag.done = false; return; } const b = e.target.closest?.('[data-act]'); if (!b || b.disabled || (dialog && !dialog.contains(b))) { if (!b && picked && !e.target.closest?.('.tip-pop')) back(); return; } click(); act(b.dataset.act, b); });
+  /* drag an item from the pack onto its slot, or a worn one back into the pack; drag the hero to turn it */
+  let drag = {};
+  root.addEventListener('pointerdown', (e) => {
+    drag = {}; if (current !== 'inventory' || dialog || e.button) return;
+    if (e.target === portrait) drag = { hero: true, x: e.clientX }; else { const el = e.target.closest?.('.cell[data-item], .slot[data-item]'); if (el) drag = { id: el.dataset.item, el, x: e.clientX, y: e.clientY }; }
+  });
+  const dropAt = (e) => { const it = findItem(drag.id); return it && document.elementFromPoint(e.clientX, e.clientY)?.closest?.(rpg.equipment[it.slot]?.id === it.id ? '.grid' : `.slot[data-slot=${it.slot}], .figure`); };
+  addEventListener('pointermove', (e) => {
+    if (drag.hero) { G.preview?.turn((e.clientX - drag.x) * 0.012); drag.x = e.clientX; return; }
+    if (!drag.id) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return; const it = findItem(drag.id); if (!it) { drag = {}; return; }
+      picked = null; hideTip(); drag.ghost = add(`ghostitem cell has r-${it.rarity}`); drag.ghost.innerHTML = ic(itemIcon(it)) + gem(it); drag.el.classList.add('lifted');
+      (rpg.equipment[it.slot]?.id === it.id ? $('.grid', screenEl) : $(`.slot[data-slot=${it.slot}]`, screenEl))?.classList.add('target');
+    }
+    drag.ghost.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; screenEl?.querySelector('.target')?.classList.toggle('over', !!dropAt(e));
+  });
+  const release = (e) => {
+    const d = drag; if (!d.ghost) { drag = {}; return; }
+    const hit = e.type === 'pointerup' && dropAt(e); d.ghost.remove(); d.el.classList.remove('lifted'); screenEl?.querySelector('.target')?.classList.remove('target', 'over'); drag = { done: true }; setTimeout(() => { drag.done = false; }, 0); // swallows the click that follows
+    if (hit) swap(d.id); else ping('ui_click');
+  };
+  addEventListener('pointerup', release); addEventListener('pointercancel', release);
   root.addEventListener('contextmenu', (e) => e.preventDefault());
   const hover = (e) => {
-    const t = e.target.closest?.('[data-item],[data-skill]'); if (!t) return;
+    const t = e.target.closest?.('[data-item],[data-skill]'); if (!t || drag.ghost) return;
     if (t.dataset.skill) { if (focusSkill !== t.dataset.skill) skillHover(t.dataset.skill); } else if (!picked && (e.type === 'pointerover' || kbd)) showTip(t.dataset.item, t, false);
   };
   root.addEventListener('pointerover', hover); root.addEventListener('focusin', hover);
@@ -514,6 +597,7 @@ export function createUi(G) {
     if (current === 'loading') { e.preventDefault(); return; }
     kbd = true; root.classList.add('kbd');
     const range = e.target.type === 'range';
+    if (show3d) { e.preventDefault(); if (!e.repeat) skipShow(); return; }
     if (c === 'Escape' || (c === 'KeyP' && current === 'pause')) { e.preventDefault(); if (!e.repeat) back(); }
     else if (c.startsWith('Arrow')) { if (range && (c === 'ArrowLeft' || c === 'ArrowRight')) return; e.preventDefault(); move(c === 'ArrowRight' ? 1 : c === 'ArrowLeft' ? -1 : 0, c === 'ArrowDown' ? 1 : c === 'ArrowUp' ? -1 : 0); }
     else if (c === 'Tab') {
@@ -531,6 +615,7 @@ export function createUi(G) {
     const bits = b(0) | (b(1) << 1) | ((b(12) || y < -0.6 ? 1 : 0) << 2) | ((b(13) || y > 0.6 ? 1 : 0) << 3) | ((b(14) || x < -0.6 ? 1 : 0) << 4) | ((b(15) || x > 0.6 ? 1 : 0) << 5);
     const now = performance.now(); let hit = bits & ~pad; if (bits & 60 && now - padAt > 320) hit |= bits & 60; pad = bits; if (!hit) return; padAt = now;
     if (current === 'hud' || !VIEW[current] || current === 'loading') return;
+    if (show3d) { if (hit & 3) skipShow(); return; }
     if (hit & 4) move(0, -1); if (hit & 8) move(0, 1);
     const r = document.activeElement?.type === 'range' && document.activeElement;
     if (hit & 48) { const d = hit & 32 ? 1 : -1; if (r) { r.value = +r.value + d * r.step; r.dispatchEvent(new Event('input', { bubbles: true })); } else move(d, 0); }
@@ -544,7 +629,7 @@ export function createUi(G) {
     show, back,
     get current() { return current; },
     setLoading(frac, t) { if (current !== 'loading') show('loading'); $('.loadbar i', screenEl).style.transform = `scaleX(${clamp(frac || 0)})`; $('.loadbar', screenEl).setAttribute('aria-valuenow', Math.round(clamp(frac || 0) * 100)); if (t != null) $('.load', screenEl).textContent = t; },
-    update(dt) { if (current === 'hud') updateHud(dt); pollPad(); },
+    update(dt) { if (current === 'hud') updateHud(dt); else if (current === 'inventory' && portrait.isConnected) G.preview?.draw(portrait, dt); pollPad(); },
     boss(e) {
       if (e === boss) return; boss = e || null; hide('bb', H.boss, !boss); if (!boss) return;
       target = null; hide('tg', H.target, true); H.bossName.textContent = boss.name || 'Guardian'; H.boss.classList.remove('enraged');
@@ -584,17 +669,3 @@ export function createUi(G) {
   });
   return ui;
 }
-
-/** Armoured silhouette for the paper doll, seams lit in the skin colour. */
-const FIGURE = `<svg viewBox="0 0 120 260" aria-hidden="true"><defs><linearGradient id="dollg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4a5661"/><stop offset=".55" stop-color="#28313a"/><stop offset="1" stop-color="#141a20"/></linearGradient><radialGradient id="dolla"><stop stop-color="currentColor" stop-opacity=".3"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs>
-<ellipse cx="60" cy="110" rx="60" ry="118" fill="url(#dolla)"/><ellipse cx="60" cy="250" rx="40" ry="6" fill="#000" opacity=".5"/>
-<path fill="#10161b" d="M42 48c-14 28-19 92-23 176l20-8 21 12 21-12 20 8c-4-84-9-148-23-176z"/>
-<g fill="url(#dollg)" stroke="#0a0e12" stroke-width="1">
-<path d="M46 134 42 176l3 9-2 48-7 9v5h20l1-12 2-48 1-40 1 40 2 48 1 12h20v-5l-7-9-2-48 3-9-4-42z"/>
-<path d="M31 62c-6 3-9 9-9 17l-3 30-4 25c-1 7 0 13 3 17l6-3 2-15 6-27 5-27z"/><path d="M89 62c6 3 9 9 9 17l3 30 4 25c1 7 0 13-3 17l-6-3-2-15-6-27-5-27z"/>
-<path d="M44 52 34 60l3 34 6 22-4 28 21 8 21-8-4-28 6-22 3-34-10-8-16 6z"/>
-<path d="M45 49c-13-1-22 5-24 17l3 8 17-4 6-13zM75 49c13-1 22 5 24 17l-3 8-17-4-6-13z"/>
-<path d="M60 10c-10 0-16 7-16 17l2 16 9 9h10l9-9 2-16c0-10-6-17-16-17z"/></g>
-<path fill="#05080a" d="M49 28h22l-2 6-7 1v13h-4V35l-7-1z"/>
-<g fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px currentColor) drop-shadow(0 0 7px currentColor)">
-<path d="M51 30.500h5M64 30.500h5M60 64l9 11-9 12-9-12zM60 87v28M45 74l6 1M75 74l-6 1M47 122l13 9 13-9M25 90l-3 22M95 90l3 22M49 188l-1 34M71 188l1 34M47 160l7 6M73 160l-7 6M29 62l9-3M91 62l-9-3"/></g></svg>`;
