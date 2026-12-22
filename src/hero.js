@@ -478,6 +478,79 @@ function modelSword() {
   return K;
 }
 
+/** Where the glow of each weapon kind starts and ends along the haft, and its half width. */
+const REACH = { sword: [GRD + 0.12, 0, 0.12], axe: [0.42, 0.78, 0.3], spear: [0.95, 1.52, 0.13], hammer: [0.4, 0.72, 0.24] };
+const reachOf = (kind, t) => (kind === 'sword' ? [REACH.sword[0], GRD + BLADE[t][0], 0.12] : REACH[kind]);
+/** Haft with a wrapped grip, rings and a pommel, shared by everything that is not a sword. */
+function haft(K, T, z0, z1, r, t) {
+  K.tube({ ...T, nu: 12, nv: 20, m: [0, 0, 1, 0], rough: 0.7, ao: 1.1, metric: [1, 3], c: (u, v) => [0, 0, lerp(z0, z1, v)] }, (u, v) => { const a = u * TAU, q = r * (1 + 0.05 * sin(v * 40)); return [q * cos(a), q * sin(a), lerp(z0, z1, v)]; });
+  K.tube({ ...T, nu: 10, nv: 26, m: [0, 0, 1, 0], rough: 0.5, ao: 1.4, metric: [1, 1], c: (u, v) => [0, 0, -0.17 + v * 0.3] }, (u, v) => { const a = u * TAU, z = lerp(-0.17, 0.13, v), q = r * 1.12 + 0.0022 * sin(v * 110 + a); return [q * cos(a), q * sin(a), z]; });
+  for (const z of [-0.175, 0.135, z1 - 0.1]) K.ringT({ ...T, nu: 14 }, [0, 0, z], [0, 0, 1], r * 1.25, 0.005);
+  K.ball({ ...T, m: [0, 1, 0, 0], cell: C.trim, nu: 12, nv: 7, rough: 0.28 }, [0, 0, z0], [r * 1.6, r * 1.6, r * 1.9]); K.gem({ ...T, glow: 0.8, tip: 2 }, [0, 0, z0 - r * 1.5], [0, 0, -1], r, r * 1.4, 6);
+  if (t > 1) for (let i = 0; i < t; i++) K.ringT({ ...T, nu: 12 }, [0, 0, lerp(0.2, z1 - 0.16, i / t)], [0, 0, 1], r * 1.18, 0.0035);
+}
+const plate = (T, m = [0.5, 0, 0, 0]) => ({ ...T, cell: C.blade, m, ao: 0.4, rough: 0.34, glow: 1.45, bead: 0, open: 1 });
+function modelAxe() {
+  const K = new Kit(), trim = [0, 1, 0, 0];
+  for (let t = 0; t < 5; t++) {
+    const T = { bone: 'sword', t0: t, t1: t, flow: 0.75, flowZ: 0.9 }, R = [0.17, 0.19, 0.22, 0.24, 0.265][t], H = [0.13, 0.16, 0.2, 0.225, 0.26][t], zc = 0.6, sides = t > 2 ? [1, -1] : [1];
+    haft(K, T, -0.3, 0.74, 0.0165, t);
+    for (const y of sides) for (const s of [1, -1]) K.shell({ ...plate(T), nu: 14, nv: 22, c: [0, y * R * 0.5, zc] }, (u, v) => { const w = v * 2 - 1, h = lerp(0.045, H, pow(u, 1.7)), beard = t === 2 || t === 3 ? -0.05 * u * u * max(0, -w) : 0; return [s * (0.017 * (1 - pow(u, 1.5)) + 0.0006), y * (0.012 + u * R * (1 - 0.3 * w * w * u)), zc + w * h + beard]; });
+    if (sides.length < 2) K.feather({ ...T, m: [1, 0, 0, 0] }, [0, -0.012, zc], [0, -1, -0.12], [0, 0, 1], 0.12 + t * 0.02, 0.022, 0.012);
+    if (t > 0) K.feather({ ...T, m: [1, 0, 0, 0] }, [0, 0, 0.73], [0, 0, 1], [0, 1, 0], 0.08 + t * 0.022, 0.016, 0.01);
+    K.ball({ ...T, m: trim, cell: C.trim, nu: 14, nv: 9 }, [0, 0, zc], [0.027, 0.032, 0.062]); for (const s of [1, -1]) K.gem({ ...T, glow: 0.8 }, [s * 0.024, 0, zc], [s, 0, 0], 0.017 + t * 0.002, 0.01, 6);
+  }
+  return K;
+}
+function modelSpear() {
+  const K = new Kit(), trim = [0, 1, 0, 0];
+  for (let t = 0; t < 5; t++) {
+    const T = { bone: 'sword', t0: t, t1: t, flow: 0.75, flowZ: 0.9 }, L = [0.3, 0.34, 0.4, 0.44, 0.5][t], W = [0.034, 0.038, 0.045, 0.048, 0.056][t], z0 = 1.02;
+    haft(K, T, -0.62, z0 + 0.03, 0.0145, t);
+    for (const s of [1, -1]) K.shell({ ...plate(T), nu: 8, nv: 26, c: [0, 0, z0 + L / 2] }, (u, v) => { const x = u * 2 - 1, w = max(0.0004, W * (0.42 + 0.58 * sin(min(1, v * 2.6) * PI / 2)) * pow(1 - v, 0.72) * 1.35); return [s * 0.013 * (1 - pow(abs(x), 1.6)) * (1 - 0.7 * v), x * w, z0 + L * v]; });
+    K.ball({ ...T, m: trim, cell: C.trim, nu: 12, nv: 8 }, [0, 0, z0], [0.022, 0.024, 0.045]); for (const s of [1, -1]) K.gem({ ...T, glow: 0.8 }, [s * 0.02, 0, z0], [s, 0, 0], 0.013, 0.008, 6);
+    if (t > 0) for (const s of [1, -1]) K.feather({ ...T, m: t > 2 ? trim : [1, 0, 0, 0] }, [0, s * 0.012, z0 + 0.01], [0, s, 0.45 + t * 0.12], [0, 0, 1], 0.075 + t * 0.022, 0.014 + t * 0.001, 0.008, [0, 0, 0.03 * t]);
+    if (t > 3) for (const s of [1, -1]) K.feather({ ...T, m: trim }, [0, s * 0.012, z0 - 0.03], [0, s, -0.8], [0, 0, 1], 0.09, 0.012, 0.007, [0, 0, -0.03]);
+  }
+  return K;
+}
+function modelHammer() {
+  const K = new Kit(), trim = [0, 1, 0, 0];
+  for (let t = 0; t < 5; t++) {
+    const T = { bone: 'sword', t0: t, t1: t, flow: 0.75, flowZ: 0.9 }, R = [0.062, 0.07, 0.078, 0.085, 0.092][t], L = [0.13, 0.15, 0.165, 0.18, 0.2][t], zc = 0.62, sq = (c) => sign(c) * pow(abs(c), 0.45);
+    haft(K, T, -0.32, 0.6, 0.0175, t);
+    K.tube({ ...T, m: [1, 0, 0, 0], cell: C.lame, nu: 24, nv: 30, rough: 0.42, ao: 0.8, c: (u, v) => [0, lerp(-L, L, v), zc] }, (u, v) => { const a = u * TAU, e = min(v, 1 - v) * 2, y = lerp(-L, L, v), r = R * min(1, sqrt(max(0, e) / 0.07) + 0.001) * (1 - 0.2 * gau(v - 0.5, 0.16)) * (1 + 0.1 * gau(e - 0.2, 0.05)); return [r * sq(cos(a)), y, zc + r * sq(sin(a))]; });
+    for (const s of [1, -1]) {
+      for (const q of [0.55, 0.92]) K.tube({ ...T, m: trim, cell: C.trim, nu: 24, nv: 6, rough: 0.3, c: [0, s * L * q, zc] }, (u, v) => { const a = u * TAU, r = R * (1.03 + 0.05 * sin(v * PI)); return [r * sq(cos(a)), s * L * q + (v - 0.5) * 0.018, zc + r * sq(sin(a))]; });
+      K.gem({ ...T, glow: 0.8 }, [s * R * 0.8, 0, zc], [s, 0, 0], 0.024 + t * 0.002, 0.013, 8); if (t > 1) K.gem({ ...T, glow: 0.7, tip: 1.6 }, [0, s * L * 0.98, zc], [0, s, 0], R * 0.55, 0.02 + t * 0.006, 4);
+      if (t > 2) for (const x of [1, -1]) K.gem({ ...T, glow: 0.7 }, [x * R * 1.0, s * L * 0.74, zc], [x, 0, 0], 0.014, 0.008, 6);
+    }
+    if (t > 0) K.feather({ ...T, m: trim }, [0, 0, zc + R * 0.8], [0, 0, 1], [0, 1, 0], 0.06 + t * 0.022, 0.02, 0.013);
+  }
+  return K;
+}
+const MAKERS = { sword: modelSword, axe: modelAxe, spear: modelSpear, hammer: modelHammer };
+/** The living part of an elemental weapon: flames, frost or lightning playing around the blade. */
+const AURA_COLOR = { fire: [0xff7a1e, 0xff3a08, 0x7a5a50], ice: [0x8fe4ff, 0x4aa8ff, 0xa8c6d8], lightning: [0xc4b0ff, 0x7a5cff, 0x80789a] }; // light a, light b, metal
+const AURA_FRAG = `uniform float uT,uMode; uniform vec3 uC; varying vec2 vQ;
+float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.55); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
+void main(){ float x=vQ.x*2.-1., y=vQ.y, a=0.; vec3 c=uC; float ends=smoothstep(0.,.12,y)*smoothstep(1.,.72,y);
+  if(uMode<.5){ float f=n(vec2(x*2.6+3.,y*5.-uT*3.4))*.65+n(vec2(x*6.,y*11.-uT*6.))*.35; float w=(.75-.45*y)*(.45+.9*f); a=smoothstep(w,w*.25,abs(x))*smoothstep(.22,.62,f+.25*(1.-abs(x)))*ends; c=mix(uC,vec3(1.,.82,.35),a*a*.8)*(1.+1.4*a); a*=.42; }
+  else if(uMode<1.5){ float m=n(vec2(x*2.+uT*.35,y*4.-uT*.5))*n(vec2(x*4.-uT*.2,y*7.)); a=smoothstep(1.,.1,abs(x))*m*.95*ends; vec2 g=floor(vec2(x*7.,y*16.)); float s=step(.86,h(g))*pow(.5+.5*sin(uT*4.+h(g+3.)*40.),8.); vec2 q=fract(vec2(x*7.,y*16.))-.5; a+=s*smoothstep(.4,.0,abs(q.x)+abs(q.y))*1.4*ends; }
+  else { float t=floor(uT*17.); for(int i=0;i<3;i++){ float k=float(i)*7.3; float p=(n(vec2(y*6.+k,t+k))-.5)*1.3+(n(vec2(y*19.+k,t*1.7+k))-.5)*.55; float on=step(.35,h(vec2(t,k))); a+=on*(.035/(abs(x-p)+.02)-.05)*(i==0?1.:.6); } a=max(0.,a)*ends*smoothstep(1.,.75,abs(x)); c=mix(uC,vec3(1.),min(1.,a*.55))*1.6; }
+  gl_FragColor=vec4(c*a,1.); }`;
+let AURA_GEO = null, SHARD = null;
+function makeAura() {
+  if (!AURA_GEO) { AURA_GEO = new THREE.BufferGeometry(); const p = [], uv = [], ix = []; for (let k = 0; k < 3; k++) { const a = k / 3 * PI, c = cos(a), s = sin(a), b = k * 4; for (const [x, z] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { p.push(x * c, x * s, z); uv.push(x / 2 + 0.5, z); } ix.push(b, b + 1, b + 2, b, b + 2, b + 3); } AURA_GEO.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); AURA_GEO.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); AURA_GEO.setIndex(ix); }
+  const u = { uT: { value: 0 }, uMode: { value: 0 }, uC: { value: new THREE.Color() } }, m = new THREE.Mesh(AURA_GEO, new THREE.ShaderMaterial({ uniforms: u, vertexShader: 'varying vec2 vQ; void main(){ vQ=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: AURA_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+  m.frustumCulled = false; m.renderOrder = 9; m.visible = false; return m;
+}
+function shardGeo() { // icicles grown over the blade, unit length along z
+  if (SHARD) return SHARD; const parts = [], r = (i) => (i * 0.618) % 1;
+  for (let i = 0; i < 16; i++) { const g = new THREE.ConeGeometry(0.011 + 0.01 * r(i), 0.09 + 0.09 * r(i + 5), 5), s = i % 2 ? 1 : -1; g.translate(0, 0.04, 0).rotateX(PI / 2 - s * (0.5 + 0.5 * r(i + 2))).rotateZ((r(i + 9) - 0.5) * 1.6); g.translate(0, s * 0.018, 0); g.userData = { z: 0.04 + 0.86 * i / 16 }; parts.push(g); }
+  return (SHARD = parts);
+}
+
 /* ------------------------------------------------------------------ poses */
 // Everything lives in IK space so blending is a plain lerp: hands in chest space, feet in body space, angles in degrees.
 const CH = { hp: 3, hr: 3, cr: 3, nr: 3, rh: 3, rd: 3, re: 3, lh: 3, ld: 3, le: 3, two: 1, cl: 1, cr2: 1, lw: 1, lf: 3, lr: 3, rf: 3, rr: 3, br: 3, bp: 3 };
@@ -526,8 +599,27 @@ const ACT = {
   die: seq([[0, {}], [0.18, { hp: [0, -0.06, -0.1], hr: [-10, 0, 3], cr: [-20, 10, 5], nr: [-18, 0, 0], rh: [-0.42, 0, 0.12], rd: [-0.6, 0.1, 0.8], lh: [0.38, 0.05, 0.16], cl: 0.1 }], [0.46, { hp: [0, -0.42, -0.02], hr: [6, 0, 0], cr: [8, 4, 0], nr: [6, 0, 0], rh: [-0.13, 0.06, 0.4], rd: [0.04, -0.93, 0.3], lf: [0.15, 0.07, 0.24], lr: [0, 8, 0], rf: [-0.14, 0.13, -0.38], rr: [72, -4, 0], lh: [0.26, 0.0, 0.3], two: 0.4, cl: 1 }],
     [0.72, { hp: [0, -0.45, 0], hr: [14, 0, 0], cr: [30, 0, 0], nr: [30, 0, 0], rh: [-0.07, 0.1, 0.37], rd: [0, -0.86, 0.5], re: [-1, -0.3, 0], le: [1, -0.3, 0], two: 1 }], [1, { hp: [0, -0.46, 0], cr: [33, 0, 0], nr: [38, 0, 3], rh: [-0.06, 0.11, 0.35] }]], G0),
 };
+const THRUST = { rd: [0.02, 0.02, 1], two: 1, cl: 1 };
+ACT.spear1 = seq([ // step in and drive the point home
+  [0, {}], [0.28, { hp: [0, -0.12, -0.1], hr: [2, -34, 0], cr: [2, -44, -2], rh: [-0.36, -0.02, 0.02], re: [-1, 0.2, -0.5], ...THRUST, rr: [0, -40, 0] }], [0.42, { hp: [0, -0.12, 0.06], hr: [6, -4, 0], cr: [6, -2, 0], rh: [-0.24, 0.05, 0.36] }],
+  [0.5, { hp: [0, -0.15, 0.2], hr: [10, 22, 0], cr: [14, 34, 2], rh: [-0.05, 0.08, 0.6], lf: [0.14, 0.07, 0.44], rf: [-0.15, 0.1, -0.24], rr: [30, -28, 0] }], [0.64, { rh: [-0.06, 0.07, 0.58] }], [1, { hp: [0, -0.08, 0.04], hr: [4, -10, 0], cr: [6, -8, 0], rh: [-0.26, -0.06, 0.3], rd: [0.05, 0.35, 0.9], two: 0.7, lf: [0.14, 0.07, 0.24], rf: [-0.16, 0.07, -0.24], rr: [8, -38, 0] }]], G0);
+ACT.spear2 = seq([ // second thrust from high over the shoulder
+  [0, { two: 0.7 }], [0.28, { hp: [0, -0.06, -0.08], hr: [-2, -30, 0], cr: [-8, -40, -6], rh: [-0.34, 0.3, 0.0], ...THRUST, rd: [0.06, -0.12, 1], re: [-1, 0.4, -0.3] }], [0.42, { hr: [4, -4, 0], cr: [4, 0, 0], rh: [-0.24, 0.26, 0.34] }],
+  [0.5, { hp: [0, -0.13, 0.18], hr: [10, 20, 0], cr: [18, 32, 4], rh: [-0.04, 0.14, 0.58], rd: [0.03, -0.24, 1], lf: [0.14, 0.07, 0.42], rr: [28, -28, 0] }], [0.64, { rh: [-0.05, 0.12, 0.56] }], [1, { hp: [0, -0.08, 0.04], hr: [4, -10, 0], cr: [6, -8, 0], rh: [-0.26, -0.06, 0.3], rd: [0.05, 0.35, 0.9], lf: [0.14, 0.07, 0.24], rr: [8, -38, 0] }]], G0);
+ACT.spear3 = seq([ // leaping lunge with the whole body behind it
+  [0, {}], [0.2, { hp: [0, -0.26, -0.14], hr: [8, -38, 0], cr: [10, -48, 0], rh: [-0.38, -0.08, -0.04], ...THRUST, re: [-1, 0.2, -0.5], rr: [10, -44, 0] }], [0.38, { hp: [0, 0.04, 0.02], hr: [4, -14, 0], cr: [2, -18, 0], rh: [-0.3, 0.08, 0.2], lf: [0.13, 0.24, 0.36], lr: [-10, 5, 0], rf: [-0.13, 0.12, -0.3], rr: [42, -15, 0] }],
+  [0.5, { hp: [0, -0.24, 0.28], hr: [18, 26, 0], cr: [22, 40, 2], rh: [-0.03, 0.06, 0.64], lf: [0.15, 0.07, 0.56], lr: [0, 6, 0], rf: [-0.16, 0.12, -0.34], rr: [40, -20, 0] }], [0.72, { rh: [-0.04, 0.04, 0.6] }], [1, { hp: [0, -0.1, 0.06], hr: [6, -8, 0], cr: [8, -6, 0], rh: [-0.24, -0.08, 0.32], rd: [0.05, 0.4, 0.9], two: 0.6, lf: [0.14, 0.07, 0.26], rf: [-0.16, 0.07, -0.24], rr: [8, -38, 0] }]], G0);
+ACT.charge = seq([[0, {}], [0.008, { hp: [0, -0.16, -0.06], hr: [4, -26, 0], cr: [-10, -34, -4], rh: [-0.24, 0.42, -0.02], rd: [0.02, 0.5, -0.85], re: [-1, 0.3, 0.2], le: [1, 0.3, 0.3], two: 1, cl: 1, lf: [0.16, 0.07, 0.3], rf: [-0.17, 0.07, -0.3], rr: [10, -44, 0] }], [0.036, { hp: [0, -0.26, -0.1], hr: [6, -32, 0], cr: [-16, -42, -6], rh: [-0.24, 0.46, -0.08], rd: [0.02, 0.3, -0.95] }], [1, {}]], G0);
+ACT.spearcharge = seq([[0, {}], [0.008, { hp: [0, -0.18, -0.1], hr: [6, -36, 0], cr: [6, -46, 0], rh: [-0.38, 0.0, -0.02], ...THRUST, re: [-1, 0.2, -0.5], rr: [10, -44, 0] }], [0.036, { hp: [0, -0.28, -0.18], cr: [10, -54, 0], rh: [-0.4, -0.02, -0.12] }], [1, {}]], G0);
+ACT.flourish = seq([ // idle: lifts the weapon, looks it over and lets it sink again
+  [0, {}], [0.22, { hr: [0, -6, 0], cr: [-3, 8, 0], nr: [6, 14, 0], rh: [-0.1, 0.02, 0.42], rd: [0.35, 0.9, 0.15], re: [-1, -0.6, 0], lh: [0.2, -0.12, 0.3], ld: [-0.4, 0.9, 0.2], cl: 0.5 }], [0.42, { nr: [-8, 6, 4], rd: [0.1, 0.98, 0.1], lh: [0.02, 0.22, 0.44], ld: [-0.6, 0.8, 0], cl: 0.15 }],
+  [0.62, { nr: [-16, 0, 2], cr: [-5, 6, 0], lh: [0.04, 0.34, 0.42] }], [0.8, { nr: [0, 0, 0], cr: [0, -8, 0], rh: [-0.36, -0.02, 0.24], rd: [-0.6, 0.2, 0.75], lh: [0.3, -0.24, 0.1] }], [1, { rh: REST.rh, rd: REST.rd, re: REST.re, lh: REST.lh, ld: REST.ld, cr: [0, 0, 0], cl: 0.35 }]]);
+/** The same swing with both hands on the haft. */
+const both = (a) => ({ T: a.T, A: a.A.map((p) => { const q = p.slice(); q[O.two] = q[O.cl] = 1; return q; }) });
+ACT.haft1 = both(ACT.attack1); ACT.haft2 = both(ACT.attack2); ACT.haft3 = both(ACT.attack3);
+const MOVES = { axe: { attack1: 'haft1', attack3: 'heavy', heavy: 'haft3' }, hammer: { attack1: 'haft1', attack2: 'haft2', attack3: 'heavy' }, spear: { attack1: 'spear1', attack2: 'spear2', attack3: 'haft3', heavy: 'spear3', charge: 'spearcharge' } };
 ACT.attack = ACT.attack1; ACT.slam = ACT.heavy; ACT.stagger = ACT.hit; ACT.spawn = ACT.levelup; ACT.roar = ACT.levelup;
-const MODE = { land: 0.6, drink: 0.0, cast: 0.15, hit: 0.35, attack1: 0.25, attack2: 0.25, attack3: 0.8, heavy: 0.8, parry: 0.1, nova: 1, dodge: 1, die: 1, mantle: 1, levelup: 1 }; // lower-body ownership while moving
+const MODE = { land: 0.6, drink: 0.0, cast: 0.15, hit: 0.35, attack1: 0.25, attack2: 0.25, attack3: 0.8, haft1: 0.25, haft2: 0.25, haft3: 0.8, spear1: 0.35, spear2: 0.35, spear3: 0.8, charge: 1, spearcharge: 1, flourish: 0.2, heavy: 0.8, parry: 0.1, nova: 1, dodge: 1, die: 1, mantle: 1, levelup: 1 }; // lower-body ownership while moving
 const AIR_UP = mkPose({ hp: [0, 0, 0], hr: [8, -8, 0], cr: [2, -6, 0], rh: [-0.40, -0.1, 0.12], rd: [-0.7, -0.35, 0.5], lh: [0.36, 0.06, 0.24], cl: 0.4, lf: [0.12, 0.38, 0.2], lr: [18, 5, 0], rf: [-0.12, 0.12, -0.22], rr: [52, -5, 0] });
 const AIR_DN = mkPose({ hp: [0, 0, 0], hr: [10, 0, 0], cr: [8, 0, 0], nr: [6, 0, 0], rh: [-0.46, 0.1, 0.05], rd: [-0.85, 0.25, 0.4], re: [-1, -0.4, -0.6], lh: [0.46, 0.12, 0.05], ld: [0, 0.4, 1], cl: 0.1, lf: [0.14, 0.22, 0.12], lr: [22, 6, 0], rf: [-0.14, 0.15, -0.1], rr: [34, -10, 0] });
 const BLOCK = mkPose({ hp: [0, -0.12, -0.02], hr: [6, -26, 0], cr: [10, 6, 0], rh: [-0.24, 0.06, 0.36], rd: [0.9, 0.42, 0.1], re: [-1, -0.6, 0], lh: [0.24, 0.17, 0.32], ld: [-0.4, 0.9, 0.1], le: [1, -0.7, 0], lw: 0.6, cl: 0.15, lf: [0.15, 0.07, 0.25], lr: [0, 10, 0], rf: [-0.17, 0.07, -0.24], rr: [8, -40, 0] }, G0);
@@ -606,20 +698,21 @@ class Cape {
 }
 
 /* ------------------------------------------------------------------- hero */
-let KB = null, KS = null; const GEO = {};
+let KB = null; const KW = {}, GEO = {};
 export function createHero(G = {}) {
-  TEX = TEX || { ...buildAtlas(), cape: buildCapeTex() }; KB = KB || modelBody(); KS = KS || modelSword();
-  const geo = (k, t) => GEO[k + t] || (GEO[k + t] = (k === 'b' ? KB : KS).build(t));
+  TEX = TEX || { ...buildAtlas(), cape: buildCapeTex() }; KB = KB || modelBody();
+  const geo = (k, t) => GEO[k + t] || (GEO[k + t] = (k === 'body' ? KB : (KW[k] ??= MAKERS[k]())).build(t));
   const object = new THREE.Group(); object.name = 'LumenWarden';
   const U = { uTime: { value: 0 }, uGlow: { value: 1 }, uFlash: { value: 0 }, uDissolve: { value: 0 }, uRainbow: { value: 0 }, uTier: { value: 0 }, uBoost: { value: 0 }, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uMetal: { value: new THREE.Color() }, uTrim: { value: new THREE.Color() }, uCloth: { value: new THREE.Color() } };
+  const UW = { ...U, uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uMetal: { value: new THREE.Color() }, uRainbow: { value: 0 } }, wmat = armorMaterial(UW, TEX); // the weapon can burn in a light of its own
   const mat = armorMaterial(U, TEX), cmat = capeMaterial(U, TEX.cape);
   const B = {}, bones = BN.map((n) => { const b = new THREE.Bone(); b.name = n; const [p, x, y, z] = BONES[n]; if (p) { const q = BONES[p]; b.position.set(x - q[1], y - q[2], z - q[3]); B[p].add(b); } B[n] = b; return b; });
   object.add(B.body); object.updateMatrixWorld(true);
   const skel = new THREE.Skeleton(bones); const mk = (g) => { const m = new THREE.SkinnedMesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; object.add(m); m.bind(skel, new THREE.Matrix4()); return m; };
-  const mBody = mk(geo('b', 0)), mSword = mk(geo('s', 0)); const cape = new Cape(cmat); object.add(cape.mesh);
-  const weaponBase = new THREE.Object3D(), weaponTip = new THREE.Object3D(), muzzle = new THREE.Object3D(); weaponBase.position.z = GRD + 0.12; weaponTip.position.z = GRD + BLADE[0][0]; B.sword.add(weaponBase, weaponTip); muzzle.position.set(-0.05, -0.08, 0); B.handL.add(muzzle);
+  const mBody = mk(geo('body', 0)), mSword = mk(geo('sword', 0)); mSword.material = wmat; const aura = makeAura(), ice = new THREE.Group(), iceMat = new THREE.MeshStandardMaterial({ color: 0xcdeeff, roughness: 0.08, metalness: 0.1, emissive: 0x4fb4ff, emissiveIntensity: 0.7, transparent: true, opacity: 0.85 }); for (const g of shardGeo()) { const m = new THREE.Mesh(g, iceMat); m.userData.z = g.userData.z; ice.add(m); } ice.visible = false; const cape = new Cape(cmat); object.add(cape.mesh);
+  const weaponBase = new THREE.Object3D(), weaponTip = new THREE.Object3D(), muzzle = new THREE.Object3D(); weaponBase.position.z = GRD + 0.12; weaponTip.position.z = GRD + BLADE[0][0]; B.sword.add(weaponBase, weaponTip, aura, ice); muzzle.position.set(-0.05, -0.08, 0); B.handL.add(muzzle);
 
-  const S0 = { speed: 0, target: 0, dir: 0, phase: 0, t: 0, air: 0, climb: 0, block: 0, sprint: 0, vy: 0, act: null, at: 0, ad: 1, aw: 0, skin: 'aurora', armor: 0, weapon: 0, glow: 1, flash: 0, boost: 0, roll: 0, spin: 0, stowed: false, sw: 1, dying: false, landK: 0, turn: 0, lastYaw: null };
+  const S0 = { speed: 0, target: 0, dir: 0, phase: 0, t: 0, air: 0, climb: 0, block: 0, sprint: 0, vy: 0, act: null, at: 0, ad: 1, aw: 0, skin: 'aurora', armor: 0, weapon: 0, kind: 'sword', element: null, glow: 1, flash: 0, boost: 0, roll: 0, spin: 0, stowed: false, sw: 1, dying: false, landK: 0, turn: 0, lastYaw: null };
   const pose = { grounded: true, vy: 0, climbing: false, climbPhase: 0, blocking: false, sprinting: false };
   const P = new Float32Array(NP), Q = new Float32Array(NP), R = new Float32Array(NP), PREV = new Float32Array(NP); let prevW = 0;
   const mix = (a, b, w, i0 = 0, i1 = NP) => { if (w <= 0) return; for (let i = i0; i < i1; i++) a[i] += (b[i] - a[i]) * w; };
@@ -693,21 +786,29 @@ export function createHero(G = {}) {
   const api = {
     object, height: 1.86, radius: 0.4, muzzle, weaponBase, weaponTip, bones: B, uniforms: U, meshes: { body: mBody, sword: mSword, cape: cape.mesh },
     play(action, duration = 0.6) {
-      const a = ACT[action] || ACT.attack1; if (S0.act) { PREV.set(R); prevW = S0.aw; } else prevW = 0;
-      S0.act = a; S0.name = ACT[action] ? action : 'attack1'; S0.at = 0; S0.ad = max(0.05, duration); S0.fade = 0; S0.xf = 0; S0.dying = action === 'die'; if (action === 'levelup' || action === 'nova' || action === 'cast' || action === 'heavy') S0.boostT = action === 'levelup' ? 1.6 : 0.9; S0.spin = 0; S0.roll = 0;
+      action = MOVES[S0.kind]?.[action] || action; const a = ACT[action] || ACT.attack1; if (S0.act) { PREV.set(R); prevW = S0.aw; } else prevW = 0;
+      S0.act = a; S0.name = ACT[action] ? action : 'attack1'; S0.at = 0; S0.ad = max(0.05, duration); S0.fade = 0; S0.xf = 0; S0.dying = action === 'die'; if (action === 'levelup' || action === 'nova' || action === 'cast' || action === 'heavy' || /charge/.test(action)) S0.boostT = /charge/.test(action) ? 30 : action === 'levelup' ? 1.6 : 0.9; else if (S0.boostT > 2) S0.boostT = 0.5; S0.spin = 0; S0.roll = 0;
     },
     stop() { S0.act = null; S0.aw = 0; S0.dying = false; },
     setLocomotion(speed, dir = 0) { S0.target = abs(speed); S0.dirT = speed < 0 ? PI + dir : dir; },
     setPose(o) { Object.assign(pose, o); },
     setSkin(id) { const s = SKINS[id] || SKINS.aurora; S0.skin = SKINS[id] ? id : 'aurora'; target.a.set(s.a); target.b.set(s.b); target.m.set(s.metal); target.c.set(s.cloth); target.r = s.rainbow; applyTrim(); },
-    setArmorTier(t) { S0.armor = clamp(t | 0, 0, 4); mBody.geometry = geo('b', S0.armor); U.uTier.value = S0.armor; applyTrim(); },
-    setWeaponTier(t) { S0.weapon = clamp(t | 0, 0, 4); mSword.geometry = geo('s', S0.weapon); weaponTip.position.z = GRD + BLADE[S0.weapon][0]; },
+    setArmorTier(t) { S0.armor = clamp(t | 0, 0, 4); mBody.geometry = geo('body', S0.armor); U.uTier.value = S0.armor; applyTrim(); },
+    /** tier 0..4, kind 'sword' | 'axe' | 'spear' | 'hammer', element null | 'fire' | 'ice' | 'lightning' */
+    setWeaponTier(t, kind = 'sword', element = null) {
+      S0.weapon = clamp(t | 0, 0, 4); S0.kind = MAKERS[kind] ? kind : 'sword'; S0.element = AURA_COLOR[element] ? element : null; mSword.geometry = geo(S0.kind, S0.weapon);
+      const [z0, z1, w] = reachOf(S0.kind, S0.weapon); weaponBase.position.z = z0; weaponTip.position.z = z1; const u = aura.material.uniforms, lo = z0 - 0.06; aura.position.z = lo; aura.scale.set(w, w, z1 - lo + 0.14);
+      if (S0.element) { u.uMode.value = { fire: 0, ice: 1, lightning: 2 }[S0.element]; u.uC.value.set(AURA_COLOR[S0.element][0]); }
+      ice.children.forEach((m) => { m.position.set(0, 0, lerp(lo, z1, m.userData.z)); if (S0.kind === 'axe' || S0.kind === 'hammer') m.position.y = (m.userData.z - 0.5) * w * 1.1; });
+    },
     setGlow(k) { S0.glow = clamp(k, 0, 1.5); }, hitFlash() { S0.flash = 1; }, setDissolve(k) { U.uDissolve.value = clamp(k); const v = k < 0.995; mBody.visible = mSword.visible = cape.mesh.visible = v; mBody.castShadow = mSword.castShadow = cape.mesh.castShadow = k < 0.5; },
     preview() { S0.target = 0; Object.assign(pose, { grounded: true, vy: 0, climbing: false, blocking: false }); return api; },
     resetCape() { cape.reset(); },
     update(dt) {
       dt = min(dt, 0.1); S0.t += dt; U.uTime.value = (U.uTime.value + dt) % 1000;
-      const k = snap ? 1 : 1 - exp(-7 * dt); U.uA.value.lerp(target.a, k); U.uB.value.lerp(target.b, k); U.uMetal.value.lerp(target.m, k); U.uTrim.value.lerp(target.t, k); U.uCloth.value.lerp(target.c, k); U.uRainbow.value = lerp(U.uRainbow.value, target.r, k); snap = false;
+      const k = snap ? 1 : 1 - exp(-7 * dt); U.uA.value.lerp(target.a, k); U.uB.value.lerp(target.b, k); U.uMetal.value.lerp(target.m, k); U.uTrim.value.lerp(target.t, k); U.uCloth.value.lerp(target.c, k);
+      { const c = AURA_COLOR[S0.element]; UW.uRainbow.value = c ? 0 : U.uRainbow.value; if (c) { UW.uA.value.set(c[0]); UW.uB.value.set(c[1]); UW.uMetal.value.set(c[2]); } else { UW.uA.value.copy(U.uA.value); UW.uB.value.copy(U.uB.value); UW.uMetal.value.copy(U.uMetal.value); }
+        aura.visible = !!c && mSword.visible && U.uDissolve.value < 0.1; ice.visible = aura.visible && S0.element === 'ice'; aura.material.uniforms.uT.value = S0.t; } U.uRainbow.value = lerp(U.uRainbow.value, target.r, k); snap = false;
       S0.flash = max(0, S0.flash - dt * 6); U.uFlash.value = S0.flash * S0.flash; S0.boostT = max(0, (S0.boostT || 0) - dt); S0.boost = damp(S0.boost, S0.boostT > 0 ? 0.35 : pose.blocking ? 0.15 : 0, 8, dt); U.uBoost.value = S0.boost; U.uGlow.value = damp(U.uGlow.value, S0.glow * (S0.dying ? 0.45 : 1), 5, dt);
       // locomotion
       S0.speed = damp(S0.speed, S0.target, 11, dt); const v = S0.speed; let dd = (S0.dirT || 0) - S0.dir; dd = Math.atan2(sin(dd), cos(dd)); S0.dir += dd * (1 - exp(-10 * dt)); if (v < 0.15) S0.dir = S0.dirT || 0; S0.phase = (S0.phase + dt * v / strideOf(v)) % 1; S0.sprint = damp(S0.sprint, max(pose.sprinting ? 0.7 : 0, smoothstep(7, 9, v)), 8, dt);
@@ -720,7 +821,7 @@ export function createHero(G = {}) {
       let roll = 0, spin = 0;
       if (S0.act) {
         S0.at += dt / S0.ad; S0.xf += dt; const t = min(1, S0.at), inT = clamp(0.16 * S0.ad, 0.05, 0.12); sample(S0.act, t, R);
-        if (S0.name === 'attack3') { spin = R[O.br + 1] * D; R[O.br + 1] = 0; } if (S0.name === 'dodge') roll = TAU * smoothstep(0.06, 0.86, t);
+        if (S0.name === 'attack3' || S0.name === 'haft3') { spin = R[O.br + 1] * D; R[O.br + 1] = 0; } if (S0.name === 'dodge') roll = TAU * smoothstep(0.06, 0.86, t);
         if (prevW > 0) { const w = 1 - smoothstep(0, inT * 1.4, S0.xf); if (w > 0) mix(R, PREV, w); S0.aw = max(prevW, smoothstep(0, inT, S0.xf)); } else S0.aw = smoothstep(0, inT, S0.xf);
         if (S0.at >= 1 && !S0.dying) { S0.fade += dt; S0.aw = 1 - smoothstep(0, 0.2, S0.fade); if (S0.fade >= 0.2) S0.act = null; }
         const own = lerp(MODE[S0.name] ?? 0.5, 1, 1 - smoothstep(0.6, 2.2, v)), low = max(own, 0) * (1 - S0.air * (own < 1 ? 1 : 0.35)), full = S0.aw; mix(P, R, full, O.cr, LOW0); mix(P, R, full * lerp(0.45, 1, low), 0, O.cr); mix(P, R, full * low, LOW0);
@@ -728,7 +829,7 @@ export function createHero(G = {}) {
       apply(roll, spin); stow(pose.climbing || (S0.act && S0.name === 'mantle' && S0.at < 0.75)); S0.sw = min(1, S0.sw + dt * 6); B.sword.scale.setScalar(max(0.02, smoothstep(0, 1, S0.sw)));
       object.updateMatrixWorld(true); for (const c of cols) { a1.copy(c.l).applyMatrix4(c.b.matrixWorld); c.x = a1.x; c.y = a1.y; c.z = a1.z; } if (cape.mesh.visible) cape.update(dt, object, B.chest, cols);
     },
-    dispose() { mat.dispose(); cmat.dispose(); cape.geo.dispose(); skel.dispose(); object.removeFromParent(); },
+    dispose() { mat.dispose(); wmat.dispose(); aura.material.dispose(); iceMat.dispose(); cmat.dispose(); cape.geo.dispose(); skel.dispose(); object.removeFromParent(); },
     stats() { return { tris: (mBody.geometry.index.count + mSword.geometry.index.count + cape.geo.index.count) / 3, draws: 3 }; }, state: S0,
   };
   api.setSkin('aurora'); api.setArmorTier(0); api.setWeaponTier(0); api.update(0); return api;

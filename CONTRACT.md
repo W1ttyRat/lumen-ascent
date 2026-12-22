@@ -36,7 +36,7 @@ render.applyEnv(env) (sky dome, clouds, stars/aurora, sun DirectionalLight w/ sh
 vfx.update(dt); vfx.clear(); vfx.ambient(kind|null) 'fireflies'|'snow'|'embers' following camera;
 vfx.burst(kind, pos, opts) kinds: 'hit','crit','blood','stone','ice','fire','spark','dust','levelup','heal','nova','death','parry','slam','pickup','explosion','magic' opts {color, count, scale, dir}
 vfx.trail(baseObj3D, tipObj3D, opts{color,width,life}) -> {start(), stop(), setColor(c), dispose()} ribbon weapon trail
-vfx.projectile(kind, opts) -> {object, setPosition(v), dispose()} kinds 'arrow','iceshard','fireball','lumenwave','rock'
+vfx.projectile(kind, opts) -> {object, setPosition(v), dispose()} kinds 'arrow','iceshard','fireball','lumenwave','dawnarrow','planet','rock'
 vfx.telegraph({pos, radius, duration, color, shape:'circle'|'cone'|'line', yaw, angle, length}) -> {cancel()} ground warning that fills up
 vfx.damageNumber(pos, amount, {crit, kind:'enemy'|'player'|'heal'}); vfx.shake(amount, duration); vfx.shakeOffset (Vector3 the camera adds); vfx.beacon(pos,color)->{setActive(b),dispose()}
 ## src/audio.js — `createAudio(G) -> audio` WebAudio synth only
@@ -49,7 +49,7 @@ rpg.skills [{id,name,desc,maxRank,rank,requires,icon,branch}] ; rpg.learn(id)->b
 Abilities: 'wave' (key 1: Lumen Wave projectile), 'nova' (key 2: AoE knockback), 'aegis' (key 3: shield + heal), unlocked at start / level 2 / level 4. rpg.abilities {id:{id,name,desc,key,cost,cooldown,unlocked,unlockLevel,mult}} (skills modify them)
 Damage: rpg.playerDamage(mult)->{amount,crit} ; rpg.mitigate(rawDamage, attackerLevel)->number ; rpg.enemyStats(type base, level) -> {maxHp,damage,armor,xp,gold}
 rpg.skins [{id,name,color,unlocked,desc}] ; rpg.skin ; rpg.setSkin(id) (emits 'skin' {id}) ids: 'aurora'(cyan-teal), 'solar'(gold), 'void'(violet), 'crimson'(red; unlock L2 clear), 'prism'(rainbow; unlock game clear)
-rpg.progress {unlockedLevel:0..4, cleared:[]} ; rpg.save() ; rpg.load()->bool ; rpg.hasSave() ; rpg.reset() localStorage in try/catch. Autosaves on major changes.
+rpg.progress {unlockedLevel:0..5, cleared:[]} ; rpg.save() ; rpg.load()->bool ; rpg.hasSave() ; rpg.reset() localStorage in try/catch. Autosaves on major changes.
 ## src/ui.js + src/ui.css — `createUi(G) -> ui`, DOM overlay in #ui
 ui.show(screen) 'title'|'levelselect'|'loading'|'hud'|'pause'|'inventory'|'skills'|'settings'|'death'|'levelcomplete'|'victory'|null ; ui.current ; ui.setLoading(frac,text) ; ui.update(dt) ; ui.boss(enemy|null) ; ui.prompt(text|null) ; ui.toast(text,kind) ; ui.banner(title, subtitle) ; ui.objective(text) ; ui.levelSummary({name,time,kills,xp,gold})
 Reads G.player.{hp,energy,stamina,shield,cooldowns{id:secondsLeft}} and G.rpg. Damage numbers are vfx's.
@@ -62,7 +62,7 @@ Keys: WASD/arrows, Space jump, Shift (hold sprint, tap <0.2s = dodge) and C dodg
 play(): one-shot over `duration` seconds blended over locomotion. **Strike lands at 50% of duration** (first half = readable wind-up, second = follow-through). 'die' holds its last pose. Unknown action -> graceful generic attack.
 Enemy actions: attack1, attack2, cast, slam, charge, roar, hit, stagger, spawn, die.
 ## src/hero.js — `createHero(G)` same interface plus:
-setSkin(id), setArmorTier(0..4), setWeaponTier(0..4), weaponBase, weaponTip (Object3D), setPose({grounded, vy, climbing, climbPhase, blocking, sprinting}); actions attack1, attack2, attack3, heavy, cast, nova, dodge, hit, die, land, mantle, parry, drink, levelup; preview(): used standalone in title menu too. setGlow(0..1) intensity.
+setSkin(id), setArmorTier(0..4), setWeaponTier(0..4, kind='sword'|'axe'|'spear'|'hammer', element=null|'fire'|'ice'|'lightning'), weaponBase, weaponTip (Object3D), setPose({grounded, vy, climbing, climbPhase, blocking, sprinting}); actions attack1, attack2, attack3, heavy, cast, nova, dodge, hit, die, land, mantle, parry, drink, levelup; preview(): used standalone in title menu too. setGlow(0..1) intensity.
 ## src/models/forest.js|frost.js|ember.js — `export const models = { type: (G) => model }`
 forest: goblin, archer, brute, boss 'mossking' (stone+root golem ~5m) | frost: wolf, wraith (floating caster), frostguard, boss 'jotunn' (ice giant ~6m) | ember: imp (flying caster), emberknight (shielded), hellhound, boss 'warlord' (winged infernal lord ~5.5m)
 ## src/enemies.js — `createEnemies(G) -> enemies`
@@ -71,7 +71,7 @@ enemy {type,name,model,pos,yaw,vel,hp,maxHp,level,alive,isBoss,state,height,radi
 Enemies damage the player only through G.player.takeDamage(rawAmount, {attacker, dir:Vector3, knockback, heavy, unblockable}) -> 'hit'|'blocked'|'parried'|'dodged'
 ## src/player.js — `createPlayer(G) -> player`
 player {pos (feet Vector3), vel, yaw, hp, energy, stamina, shield, alive, model, cooldowns, body} ; spawn(pos,yaw) ; update(dt) ; updateCamera(dt) ; takeDamage(...) ; heal(n) ; kill() ; restore()
-## src/levels/level1.js ... level5.js — `export function createLevel(G) -> level` (may be async)
+## src/levels/level1.js ... level6.js — `export function createLevel(G) -> level` (may be async)
 level { name, subtitle, group:Object3D, heightAt(x,z)->y, colliders[], climbs[], spawn:{pos,yaw}, bounds:{minX,maxX,minZ,maxZ}, killY, hazards:[{type:'lava'|'water'|'spikes', test(pos)->bool, dps, instakill?}],
  spawns:[{type,pos,level,patrol?:radius}], boss:{type,pos,level,trigger:{center:Vector3,radius}, arena:{center,radius}}, checkpoints:[{pos,radius}], chests:[{pos,yaw,tier}], potions:[{pos}],
  path:[{pos:Vector3, move:'walk'|'jump'|'climb'}] ordered route spawn->boss (used for objective marker AND by the automatic completability bot: a straight line between consecutive points must be traversable; 'jump' = jump at the previous point toward this one; 'climb' = previous point is at the wall's foot facing it, this one is ~1.2 m past the top edge),

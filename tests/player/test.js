@@ -94,14 +94,30 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
   const s = mk(), root = () => s.p.takeDamage(1, { dir: V(0, 0, -1), knockback: 0, root: 1.5 }); s.held.add('forward'); s.step(0.5); ok(root() === 'hit' && s.p.rooted, 'rooted'); const x = s.p.pos.x, z = s.p.pos.z; s.step(0.5); s.press('dodge'); s.step(0.4); s.press('jump'); s.step(0.4);
   ok(Math.hypot(s.p.pos.x - x, s.p.pos.z - z) < 0.05 && s.p.pos.y < 0.1, 'cannot move, dodge or jump'); s.step(0.8); ok(!s.p.rooted && Math.hypot(s.p.pos.x - x, s.p.pos.z - z) > 1, 'free again'); s.press('dodge'); s.step(0.05); ok(root() === 'dodged' && !s.p.rooted, 'dodge avoids roots');
 }
-{ // burning: one tick of 2-3 health a second for 3 seconds, restarted but never stacked by touching fire again
-  const s = mk(), h0 = s.p.hp; s.p.burn(3); s.step(0.5); ok(s.p.hp === h0, 'no tick yet'); s.step(0.6); const h1 = s.p.hp; ok(h0 - h1 >= 2 && h0 - h1 <= 3, 'one tick ' + (h0 - h1)); s.step(4); const all = h0 - s.p.hp; ok(all >= 6 && all <= 9, 'three ticks ' + all);
-  const u = mk(), k0 = u.p.hp; for (let i = 0; i < 10; i++) { u.p.burn(3); u.step(0.1); } u.step(5); ok(k0 - u.p.hp <= 12, 'does not stack ' + (k0 - u.p.hp));
+{ // burning: one tick of 4-6 health a second for 3 seconds, restarted but never stacked by touching fire again
+  const s = mk(), h0 = s.p.hp; s.p.burn(3); s.step(0.5); ok(s.p.hp === h0, 'no tick yet'); s.step(0.6); const h1 = s.p.hp; ok(h0 - h1 >= 4 && h0 - h1 <= 6, 'one tick ' + (h0 - h1)); s.step(4); const all = h0 - s.p.hp; ok(all >= 12 && all <= 18, 'three ticks ' + all);
+  const u = mk(), k0 = u.p.hp; for (let i = 0; i < 10; i++) { u.p.burn(3); u.step(0.1); } u.step(5); ok(k0 - u.p.hp <= 24, 'does not stack ' + (k0 - u.p.hp));
 }
 { // camera: wall behind, noisy walk
   const s = mk({ colliders: [makeBox(0, 3, -2, 8, 3, 0.5)] }); ok(s.G.camera.position.z > -1.5, 'camera in front of the wall ' + s.G.camera.position.z);
   const w = mk({ heightAt: (x, z) => Math.sin(x * 0.3) * 2 + Math.cos(z * 0.27) * 2, ...{ colliders: [makeBox(6, 2, 6, 2, 3, 2), makeBox(-7, 2, 9, 1, 4, 3, 0.7)] } }); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, acts = ['forward', 'back', 'left', 'right', 'sprint', 'block', 'attack'];
   for (let i = 0; i < 5; i++) w.E.list.push(enemy(rnd() * 10, 0, rnd() * 10));
   for (let i = 0; i < 1500; i++) { const a = acts[Math.floor(rnd() * 7)]; if (w.held.has(a)) w.held.delete(a); else w.held.add(a); w.press(['jump', 'dodge', 'attack', 'heavy', 'lockon', 'ability1'][Math.floor(rnd() * 6)]); w.G.input.look.x = (rnd() - 0.5) * 0.4; w.G.input.look.y = (rnd() - 0.5) * 0.4; if (rnd() < 0.1) w.p.takeDamage(rnd() * 20, { attacker: w.E.list[0], heavy: rnd() < 0.3, knockback: 6 }); if (!w.p.alive) w.p.spawn(V(0, 0, 0), 0); w.step(0.1); }
+}
+{ // ability upgrades: more waves, an arrow, bursts, a shield that ends with a bang
+  const s = mk(), A = s.G.rpg; A.gold = 1e5; A.level = 10; A.addGold(0); A.upgradeAbility('wave'); const use = (k, sec = 1) => { s.p.restore(); s.press(k); s.step(sec); }; const e = enemy(0, 0, 9); s.E.list.push(e);
+  A.level = 9; A.addXp(1e5); use('ability1', 2); ok(s.E.dmg.length === (A.abilities.wave.rank ? 2 : 1), 'rank 1 throws two waves ' + s.E.dmg.length);
+  A.upgradeAbility('wave'); if (A.abilities.wave.rank < 2) A.upgradeAbility('wave'); s.E.dmg.length = 0; use('ability1', 2); ok(s.E.dmg.length === 3, 'three waves curve in ' + s.E.dmg.length);
+  A.upgradeAbility('wave'); s.E.dmg.length = 0; use('ability1', 4); ok(A.abilities.wave.rank === 3 && s.E.dmg.length >= 4, 'they come back ' + s.E.dmg.length); ok(!A.upgradeAbility('wave'), 'three ranks at most');
+  s.E.dmg.length = 0; use('ability4', 1.5); ok(s.E.dmg.length === 1 && s.p.cooldowns.arrow > 10, 'arrow hits once, long cooldown');
+  A.upgradeAbility('nova'); s.E.rad.length = 0; use('ability2', 2); ok(s.E.rad.length === 2, 'two bursts'); A.upgradeAbility('aegis'); s.E.rad.length = 0; use('ability3', 0.6); ok(s.p.shield > 0 && !s.E.rad.length, 'shield up'); s.step(14); ok(s.E.rad.length === 1, 'shield ends with a burst ' + s.E.rad.length);
+}
+{ // heavy attack: a click is the plain blow, holding charges it and pins the hero
+  const s = mk(); s.press('heavy'); s.step(1.2); const plain = s.E.arcs.at(-1); ok(plain.kind === 'heavy', 'click');
+  s.held.add('heavy'); s.held.add('forward'); s.press('heavy'); s.step(0.3); const z = s.p.pos.z; s.step(1.5); ok(s.E.arcs.length === 1 && s.p.pos.z - z < 0.02, 'holding: no blow and no movement ' + (s.p.pos.z - z)); s.held.clear(); s.step(1); ok(s.E.arcs.length === 2 && s.E.arcs[1].mult > plain.mult * 2, 'charged blow ' + s.E.arcs[1]?.mult);
+}
+{ // weapon kinds and elements reach the hit
+  const s = mk(), r = s.G.rpg, it = r.rollLoot({ level: 1, slot: 'weapon', kind: 'spear', element: 'ice', rarity: 'rare', force: true }); ok(it.kind === 'spear' && it.element === 'ice', 'roll'); r.addItem(it); r.equip(r.inventory[0]); s.press('attack'); s.step(0.6); const a = s.E.arcs[0]; ok(a.range > 3.9 && a.angle < 1.3 && a.element === 'ice' && !a.finisher, 'spear hit');
+  r.restock(); ok(r.stock.length === 6 && r.stock.filter((i) => i.element).length >= 2, 'stock'); r.gold = 0; ok(!r.buy(r.stock[0].id), 'too poor'); r.gold = 1e6; const id = r.stock[0].id; ok(r.buy(id) && r.stock.length === 5 && !r.buy(id), 'bought once');
 }
 console.log(`${n - fails}/${n} assertions passed`); process.exitCode = fails ? 1 : 0;

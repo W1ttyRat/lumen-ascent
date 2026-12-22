@@ -1,4 +1,4 @@
-// Large boss effects drawn with their own shaders: breath mist, dust devils, star beams, black hole, sand mound.
+// Large boss effects drawn with their own shaders: breath mist, dust devils, star beams, black hole, planets, sand mound.
 // Each maker returns a hidden Object3D with userData.set(...) to move it on; enemies.js decides when and where.
 import * as THREE from 'three';
 import { rng } from './util.js';
@@ -66,4 +66,48 @@ export function makeMound(color) {
   for (let i = 0; i < p.count; i++) { const k = 1 + (r() - 0.5) * 0.09; p.setXYZ(i, p.getX(i) * k, p.getY(i) * 0.5 * k, p.getZ(i) * 1.15 * k); } g.computeVertexNormals();
   const m = hidden(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 1 })), 'mound', 0); m.castShadow = true; return m;
 }
-export function disposeFx(o) { o.removeFromParent(); o.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); }); }
+/** Sticky web on the ground, radius 1. set(strength) */
+export function makeWeb(color, seed) {
+  const u = { uK: { value: 0 }, uS: { value: seed }, uCol: { value: new THREE.Color(color) } };
+  const m = hidden(new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), shader(u, 'varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    `uniform float uK,uS; uniform vec3 uCol; varying vec2 vP; void main(){ float r=length(vP), a=atan(vP.y,vP.x)+uS, s=a*11./6.2832, f=abs(fract(s)-.5), w=.8+.35*n(vec2(floor(s)*3.7+uS,1.)); float spoke=smoothstep(.05,.0,(.5-f)*r)*step(r,w*uK);
+      float rr=r*(1.+.16*cos((fract(s)-.5)*6.2832))*8.+n(vec2(floor(s),uS))*.5, ring=smoothstep(.16,.02,abs(fract(rr)-.5))*step(r,w*.93*uK); float gum=smoothstep(.55,0.,r)*.35+.1*step(r,w*uK*.9); float al=max(max(spoke,ring*.85),gum)*min(1.,uK*1.5); if(al<.02) discard; gl_FragColor=vec4(uCol*(.8+.4*n(vP*9.+uS)),al); }`, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), 'web', 3);
+  m.userData.set = (k) => { u.uK.value = k; }; return m;
+}
+/** Silk line between two points. set(from, to) */
+export function makeThread(color, r = 0.05) {
+  const m = hidden(new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1, 6, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color })), 'thread', 5); m.material.color.multiplyScalar(1.3);
+  m.userData.set = (a, b) => { m.position.copy(a); m.lookAt(b); m.scale.z = Math.max(0.01, a.distanceTo(b)); }; return m;
+}
+/** Lightning between two points in n jagged pieces. set(from, to, random), fade(0..1) */
+export function makeBolt(color, n) {
+  const m = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), base = new THREE.Color(color).multiplyScalar(4), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const g = new THREE.CylinderGeometry(0.035, 0.035, 1, 5, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5); for (let i = 0; i < n; i++) m.add(new THREE.Mesh(g, mat));
+  m.userData.set = (from, to, random) => { a.copy(from); const j = from.distanceTo(to) * 0.12; m.children.forEach((c, i) => { b.lerpVectors(from, to, (i + 1) / n); if (i < n - 1) b.set(b.x + (random() - 0.5) * j * 2, b.y + (random() - 0.5) * j * 2, b.z + (random() - 0.5) * j * 2); c.position.copy(a); c.lookAt(b); c.scale.z = Math.max(0.01, a.distanceTo(b)); a.copy(b); }); mat.color.copy(base); };
+  m.userData.fade = (k) => { mat.color.copy(base).multiplyScalar(k); }; return m;
+}
+/** Dark spot under something that hangs overhead, radius 1. set(strength) */
+export function makeShadow() {
+  const u = { uK: { value: 0 } }, m = hidden(new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), shader(u, 'varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    'uniform float uK; varying vec2 vP; void main(){ float r=length(vP), a=atan(vP.y,vP.x); float legs=smoothstep(.5,1.,abs(cos(a*4.)))*smoothstep(1.,.5,r)*.8; gl_FragColor=vec4(0.,0.,0.,max(smoothstep(.55,.3,r),legs)*uK); }', { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })), 'shadow', 4);
+  m.userData.set = (k) => { u.uK.value = k; }; return m;
+}
+/** Egg sac that swells until it hatches. set(time, age 0..1) */
+export function makeEgg() {
+  const u = { uT: { value: 0 }, uK: { value: 0 } }, m = hidden(new THREE.Mesh(new THREE.SphereGeometry(0.55, 26, 18).scale(1, 1.2, 1).translate(0, 0.5, 0), shader(u, 'uniform float uT,uK; varying vec3 vN,vP,vV; void main(){ vec3 p=position; p*=1.+.05*sin(uT*(6.+14.*uK)+p.y*5.)*(.4+uK); vP=position; vN=normalMatrix*normal; vec4 mv=modelViewMatrix*vec4(p,1.); vV=-mv.xyz; gl_Position=projectionMatrix*mv; }',
+    'uniform float uT,uK; varying vec3 vN,vP,vV; void main(){ float f=abs(dot(normalize(vN),normalize(vV))), v=fbm(vP.xy*7.+vP.z*5.), silk=smoothstep(.5,.62,n(vec2(vP.y*22.+vP.x*9.,vP.z*6.))); float yolk=pow(f,2.)*(.45+.55*uK)*(.8+.2*sin(uT*(5.+12.*uK))); vec3 c=mix(vec3(.62,.6,.55)*(.5+.6*v),vec3(1.3,.16,.05),yolk*(1.-silk*.5)); c+=vec3(.75,.78,.8)*silk*.35; gl_FragColor=vec4(c,1.); }', { transparent: false, depthWrite: true })), 'egg', 0);
+  m.castShadow = true; m.userData.set = (t, k) => { u.uT.value = t; u.uK.value = k; m.scale.setScalar(Math.min(1, k * 6) * (0.8 + 0.4 * k)); }; return m;
+}
+/** Small world with its own weather: gas giant, molten rock, frozen moon or ringed violet star-child, by number. set(time) turns it. Radius 1, unlit by the scene. */
+let ball = null, belt = null;
+const WORLDS = [[0x2a1450, 0xb478ff, 0xff7ad8, 0], [0x24080a, 0x8c2a14, 0xff9a2e, 1], [0x0c2340, 0x3f9ad8, 0xc8f4ff, 0], [0x3a2412, 0xd8a05a, 0xfff0c0, 0]];
+export function makePlanet(i) {
+  ball ||= new THREE.SphereGeometry(1, 36, 24); belt ||= new THREE.RingGeometry(1.35, 2.15, 64, 1).rotateX(-1.2); const [a, b, c, lava] = WORLDS[i % 4], u = { uT: { value: 0 }, uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) }, uC: { value: new THREE.Color(c) }, uL: { value: lava }, uS: { value: i * 7.3 } }, g = new THREE.Group();
+  g.add(new THREE.Mesh(ball, shader(u, 'varying vec3 vO,vN,vV; void main(){ vO=position; vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }',
+    `uniform float uT,uL,uS; uniform vec3 uA,uB,uC; varying vec3 vO,vN,vV; void main(){ float lon=atan(vO.z,vO.x)+uT*.7, f=fbm(vec2(sin(lon)*2.2+uS,cos(lon)*2.2+vO.y*2.)), band=.5+.5*sin(vO.y*13.+f*7.+uS);
+      vec3 day=mix(uA,uB,mix(band,smoothstep(.3,.7,f),uL)); float crack=smoothstep(.07,0.,abs(f-.48))*uL; float l=clamp(dot(normalize(vN),normalize(vec3(-.5,.75,.55))),0.,1.), rim=pow(1.-abs(dot(normalize(vN),normalize(vV))),2.6);
+      gl_FragColor=vec4(day*(.22+1.25*l)+uC*(rim*1.7+crack*2.4+smoothstep(.8,1.,band)*.25*(1.-uL)),1.); }`, { transparent: false, depthWrite: true })));
+  if (i % 4 === 0 || i % 4 === 3) g.add(new THREE.Mesh(belt, shader(u, 'varying vec3 vO; void main(){ vO=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', 'uniform vec3 uB,uC; varying vec3 vO; void main(){ float r=length(vO), k=smoothstep(1.35,1.45,r)*smoothstep(2.15,2.,r)*(.35+.65*n(vec2(r*26.,1.))); gl_FragColor=vec4(mix(uB,uC,.4)*1.3,k*.85); }', { side: THREE.DoubleSide })));
+  g.userData.set = (t) => { u.uT.value = t; }; g.userData.free = () => g.children.forEach((m) => m.material.dispose()); return hidden(g, 'planet');
+}
+export function disposeFx(o) { o.removeFromParent(); if (o.userData.free) return o.userData.free(); o.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); }); }

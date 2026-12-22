@@ -4,7 +4,7 @@
   "scripts": {
     "build": "node build.mjs",
     "test": "node tests/player/run.mjs && node tests/ai/run.mjs",
-    "check": "node tools/checklevel.mjs 1 && node tools/checklevel.mjs 2 && node tools/checklevel.mjs 3 && node tools/checklevel.mjs 4 && node tools/checklevel.mjs 5",
+    "check": "node tools/checklevel.mjs 1 && node tools/checklevel.mjs 2 && node tools/checklevel.mjs 3 && node tools/checklevel.mjs 4 && node tools/checklevel.mjs 5 && node tools/checklevel.mjs 6",
     "campaign": "node build.mjs && node tools/play.mjs tools/campaign.mjs"
   },
   "dependencies": {

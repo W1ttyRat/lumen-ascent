@@ -416,7 +416,7 @@ function makeModel(G, type) {
     const [i0, i1, i2] = l.ix, p0 = rig.bones[i0].parent, C = rig.chan; Wp[i0].copy(rig.bones[i0].off).applyQuaternion(Aq[p0]).add(Wp[p0]); const parQ = Wq[p0];
     if (l.pivot) { // leg: foot target in object space
       chv(C['toe' + l.id], _v); Wq[i2].setFromEuler(_e.set(_v.x, _v.y + (l.yaw || 0), _v.z)); chv(C['foot' + l.id], _T).multiplyScalar(S).add(l.pivotV).add(_a.copy(l.ank).applyQuaternion(Wq[i2]));
-      _w.copy(l.poleV).applyQuaternion(parQ); if (l.yaw) _w.applyAxisAngle(_a.set(0, 1, 0), l.yaw);
+      _w.copy(l.poleV); if (cur[C.curl]) _w.lerp(_b.set(Math.sign(l.pole[0]), -0.8, 0), cur[C.curl]); _w.applyQuaternion(parQ); if (l.yaw) _w.applyAxisAngle(_a.set(0, 1, 0), l.yaw);
     } else { chv(C['arm' + l.id], _T); const d = _T.length(); if (d < 0.42) _T.multiplyScalar(0.42 / (d || 1)); _T.multiplyScalar(l.L1 + l.L2).applyQuaternion(parQ).add(Wp[i0]); chv(C['el' + l.id], _w).add(l.poleV).applyQuaternion(parQ); }
     _u.subVectors(_T, Wp[i0]); let d = _u.length(); _u.multiplyScalar(1 / (d || 1)); d = clamp(d, abs(l.L1 - l.L2) * 1.05 + 1e-3, (l.L1 + l.L2) * 0.9985);
     _w.addScaledVector(_u, -_w.dot(_u)); if (_w.lengthSq() < 1e-6) _w.set(0, 0, 1); _w.normalize(); _n.crossVectors(_u, _w).normalize();

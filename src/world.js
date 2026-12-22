@@ -60,6 +60,7 @@ export function createWorld(G) {
       const collider = G.physics.addCollider(G.physics.makeBox(c.pos.x, c.pos.y + 0.4, c.pos.z, 0.6, 0.42, 0.42, c.yaw || 0, { noCamera: true, surface: 'wood' }));
       chests.push({ ...c, object: o, hinge, glow, glowMat, collider, open: false, t: 0 });
     }
+    pickMimics();
     for (const p of level.potions || []) {
       const o = new THREE.Mesh(k.flask, k.flaskMat); o.position.copy(p.pos); group.add(o);
       potions.push({ pos: p.pos, object: o, taken: false });
@@ -68,8 +69,12 @@ export function createWorld(G) {
       const o = new THREE.Mesh(k.sack, k.chestMat), glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: G.tex.sprite('star'), color: new THREE.Color(2.4, 1.8, 0.8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       o.position.copy(pos); o.castShadow = true; glint.position.y = 0.45; o.add(glint); group.add(o); loot.push({ pos, object: o, glint, taken: false });
     }
-    if (level.merchant) { merchant = createMerchant(level.merchant); group.add(merchant.object); G.physics.addCollider(G.physics.makeCyl(merchant.pos.x, merchant.pos.y + 0.9, merchant.pos.z, 0.5, 0.9, { noCamera: true })); }
+    if (level.merchant) { G.rpg.restock(); merchant = createMerchant(level.merchant); group.add(merchant.object); G.physics.addCollider(G.physics.makeCyl(merchant.pos.x, merchant.pos.y + 0.9, merchant.pos.z, 0.5, 0.9, { noCamera: true })); }
     points = (level.checkpoints || []).map((c) => ({ ...c, beacon: G.vfx.beacon(c.pos, '#5ff2e0') }));
+  }
+  /** Some chests are mimics, two on the later levels. Watch the lid: now and then it twitches. */
+  function pickMimics() {
+    const pool = [...chests]; for (let n = (G.levelIndex || 0) > 2 ? 2 : 1; n > 0 && pool.length > 1; n--) pool.splice(Math.floor(Math.random() * pool.length), 1)[0].mimic = true;
   }
   function nearestChest() {
     let best = null, bd = 2.4;
@@ -77,6 +82,7 @@ export function createWorld(G) {
     return best;
   }
   function openChest(c) {
+    if (c.mimic) { c.open = true; c.t = 1; c.object.visible = false; c.collider.disabled = true; G.enemies.mimic(c.pos, c.yaw || 0, Math.max(1, G.rpg.level), c.tier === 'epic' ? 2 : 1); return; }
     c.open = true; G.events.emit('chest:open', { chest: c });
     G.vfx.burst('pickup', tmp.copy(c.pos).setY(c.pos.y + 0.8), { color: '#ffd27a' });
     const count = c.tier === 'epic' || c.tier === 'boss' ? 2 : 1;
@@ -98,6 +104,7 @@ export function createWorld(G) {
       c.t = Math.min(1, c.t + dt * 1.6); const e = 1 - (1 - c.t) ** 3;
       c.hinge.rotation.x = -1.9 * e; c.glow.visible = true; c.glowMat.opacity = 0.85 * e;
     }
+    for (const c of chests) if (c.mimic && !c.open) { const k = (G.time * 0.45 + c.pos.x) % 1; c.hinge.rotation.x = k < 0.12 ? -0.09 * Math.abs(Math.sin(k * 52)) : 0; }
     for (const q of potions) {
       if (q.taken) continue;
       q.object.position.y = q.pos.y + 0.35 + Math.sin(G.time * 2.2 + q.pos.x) * 0.1; q.object.rotation.y += dt * 1.5;

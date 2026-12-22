@@ -2,7 +2,7 @@
 const KEYS = {
   KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
   Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'dodge', KeyF: 'block',
-  Digit1: 'ability1', Digit2: 'ability2', Digit3: 'ability3', Numpad1: 'ability1', Numpad2: 'ability2', Numpad3: 'ability3',
+  Digit1: 'ability1', Digit2: 'ability2', Digit3: 'ability3', Digit4: 'ability4', Numpad4: 'ability4', Numpad1: 'ability1', Numpad2: 'ability2', Numpad3: 'ability3',
   KeyQ: 'potion', KeyE: 'interact', KeyI: 'inventory', Tab: 'inventory', KeyK: 'skills', Escape: 'pause', KeyP: 'pause', KeyT: 'lockon',
 };
 const MOUSE = ['attack', 'lockon', 'heavy'];

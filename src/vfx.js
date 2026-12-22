@@ -1,6 +1,7 @@
 // Pooled GPU particle effects, decals, ribbons, projectiles, telegraphs, damage numbers.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makePlanet } from './bossfx.js';
 import { rng, noise2, noise3, fbm2, clamp, lerp, smoothstep } from './util.js';
 
 const TAU = Math.PI * 2;
@@ -620,7 +621,7 @@ export function createVfx(G) {
   function crystal(len, rad, off = [0, 0, 0], tilt = [0, 0]) { // hexagonal double-terminated prism along +Z, flat facets
     const g = new THREE.LatheGeometry([[0.0001, -0.5], [0.55, -0.32], [0.8, 0.02], [0.72, 0.2], [0.0001, 0.5]].map((p) => new THREE.Vector2(p[0] * rad, p[1] * len)), 6).toNonIndexed(); g.rotateX(Math.PI / 2); g.rotateX(tilt[0]); g.rotateY(tilt[1]); g.translate(...off); g.computeVertexNormals(); return g;
   }
-  let arrowG, iceG, rockG, crescentG; const protoMats = {};
+  let arrowG, dawnG, iceG, rockG, crescentG; const protoMats = {};
   function build(kind, color) {
     const root = new THREE.Group(), spin = new THREE.Group(); root.add(spin); const add = (g, m, sh) => { const x = new THREE.Mesh(g, m); x.castShadow = !!sh; x.renderOrder = m.transparent ? 11 : 0; spin.add(x); return x; };
     if (kind === 'arrow') {
@@ -630,6 +631,10 @@ export function createVfx(G) {
         arrowG = mergeGeometries(parts.map((g) => { g.deleteAttribute('uv'); return g; }));
       }
       add(arrowG, (protoMats.arrow ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15, side: THREE.DoubleSide })), true);
+    } else if (kind === 'dawnarrow') { // the hero's great arrow: a lance of light with swept wings
+      dawnG ??= mergeGeometries([new THREE.ConeGeometry(0.075, 0.62, 6).rotateX(Math.PI / 2).translate(0, 0, 0.95), new THREE.CylinderGeometry(0.028, 0.012, 2.1, 6).rotateX(Math.PI / 2).translate(0, 0, -0.35), ...[0, 1, 2, 3].flatMap((i) => [new THREE.ConeGeometry(0.07, 0.6, 3).scale(1, 1, 0.25).rotateX(-2.45).translate(0, 0.17, 0.42).rotateZ(i * Math.PI / 2), new THREE.ConeGeometry(0.06, 0.5, 3).scale(1, 1, 0.25).rotateX(-2.3).translate(0, 0.15, -1.1).rotateZ(i * Math.PI / 2 + 0.785)])]);
+      const m = add(dawnG, new THREE.MeshBasicMaterial({ color: color.clone().multiplyScalar(2.6 / Math.max(color.r, color.g, color.b, 0.01)).lerp(new THREE.Color(2.4, 2.4, 2.4), 0.3) })); m.userData.own = true;
+    } else if (kind === 'planet') { const m = makePlanet(planetN++); m.visible = true; m.scale.setScalar(0.3); m.children.forEach((c) => { c.userData.own = true; }); spin.add(m);
     } else if (kind === 'iceshard') {
       iceG ??= mergeGeometries([crystal(0.95, 0.13), crystal(0.5, 0.075, [0.09, 0.03, -0.18], [0.05, 0.22]), crystal(0.42, 0.065, [-0.08, 0.05, -0.2], [-0.12, -0.26]), crystal(0.36, 0.055, [0.01, -0.09, -0.22], [0.3, 0])]);
       add(iceG, (protoMats.ice ??= new THREE.MeshStandardMaterial({ color: 0xd8f2ff, roughness: 0.08, metalness: 0.1, emissive: 0x7fd4ff, emissiveIntensity: 1.9, transparent: true, opacity: 0.95 })), true);
@@ -647,7 +652,8 @@ export function createVfx(G) {
     }
     return { root, spin };
   }
-  const projs = new Set(), PCOL = { arrow: new THREE.Color(0.7, 0.7, 0.65), iceshard: ICE, fireball: FIRE, lumenwave: CYAN, rock: STONE };
+  const projs = new Set(), PCOL = { arrow: new THREE.Color(0.7, 0.7, 0.65), iceshard: ICE, fireball: FIRE, lumenwave: CYAN, dawnarrow: CYAN, rock: STONE, planet: new THREE.Color(0.64, 0.36, 1) };
+  let planetN = 0;
   function projectile(kind, o = {}) {
     if (!PCOL[kind]) kind = 'fireball'; const color = PCOL[kind].clone(); if (o.color != null) color.set(o.color);
     const { root, spin } = build(kind, color); root.scale.setScalar(o.scale ?? 1); group.add(root); const last = new THREE.Vector3(), here = new THREE.Vector3(), sc = o.scale ?? 1; let has = false, acc = 0, light = null, dead = false, age = 0; root.visible = false;
@@ -659,8 +665,8 @@ export function createVfx(G) {
       update(dt) {
         if (dead) return; age += dt; root.getWorldPosition(here); if (!has) { if (here.lengthSq() > 0) { has = true; last.copy(here); root.visible = true; } return; }
         if (light) { if (!light.owner) light.owner = P1; if (light.owner === P1) { light.l.color.copy(color); light.l.color.multiplyScalar(1 / Math.max(color.r, color.g, color.b, 0.01)); light.l.distance = 12; light.l.position.copy(here); light.l.intensity = 26 * sc * (0.9 + 0.1 * Math.sin(time * 31)); } }
-        if (kind === 'rock') { spin.rotation.x += dt * 5; spin.rotation.y += dt * 2.3; } else if (kind === 'iceshard') spin.rotation.z += dt * 6; else if (kind === 'arrow') spin.rotation.z += dt * 9;
-        const L = here.distanceTo(last); if (L > 15) { last.copy(here); return; } const step = { arrow: 0.12, iceshard: 0.09, fireball: 0.085, lumenwave: 0.055, rock: 0.13 }[kind] / quality(); acc += L; let n = Math.min(30, Math.floor(acc / step)); acc -= n * step; if (acc > step) acc = 0;
+        if (kind === 'rock') { spin.rotation.x += dt * 5; spin.rotation.y += dt * 2.3; } else if (kind === 'planet') { spin.rotation.y += dt * 3; spin.children[0].userData.set(age); } else if (kind === 'iceshard') spin.rotation.z += dt * 6; else if (kind === 'arrow' || kind === 'dawnarrow') spin.rotation.z += dt * 9;
+        const L = here.distanceTo(last); if (L > 15) { last.copy(here); return; } const step = { arrow: 0.12, iceshard: 0.09, fireball: 0.085, lumenwave: 0.055, dawnarrow: 0.07, rock: 0.13, planet: 0.08 }[kind] / quality(); acc += L; let n = Math.min(30, Math.floor(acc / step)); acc -= n * step; if (acc > step) acc = 0;
         const sp = dt > 0 ? L / dt : 0, dx = L ? (here.x - last.x) / L : 0, dy = L ? (here.y - last.y) / L : 0, dz = L ? (here.z - last.z) / L : 0;
         for (let i = 0; i < n; i++) {
           _q.lerpVectors(last, here, (i + R()) / n); at(_q); P.floor = NOFLOOR; const j = 0.35;
@@ -673,6 +679,8 @@ export function createVfx(G) {
             if (i % 2 === 0) { P.r = 0.72; P.g = 0.86; P.b = 1; P.a = 0.34; P.life = rr(0.35, 0.7); P.s0 = 0.3 * sc; P.s1 = 0.75 * sc; P.frame = F.smoke0 + ((R() * 3) | 0); P.w = 0.8; put(ALP); }
           } else if (kind === 'lumenwave') {
             const s = rr(-1, 1) * 1.15 * sc; P.x += dz * s; P.z -= dx * s; P.y += rr(-0.12, 0.12) * sc + s * 0.1; const back = Math.abs(s) * 0.45; P.x -= dx * back; P.z -= dz * back; P.vx = dx * sp * 0.22 + rr(-j, j); P.vy = rr(-0.3, 0.6); P.vz = dz * sp * 0.22 + rr(-j, j); P.drag = 2.4; P.life = rr(0.25, 0.6); P.frame = i % 6 ? F.streak : F.star; P.stretch = i % 6 ? 0.07 : 0; P.s0 = (i % 6 ? rr(0.05, 0.1) : 0.3) * sc; P.s1 = 0.02; col(color, rr(1.8, 3.4)); put(ADD);
+          } else if (kind === 'planet') { P.x += rr(-0.2, 0.2) * sc; P.y += rr(-0.2, 0.2) * sc; P.z += rr(-0.2, 0.2) * sc; P.vx = rr(-j, j); P.vy = rr(-0.2, 0.3); P.vz = rr(-j, j); P.life = rr(0.4, 0.9); P.s0 = rr(0.12, 0.3) * sc; P.s1 = 0.01; P.frame = i % 4 ? F.ember : F.star; col(color, rr(1.4, 3)); put(ADD);
+          } else if (kind === 'dawnarrow') { const a = age * 26 + i * 0.5, q = 0.16 * sc; P.x += Math.cos(a) * q * dz; P.y += Math.sin(a) * q; P.z -= Math.cos(a) * q * dx; P.vx = rr(-j, j); P.vy = rr(-0.2, 0.4); P.vz = rr(-j, j); P.life = rr(0.35, 0.75); P.s0 = rr(0.12, 0.24) * sc; P.s1 = 0.01; P.frame = i % 5 ? F.ember : F.star; col(color, rr(1.8, 3.4)); put(ADD);
           } else if (kind === 'rock') { P.x += rr(-0.2, 0.2) * sc; P.z += rr(-0.2, 0.2) * sc; P.r = 0.34; P.g = 0.31; P.b = 0.27; P.a = 0.2; P.life = rr(0.4, 0.8); P.s0 = 0.4 * sc; P.s1 = 1.1 * sc; P.frame = F.smoke0 + ((R() * 3) | 0); P.w = 1; P.fin = 0.1; put(ALP); }
           else { P.r = 0.8; P.g = 0.82; P.b = 0.85; P.a = 0.07; P.life = 0.22; P.s0 = 0.1; P.s1 = 0.18; P.frame = F.glow; P.w = 1; put(ALP); }
         }
@@ -699,7 +707,7 @@ export function createVfx(G) {
   }
 
   // ---- ambient volume (wraps around the camera entirely in the vertex shader)
-  const AMB = { fireflies: { n: 950, box: [44, 13, 44], vel: [0.12, 0.05, 0.08], p: [1.1, 0.5], mode: 0, solid: 0 }, snow: { n: 5200, box: [34, 22, 34], vel: [-1.7, -2.1, 0.7], p: [0.45, 0.2], mode: 1, solid: 1 }, embers: { n: 1500, box: [38, 20, 38], vel: [0.55, 0.95, 0.25], p: [0.6, 0.4], mode: 2, solid: 0 }, sand: { n: 2600, box: [40, 14, 40], vel: [3.4, -0.12, 1.5], p: [0.7, 0.5], mode: 3, solid: 1 }, stardust: { n: 1700, box: [44, 24, 44], vel: [0.1, 0.22, 0.06], p: [0.9, 0.7], mode: 4, solid: 0 } };
+  const AMB = { fireflies: { n: 950, box: [44, 13, 44], vel: [0.12, 0.05, 0.08], p: [1.1, 0.5], mode: 0, solid: 0 }, snow: { n: 5200, box: [34, 22, 34], vel: [-1.7, -2.1, 0.7], p: [0.45, 0.2], mode: 1, solid: 1 }, embers: { n: 1500, box: [38, 20, 38], vel: [0.55, 0.95, 0.25], p: [0.6, 0.4], mode: 2, solid: 0 }, sand: { n: 2600, box: [40, 14, 40], vel: [3.4, -0.12, 1.5], p: [0.7, 0.5], mode: 3, solid: 1 }, spores: { n: 1300, box: [44, 20, 44], vel: [0.12, 0.1, 0.08], p: [0.8, 0.6], mode: 0, solid: 0 }, stardust: { n: 1700, box: [44, 24, 44], vel: [0.1, 0.22, 0.06], p: [0.9, 0.7], mode: 4, solid: 0 } };
   let aMesh = null, ambKind = null;
   {
     const M = 5200, r = rng(77), a = new Float32Array(M * 4), b = new Float32Array(M * 4); for (let i = 0; i < M * 4; i++) { a[i] = r(); b[i] = r(); }

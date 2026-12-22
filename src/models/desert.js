@@ -148,3 +148,4 @@ BUILD.scorpion = () => {
 };
 
 export const models = Object.fromEntries(['scarab', 'acolyte', 'jackal', 'scorpion'].map((t) => [t, (G) => makeModel(G, t)]));
+export const crawlerKit = { crawlerLegs, legBones, crawl, feet, tergite }; // shared with the bugs of level 6

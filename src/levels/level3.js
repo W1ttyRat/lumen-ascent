@@ -684,9 +684,9 @@ export async function createLevel(G) {
   W('walk', [-6, 32, -53.7], [19, 32, -53], [19, 32, -56.2], [19, 40, -71], [19, 40, -75.5]); W('jump', [19, 40.6, -80.4]); W('walk', [19, 40.6, -91], [12.7, 40.6, -91]); W('jump', [7.6, 41.6, -91]); W('walk', [6, 41.6, -91]); W('jump', [0.8, 42.6, -91]); W('walk', [-0.8, 42.6, -91]); W('jump', [-6, 43.6, -91]);
   W('walk', [-14.5, 46, -91], [-19, 46, -90.5], [-19, 46, -86.8], [-19, 54, -71.5], [-19, 54, -53], [4, 54, -52.4], [4, 54, -54.1]); W('climb', [4, 62, -56.3]); W('walk', [0, 62, -61]);
   const sp = (type, x, y, z, level, patrol) => ({ type, pos: V(x, y ?? heightAt(x, z), z), level, patrol });
-  const spawns = [sp('imp', 13, null, 79, 8, 3), sp('hellhound', 5, null, 77, 8, 4), sp('hellhound', -7, null, 72, 8, 4), sp('emberknight', -8, null, 32, 8, 3), sp('imp', 9, null, 23, 9, 3), sp('imp', 5, 16, 13.5, 9, 2),
-    sp('emberknight', -5, 16, -19, 9, 4), sp('hellhound', 11, 16, -21, 9, 5), sp('hellhound', -18, 16, -21, 9, 5), sp('emberknight', 6, 16, -28, 10, 3), sp('imp', 23, 16, -35, 9, 4), sp('imp', -24, 16, -36, 10, 4), sp('emberknight', 9, 22, -46, 10, 3),
-    sp('hellhound', 6, 32, -53, 10, 3), sp('emberknight', 20.5, 32, -54, 10), sp('imp', 19, 40.6, -87, 10, 1), sp('imp', -19, 46, -91, 11, 1), sp('emberknight', -19, 54, -64, 11, 1), sp('emberknight', -5, 54, -52.6, 11, 3), sp('imp', -64, null, 25, 10, 3)];
+  const spawns = [sp('imp', 13, null, 79, 8, 3), sp('hellhound', 5, null, 77, 8, 4), sp('alphahound', -7, null, 70, 8, 4), sp('emberknight', -8, null, 32, 8, 3), sp('imp', 9, null, 23, 9, 3), sp('imp', 5, 16, 13.5, 9, 2),
+    sp('emberknight', -5, 16, -19, 9, 4), sp('alphahound', 11, 16, -21, 9, 5), sp('hellhound', -18, 16, -21, 9, 5), sp('emberknight', 6, 16, -28, 10, 3), sp('imp', 23, 16, -35, 9, 4), sp('imp', -24, 16, -36, 10, 4), sp('emberknight', 9, 22, -46, 10, 3),
+    sp('alphahound', 6, 32, -53, 10, 3), sp('emberknight', 20.5, 32, -54, 10), sp('imp', 19, 40.6, -87, 10, 1), sp('imp', -19, 46, -91, 11, 1), sp('emberknight', -19, 54, -64, 11, 1), sp('emberknight', -5, 54, -52.6, 11, 3), sp('imp', -64, null, 25, 10, 3)];
   const level = {
     name: 'Cinder Citadel', subtitle: 'Where the mountain burns and the Warlord waits', summit: 'the burning crown of the keep', group, heightAt, colliders, climbs, music: 'ember',
     spawn: { pos: V(0, heightAt(0, 92), 92), yaw: Math.PI }, bounds: { minX: -108, maxX: 108, minZ: -108, maxZ: 108 }, killY: -12,

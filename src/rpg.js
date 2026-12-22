@@ -30,13 +30,13 @@ const num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) ? clamp
 const int = (v, a, b, d) => Math.round(num(v, a, b, d));
 
 /** XP needed to go from `level` to the next one. */
-export const xpForLevel = (level) => Math.round(62 + 42 * (level - 1) + 2.2 * (level - 1) ** 2);
+export const xpForLevel = (level) => 80 + 14 * level ** 2; // three or four levels per mountain, so the hero arrives about as strong as the boss
 
 /* ------------------------------------------------------------------ enemies */
 /** mystery box odds; whatever is left over is an empty box */
 export const BOX = [['legendary', 0.04], ['epic', 0.1], ['rare', 0.18], ['potion', 0.12], ['gold', 0.2]];
 export const WAGER = { double: 0.42, jackpot: 0.02 };
-const LAST_LEVEL = 4; // index of the final level
+const LAST_LEVEL = 5; // index of the final level
 const ENEMIES = {
   goblin: { hp: 46, dmg: 18, armor: 2, xp: 14, gold: 4 },
   archer: { hp: 34, dmg: 16, armor: 0, xp: 15, gold: 5 },
@@ -53,11 +53,17 @@ const ENEMIES = {
   voidling: { hp: 42, dmg: 19, armor: 0, xp: 17, gold: 6 },
   stalker: { hp: 64, dmg: 21, armor: 3, xp: 20, gold: 5 },
   riftknight: { hp: 150, dmg: 31, armor: 14, xp: 40, gold: 15 },
+  alphahound: { hp: 170, dmg: 30, armor: 8, xp: 48, gold: 16 },
+  spiderling: { hp: 42, dmg: 20, armor: 2, xp: 16, gold: 4 },
+  hornet: { hp: 40, dmg: 20, armor: 0, xp: 18, gold: 6 },
+  mantis: { hp: 150, dmg: 32, armor: 12, xp: 42, gold: 16 },
+  mimic: { hp: 120, dmg: 26, armor: 8, xp: 45, gold: 30 },
   mossking: { hp: 1600, dmg: 32, armor: 8, xp: 150, gold: 120, boss: true },
   jotunn: { hp: 1850, dmg: 33, armor: 10, xp: 230, gold: 150, boss: true },
   warlord: { hp: 1900, dmg: 34, armor: 12, xp: 430, gold: 200, boss: true },
-  scorpion: { hp: 1300, dmg: 32, armor: 12, xp: 520, gold: 240, boss: true },
-  nyxar: { hp: 1280, dmg: 31, armor: 12, xp: 700, gold: 320, boss: true },
+  scorpion: { hp: 1700, dmg: 48, armor: 17, xp: 620, gold: 300, boss: true },
+  nyxar: { hp: 1700, dmg: 47, armor: 16, xp: 700, gold: 320, boss: true },
+  broodmother: { hp: 1500, dmg: 54, armor: 16, xp: 900, gold: 420, boss: true },
 };
 export const hpGrowth = (l) => 1 + 0.31 * (l - 1) + 0.003 * (l - 1) ** 2;
 export const damageGrowth = (l) => 1 + 0.175 * (l - 1) + 0.004 * (l - 1) ** 2;
@@ -72,7 +78,7 @@ const SKILLS = [
   { id: 'savage', name: 'Savage Light', branch: 'blade', icon: 'claw', maxRank: 3, requires: 'precision', row: 1, col: 1, desc: '+20% critical damage per rank.' },
   { id: 'trance', name: 'Battle Trance', branch: 'blade', icon: 'flame', maxRank: 1, requires: 'savage', branchPoints: 5, row: 2, col: 0.5, desc: 'Each kill grants +8% damage for 8 seconds. Stacks three times.' },
 
-  { id: 'wavemastery', name: 'Piercing Radiance', branch: 'radiance', icon: 'wave', maxRank: 3, requires: null, row: 0, col: 0, desc: 'Lumen Wave deals 20% more damage per rank.' },
+  { id: 'wavemastery', name: 'Piercing Radiance', branch: 'radiance', icon: 'wave', maxRank: 3, requires: null, row: 0, col: 0, desc: 'Lumen Wave and Dawn Arrow deal 20% more damage per rank.' },
   { id: 'conduit', name: 'Conduit', branch: 'radiance', icon: 'bolt', maxRank: 3, requires: null, row: 0, col: 1, desc: '+10% energy and +15% energy regeneration per rank.' },
   { id: 'starburst', name: 'Starburst', branch: 'radiance', icon: 'nova', maxRank: 3, requires: 'wavemastery', row: 1, col: 0, desc: 'Radiant Nova deals 20% more damage and recovers 8% faster per rank.' },
   { id: 'siphon', name: 'Soul Siphon', branch: 'radiance', icon: 'soul', maxRank: 2, requires: 'conduit', row: 1, col: 1, desc: 'Each kill restores 8 energy per rank.' },
@@ -93,7 +99,16 @@ const ABILITIES = [
   { id: 'wave', name: 'Lumen Wave', key: '1', icon: 'wave', cost: 20, cooldown: 4, unlockLevel: 1, mult: 2.0, desc: 'Hurl a crescent of light that cuts through every enemy in its path.' },
   { id: 'nova', name: 'Radiant Nova', key: '2', icon: 'nova', cost: 35, cooldown: 11, unlockLevel: 2, mult: 2.6, desc: 'Burst with light, wounding all nearby enemies and throwing them back.' },
   { id: 'aegis', name: 'Aegis', key: '3', icon: 'shield', cost: 40, cooldown: 20, unlockLevel: 4, mult: 1, desc: 'Raise a shield of light that absorbs damage and restores some life.' },
+  { id: 'arrow', name: 'Dawn Arrow', key: '4', icon: 'arrow', cost: 30, cooldown: 16, unlockLevel: 3, mult: 4.2, desc: 'Loose one great arrow of light that strikes hard from far away.' },
 ];
+/** Gold upgrades of the three abilities, ranks 1 to 3. player.js reads abilities[id].rank. */
+export const UPGRADES = {
+  wave: ['Throws two waves, one after the other.', 'Throws three waves that spread out and curve in on your target.', 'The waves turn around and cut again on their way back.'],
+  nova: ['A second, weaker burst follows the first.', 'Every burst reaches a third further.', 'A third burst follows the second.'],
+  aegis: ['The shield bursts when it ends and wounds everything close by.', 'A 40% stronger shield that heals twice as much.', 'Whoever hits the shield is hurt in return.'],
+  arrow: ['The arrow flies on through everyone it hits.', 'Looses three arrows at once. The outer two are weaker.', 'Every arrow explodes where it strikes.'],
+};
+const UPGRADE_COST = [150, 500, 1200];
 const SKINS = [
   { id: 'aurora', name: 'Aurora', color: '#3fe0d0', desc: 'The first light. Cold teal, steady as a star.' },
   { id: 'solar', name: 'Solar', color: '#ffb52e', desc: 'Molten gold, carried down from the noon sky.' },
@@ -104,13 +119,25 @@ const SKINS = [
 
 /* ------------------------------------------------------------------ items */
 const BASES = {
-  weapon: ['Shortsword', 'Broadsword', 'Falchion', 'Longsword', 'Greatblade'],
   helm: ['Leather Hood', 'Iron Cap', 'Sallet', 'Barbute', 'Greathelm'],
   chest: ['Padded Jack', 'Ringmail', 'Brigandine', 'Half-Plate', 'Full Plate'],
   gloves: ['Hide Gloves', 'Studded Gloves', 'Chain Mitts', 'Gauntlets', 'Plated Gauntlets'],
   boots: ['Hide Boots', 'Marching Boots', 'Ringmail Boots', 'Greaves', 'Plated Greaves'],
   amulet: ['Bone Charm', 'Copper Pendant', 'Silver Talisman', 'Runed Amulet', 'Star Sapphire'],
 };
+/** Weapon kinds. dur, mult, range, angle, stagger and knock scale the swings in player.js, so every kind does about the same damage over time. */
+export const WEAPONS = {
+  sword: { name: 'Sword', note: 'Quick and even', dur: 1, mult: 1, range: 0, angle: 1, stagger: 1, knock: 1, bases: ['Shortsword', 'Broadsword', 'Falchion', 'Longsword', 'Greatblade'] },
+  axe: { name: 'Axe', note: 'Wide, heavy cuts', dur: 1.16, mult: 1.22, range: 0.1, angle: 1.15, stagger: 1.4, knock: 1.2, bases: ['Hatchet', 'Hand Axe', 'War Axe', 'Bearded Axe', 'Twinblade Axe'] },
+  spear: { name: 'Spear', note: 'Long reach, narrow thrusts', dur: 0.94, mult: 0.92, range: 1.4, angle: 0.5, stagger: 0.8, knock: 0.8, bases: ['Boar Spear', 'Winged Spear', 'Partisan', 'War Pike', 'Glaive'] },
+  hammer: { name: 'Hammer', note: 'Slow, breaks guards and shakes the ground', dur: 1.38, mult: 1.5, range: 0.1, angle: 0.95, stagger: 2.2, knock: 1.7, bases: ['Mallet', 'Iron Maul', 'Warhammer', 'Great Maul', 'Earthbreaker'] },
+};
+export const ELEMENTS = {
+  fire: { name: 'Fire', color: '#ff6a1e', note: 'Sets enemies on fire', pre: ['Flaming', 'Smouldering', 'Hellforged'] },
+  ice: { name: 'Ice', color: '#7fd8ff', note: 'Slows enemies, finishers freeze them', pre: ['Frozen', 'Rimebound', 'Glacial'] },
+  lightning: { name: 'Lightning', color: '#b9a2ff', note: 'Bolts leap to nearby enemies', pre: ['Crackling', 'Stormcalled', 'Thunderous'] },
+};
+const ELEMENT_CHANCE = [0, 0.3, 0.5, 0.8, 1]; // by rarity
 const QUALITY = ['Worn', 'Sturdy', 'Fine', 'Masterwork'];
 // value(level) of one affix roll at strength 1
 const AFFIX = {
@@ -143,7 +170,10 @@ const MAIN = {
   amulet: (l) => ({ maxEnergy: 6 + 0.7 * l, energyRegen: 0.4 + 0.04 * l }),
 };
 const UNIQUES = {
-  weapon: [['Dawnbreaker', 'The first sword raised against the dark. It has never cast a shadow.'], ['Oathkeeper', 'Every king who swore on it is dead. The blade still remembers the words.'], ['Emberwake', 'Quenched in the blood of a mountain.']],
+  weapon: [['Dawnbreaker', 'The first sword raised against the dark. It has never cast a shadow.', 'sword', 'fire'], ['Oathkeeper', 'Every king who swore on it is dead. The blade still remembers the words.', 'sword', 'lightning'], ['Winter\u2019s Last Word', 'It was drawn once, and the river has not moved since.', 'sword', 'ice'],
+    ['Emberwake', 'Quenched in the blood of a mountain.', 'axe', 'fire'], ['Skysplitter', 'The storm followed it home.', 'axe', 'lightning'], ['Frostfang', 'The wound closes. The cold stays.', 'axe', 'ice'],
+    ['The Long Icicle', 'It drips in summer, but it never gets shorter.', 'spear', 'ice'], ['Stormneedle', 'It threads the sky to the ground.', 'spear', 'lightning'], ['Sunlance', 'Thrown at noon. It came back at dusk, still warm.', 'spear', 'fire'],
+    ['Anvil of Heaven', 'Every blow is answered from above.', 'hammer', 'lightning'], ['Cinderfall', 'They built the forge around it.', 'hammer', 'fire'], ['Avalanche', 'You hear it before you see it. Then you hear nothing.', 'hammer', 'ice']],
   helm: [['Crown of the Quiet King', 'He ruled for a hundred years and spoke once.'], ['Stormwatch Visor', 'Lightning looks away first.']],
   chest: [['Heart of the Glacier', 'Cold on the outside. Colder within.'], ['The Last Bastion', 'The wall fell. The one who wore this did not.']],
   gloves: [['Hands of the Forgemother', 'She shaped the peaks, then went looking for something harder.'], ['Starcatchers', 'Scorched at the fingertips.']],
@@ -184,7 +214,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     maxLevel: MAX_LEVEL, maxInventory: MAX_INVENTORY,
     /** true once a run was started or loaded in this page */
     active: false,
-    skills: SKILLS.map((s) => ({ ...s, rank: 0 })),
+    skills: SKILLS.map((s) => ({ ...s, rank: 0 })), ranks: { wave: 0, nova: 0, aegis: 0, arrow: 0 }, stock: [],
     skins: SKINS.map((s) => ({ ...s, unlocked: !s.lock })),
     abilities: Object.fromEntries(ABILITIES.map((a) => [a.id, { ...a, unlocked: a.unlockLevel <= 1 }])),
 
@@ -210,6 +240,12 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       if (!rpg.canLearn(id).ok) return false;
       skillById[id].rank++; rpg.skillPoints--;
       changed(); return true;
+    },
+    /** Gold for the next rank of an ability, 0 when it is complete. */
+    upgradeCost(id) { return UPGRADE_COST[rpg.ranks[id]] || 0; },
+    upgradeAbility(id) {
+      const cost = rpg.upgradeCost(id); if (!cost || !rpg.abilities[id]?.unlocked || rpg.gold < cost) return false;
+      rpg.gold -= cost; rpg.ranks[id]++; changed(); return true;
     },
     respecCost() { return 40 + 20 * rpg.level; },
     /** Refund every skill and attribute point for gold. */
@@ -245,7 +281,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     addGold(n) { n = Math.round(num(n, 0, 1e6, 0)); if (!n) return; rpg.gold = Math.min(9999999, rpg.gold + n); emit('gold', { amount: n }); queueSave(); },
 
     /** Returns true when it went into the pack; a full pack salvages the item for gold and returns false. */
-    addItem(item) {
+    addItem(item, quiet = false) {
       const it = cleanItem(item);
       if (!it) return false;
       if (rpg.inventory.some((x) => x.id === it.id) || SLOTS.some((s) => rpg.equipment[s]?.id === it.id)) it.id = newId();
@@ -254,7 +290,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
         rpg.addGold(it.value); return false;
       }
       it.fresh = true;
-      rpg.inventory.push(it); emit('loot', { item: it }); emit('inventory:change', {}); queueSave();
+      rpg.inventory.push(it); if (!quiet) emit('loot', { item: it }); emit('inventory:change', {}); queueSave();
       return true;
     },
     equip(item) {
@@ -295,7 +331,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       changed(); return true;
     },
 
-    rollLoot({ level = rpg.level, tier = 'common', slot, rarity, force = false } = {}) {
+    rollLoot({ level = rpg.level, tier = 'common', slot, rarity, force = false, kind, element } = {}) {
       const t = TIER[tier] || TIER.common;
       if (!force && random() > t.drop) return null;
       level = int(level, 1, MAX_LEVEL, 1);
@@ -313,7 +349,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
         for (; i < 5; i++) { roll -= w[i]; if (roll < 0) break; }
         slot = SLOTS[i];
       }
-      return makeItem(slot, r, level);
+      return makeItem(slot, r, level, kind, element);
     },
 
     addPotion(n = 1) { if (rpg.potions >= rpg.maxPotions) return false; rpg.potions = Math.min(rpg.maxPotions, rpg.potions + n); emit('inventory:change', {}); queueSave(); return true; },
@@ -324,6 +360,20 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       rpg.gold -= rpg.potionCost(); rpg.potions++; changed(); return true;
     },
 
+    /** New goods for the merchant: one weapon of every kind, at least two of them elemental, and two pieces of armour. */
+    restock() {
+      const kinds = Object.keys(WEAPONS), els = Object.keys(ELEMENTS), first = Math.floor(random() * 4), level = Math.min(MAX_LEVEL, rpg.level + 1);
+      rpg.stock = kinds.map((kind, i) => rpg.rollLoot({ level, tier: 'chest', slot: 'weapon', force: true, kind, element: (i + first) % 2 ? undefined : pick(els), rarity: i === first ? 'epic' : undefined }));
+      for (let i = 0; i < 2; i++) rpg.stock.push(rpg.rollLoot({ level, tier: 'chest', slot: SLOTS[1 + Math.floor(random() * 5)], force: true }));
+    },
+    price(item) { return item.value * 4; },
+    /** Buy one of the merchant's goods. False when it is gone, too expensive or the pack is full. */
+    buy(id) {
+      const i = rpg.stock.findIndex((x) => x.id === id), it = rpg.stock[i];
+      if (!it || rpg.gold < rpg.price(it) || rpg.inventory.length >= MAX_INVENTORY) return false;
+      rpg.gold -= rpg.price(it); rpg.stock.splice(i, 1); rpg.addItem(it); changed(); return true;
+    },
+
     /* the wandering merchant; the shop screen shows these same odds */
     boxCost() { return 40 + 15 * rpg.level; },
     /** Mystery box: returns { kind: 'empty'|'gold'|'potion'|'item', gold, item } or null when it cannot be paid. */
@@ -331,16 +381,16 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       const cost = rpg.boxCost(); if (rpg.gold < cost) return null;
       rpg.gold -= cost; let roll = random(), out = { kind: 'empty' };
       const hit = BOX.find(([, p]) => (roll -= p) < 0)?.[0] || 'empty';
-      if (hit === 'gold') { out = { kind: 'gold', gold: Math.round(cost * (0.8 + 1.4 * random())) }; rpg.addGold(out.gold); }
+      if (hit === 'gold') { out = { kind: 'gold', gold: Math.round(cost * (0.8 + 1.4 * random())) }; rpg.gold += out.gold; }
       else if (hit === 'potion' && rpg.addPotion(2)) out = { kind: 'potion' };
-      else if (hit !== 'empty') { const item = rpg.rollLoot({ level: Math.min(MAX_LEVEL, rpg.level + 1), rarity: hit === 'potion' ? 'uncommon' : hit, force: true }); out = { kind: 'item', item }; rpg.addItem(item); }
+      else if (hit !== 'empty') { const item = rpg.rollLoot({ level: Math.min(MAX_LEVEL, rpg.level + 1), rarity: hit === 'potion' ? 'uncommon' : hit, force: true }); out = { kind: 'item', item }; rpg.addItem(item, true); } // quiet: the screen shows the result first
       changed(); return out;
     },
     /** Double or nothing. Returns how many times the stake came back (0, 2 or 5), or -1 when it cannot be paid. */
     wager(stake) {
       stake = Math.floor(num(stake, 0, 9999999, 0)); if (stake < 1 || rpg.gold < stake) return -1;
       rpg.gold -= stake; const r = random(), mult = r < WAGER.jackpot ? 5 : r < WAGER.jackpot + WAGER.double ? 2 : 0;
-      if (mult) rpg.addGold(stake * mult); changed(); return mult;
+      rpg.gold = Math.min(9999999, rpg.gold + stake * mult); changed(); return mult;
     },
 
     playerDamage(mult = 1) {
@@ -397,7 +447,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
           v: 1, level: rpg.level, xp: rpg.xp, gold: rpg.gold, points: rpg.points, skillPoints: rpg.skillPoints, potions: rpg.potions,
           attrs: rpg.attrs, equipment: rpg.equipment, inventory: rpg.inventory,
           skills: Object.fromEntries(rpg.skills.filter((s) => s.rank).map((s) => [s.id, s.rank])),
-          skin: rpg.skin, skins: rpg.skins.filter((s) => s.unlocked).map((s) => s.id), progress: rpg.progress,
+          ranks: rpg.ranks, skin: rpg.skin, skins: rpg.skins.filter((s) => s.unlocked).map((s) => s.id), progress: rpg.progress,
         }));
         return true;
       } catch { return false; }
@@ -453,13 +503,13 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     for (const b of ABILITIES) {
       const a = rpg.abilities[b.id];
       let mult = b.mult * sp, cd = b.cooldown, cost = b.cost;
-      if (b.id === 'wave') mult *= 1 + 0.2 * k('wavemastery');
+      if (b.id === 'wave' || b.id === 'arrow') mult *= 1 + 0.2 * k('wavemastery');
       if (b.id === 'nova') { mult *= 1 + 0.2 * k('starburst'); cd *= 1 - 0.08 * k('starburst'); }
       if (b.id === 'aegis') { mult *= 1 + 0.2 * k('bulwark'); cd *= 1 - 0.08 * k('bulwark'); }
       if (over) { cost *= 0.75; cd *= 0.85; }
       a.mult = Math.round(mult * 100) / 100; a.cooldown = Math.round(cd * 10) / 10; a.cost = Math.round(cost);
-      a.unlocked = rpg.level >= b.unlockLevel;
-      if (b.id === 'aegis') { a.shield = Math.round(cachedStats.maxHp * 0.35 * a.mult); a.heal = 0.12; }
+      a.unlocked = rpg.level >= b.unlockLevel; a.rank = rpg.ranks[b.id];
+      if (b.id === 'aegis') { a.shield = Math.round(cachedStats.maxHp * 0.35 * a.mult * (a.rank > 1 ? 1.4 : 1)); a.heal = a.rank > 1 ? 0.24 : 0.12; }
     }
   }
   function changed() { dirty = true; derive(); emit('inventory:change', {}); queueSave(); }
@@ -470,7 +520,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     saveTimer?.unref?.();
   }
 
-  function makeItem(slot, r, level) {
+  function makeItem(slot, r, level, kind, element) {
     const lvl = clamp(level + (random() < 0.3 ? 1 : 0) - (random() < 0.25 ? 1 : 0), 1, MAX_LEVEL);
     const pow = RARITY_POWER[r], stats = {}, used = [];
     const main = MAIN[slot](lvl);
@@ -481,15 +531,19 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       stats[k] = (stats[k] || 0) + AFFIX[k].v(lvl) * (0.85 + 0.12 * r) * (0.85 + 0.3 * random()); used.push(k);
     }
     for (const k in stats) stats[k] = roundStat(k, stats[k]);
-    const base = BASES[slot][clamp(Math.floor((lvl - 1) / 3.2) + (random() < 0.3 ? 1 : 0), 0, 4)];
+    const weapon = slot === 'weapon', unique = r === 4 && pick(weapon ? UNIQUES.weapon.filter((u) => (!kind || u[2] === kind) && (!element || u[3] === element)) : UNIQUES[slot]);
+    if (weapon) { kind = unique ? unique[2] : kind || (random() < 0.4 ? 'sword' : pick(['axe', 'spear', 'hammer'])); element = unique ? unique[3] : element || (random() < ELEMENT_CHANCE[r] ? pick(Object.keys(ELEMENTS)) : null); }
+    const base = (weapon ? WEAPONS[kind].bases : BASES[slot])[clamp(Math.floor((lvl - 1) / 3.2) + (random() < 0.3 ? 1 : 0), 0, 4)];
     let name, desc = pick(FLAVOUR[slot]);
-    if (r === 4) [name, desc] = pick(UNIQUES[slot]);
+    if (unique) [name, desc] = unique;
+    else if (element) name = `${pick(ELEMENTS[element].pre)} ${base}${r > 1 ? ` ${pick(AFFIX[used[0]].suf)}` : ''}`;
     else if (r === 0) name = `${QUALITY[clamp(Math.floor(lvl / 4), 0, 3)]} ${base}`;
     else if (r === 1) name = random() < 0.5 ? `${pick(AFFIX[used[0]].pre)} ${base}` : `${base} ${pick(AFFIX[used[0]].suf)}`;
     else name = `${pick(AFFIX[used[0]].pre)} ${base} ${pick(AFFIX[used[1]].suf)}`;
     return {
       id: newId(), name, slot, rarity: RARITIES[r], level: lvl, stats, plus: 0, desc, fresh: false,
-      visualTier: clamp(Math.max(r, Math.floor((lvl - 1) / 4)), 0, 4), value: Math.round((5 + 2.2 * lvl) * RARITY_VALUE[r]),
+      visualTier: clamp(Math.max(r, Math.floor((lvl - 1) / 4)), 0, 4), value: Math.round((5 + 2.2 * lvl) * RARITY_VALUE[r] * (element ? 1.3 : 1)),
+      ...(weapon && { kind, element }),
     };
   }
 
@@ -504,9 +558,10 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     return {
       id, slot: x.slot, rarity: x.rarity, stats, name: String(x.name || 'Unknown relic').slice(0, 60), desc: String(x.desc || '').slice(0, 200),
       level: int(x.level, 1, MAX_LEVEL, 1), plus: int(x.plus, 0, MAX_TEMPER, 0), visualTier: int(x.visualTier, 0, 4, 0), value: int(x.value, 0, 99999, 1), fresh: !!x.fresh,
+      ...(x.slot === 'weapon' && { kind: Object.hasOwn(WEAPONS, x.kind) ? x.kind : 'sword', element: Object.hasOwn(ELEMENTS, x.element) ? x.element : null }),
     };
   }
-  function starter(slot, name, stats, desc) { return { id: newId(), name, slot, rarity: 'common', level: 1, stats, plus: 0, visualTier: 0, desc, value: 3, fresh: false }; }
+  function starter(slot, name, stats, desc) { return { id: newId(), name, slot, rarity: 'common', level: 1, stats, plus: 0, visualTier: 0, desc, value: 3, fresh: false, ...(slot === 'weapon' && { kind: 'sword', element: null }) }; }
   function fresh(skins = new Set(), skin = 'aurora') {
     return {
       level: 1, xp: 0, gold: 0, points: 0, skillPoints: 0, potions: 3, attrs: { might: 5, vitality: 5, spirit: 5, agility: 5 },
@@ -514,7 +569,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
         weapon: starter('weapon', 'Pilgrim\u2019s Sword', { attack: 5 }, 'Given at the foot of the mountain. Few are returned.'), helm: null,
         chest: starter('chest', 'Traveller\u2019s Jerkin', { armor: 5, maxHp: 6 }, 'Good wool under old leather.'), gloves: null, boots: null, amulet: null,
       },
-      inventory: [], skills: {}, skin, skins: [...skins], progress: { unlockedLevel: 0, cleared: [] },
+      inventory: [], skills: {}, ranks: { wave: 0, nova: 0, aegis: 0, arrow: 0 }, skin, skins: [...skins], progress: { unlockedLevel: 0, cleared: [] },
     };
   }
 
@@ -538,7 +593,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       const r = Math.min(int(d.skills?.[s.id], 0, s.maxRank, 0), sp);
       if (r) { out.skills[s.id] = r; sp -= r; }
     }
-    out.skillPoints = sp;
+    out.skillPoints = sp; for (const k in out.ranks) out.ranks[k] = int(d.ranks?.[k], 0, UPGRADE_COST.length, 0);
     out.potions = int(d.potions, 0, 5 + (out.skills.alchemist || 0), 3);
     const seen = new Set(), item = (x) => { const it = cleanItem(x); if (it && seen.has(it.id)) it.id = newId(); if (it) seen.add(it.id); return it; };
     if (d.equipment && typeof d.equipment === 'object') for (const s of SLOTS) { const it = item(d.equipment[s]); out.equipment[s] = it && it.slot === s ? it : null; }
@@ -553,7 +608,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     return out;
   }
   function apply(d) {
-    for (const k of ['level', 'xp', 'gold', 'points', 'skillPoints', 'potions', 'attrs', 'equipment', 'inventory', 'skin', 'progress']) rpg[k] = d[k];
+    for (const k of ['level', 'xp', 'gold', 'points', 'skillPoints', 'potions', 'attrs', 'equipment', 'inventory', 'ranks', 'skin', 'progress']) rpg[k] = d[k];
     for (const s of rpg.skills) s.rank = d.skills[s.id] || 0;
     for (const s of rpg.skins) s.unlocked = !s.lock || d.skins.includes(s.id);
     tranceStacks = 0; tranceUntil = windReady = -1;

@@ -35,6 +35,13 @@ const SHOTS = {
     [1.4, 'hero', [2.6, -0.8, 1.45], [2.0, -0.4, 1.6], 1.45, 1.55, 36, []],
     [3.4, 'boss', [1.7, -0.6, 0.08], [1.3, -0.25, 0.2], 0.6, 0.72, 50, [[0.25, 'roar']]],
   ],
+  broodmother: [ // an empty web, a thread, and then eight eyes
+    [2.2, 'over', [-2.6, 0.9, 0.9], [-2.2, 0.6, 1.0], 0.9, 2.4, 50, [[0, 'thread'], [0.4, 'crumble']]],
+    [1.5, 'boss', [1.5, 0.5, 0.35], [1.3, 0.2, 0.3], 0.9, 0.4, 50, []],
+    [1.5, 'hero', [2.6, 0.8, 1.45], [2.0, 0.4, 1.6], 1.45, 1.55, 36, []],
+    [1.3, 'boss', [0.95, 0.3, 0.28], [0.85, -0.05, 0.27], 0.27, 0.27, 32, []],
+    [3.2, 'boss', [2.0, -0.7, 0.08], [1.7, -0.35, 0.16], 0.42, 0.5, 52, [[0.25, 'roar']]],
+  ],
 };
 // The body hits the ground 1.4 s after the final blow and starts to dissolve at 2.4 s, both in world time.
 const HERO = [2.8, 'hero', [2.0, 0.9, 0.7], [2.7, 0.5, 1.2], 1.2, 1.35, 40, [[0.3, 'triumph']]];
@@ -64,9 +71,14 @@ const DEATHS = {
     [2.1, 'boss', [1.6, 0.8, 0.5], [1.4, 0.6, 0.3], 0.55, 0.15, 48, [[0.7, 'fall'], [1.6, 'burst']]],
     [1.6, 'boss', [1.0, -0.5, 0.9], [1.4, -0.7, 1.5], 0.1, 0.1, 46, [[0.1, 'fallen']]], HERO,
   ],
+  broodmother: [ // over on her back, legs drawing in
+    [1.8, 'boss', [1.0, 0.4, 0.3], [1.15, 0.15, 0.4], 0.35, 0.5, 44, [[0, 'blow']], 0.35],
+    [2.6, 'boss', [1.9, -1.0, 0.45], [1.6, -0.8, 0.6], 0.35, 0.25, 48, [[0.6, 'fall']], 0.6],
+    [1.7, 'boss', [1.3, 0.7, 0.9], [1.6, 1.0, 1.3], 0.2, 0.2, 44, [[0.1, 'fallen'], [0.9, 'burst']]], HERO,
+  ],
 };
-const BREAK = { mossking: 'stone_crumble', jotunn: 'ice_hit', warlord: 'explosion', scorpion: 'stone_crumble', nyxar: 'ice_hit' };
-const DROP = 1.7, FX = { mossking: 'stone', jotunn: 'ice', warlord: 'fire', scorpion: 'stone', nyxar: 'magic' };
+const BREAK = { broodmother: 'enemy_death_big', mossking: 'stone_crumble', jotunn: 'ice_hit', warlord: 'explosion', scorpion: 'stone_crumble', nyxar: 'explosion' };
+const DROP = 1.7, FX = { mossking: 'stone', jotunn: 'ice', warlord: 'fire', broodmother: 'dust', scorpion: 'stone', nyxar: 'magic' };
 
 export function createCutscene(G) {
   const V = () => new THREE.Vector3(), from = V(), to = V(), look = V(), f = V(), s = V(), cam = V(), dir = V(), at = V();
@@ -75,6 +87,7 @@ export function createCutscene(G) {
   const play3 = (name, o) => G.audio.play(name, { pos: boss.pos, ...o }), fx = (kind, scale, up = 0.2) => G.vfx.burst(kind, at.copy(boss.pos).setY(boss.pos.y + up), { scale });
   const CUES = {
     wake() { boss.model.play('spawn', 2.6); fx('dust', 2.5); play3('slam', { volume: 0.6 }); G.vfx.shake(0.2, 1.6); },
+    thread() { boss.model.play('spawn', 4.2); play3('growl_wraith', { volume: 0.7 }); },
     crumble() { play3('stone_crumble'); fx('stone', 1.4); },
     crack() { play3('ice_hit'); fx('ice', 1.6); },
     slam() { boss.model.play('slam', 1.4); drop = 0.7; },
