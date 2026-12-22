@@ -570,6 +570,7 @@ export function createPlayer(G) {
     }
     return clamp(t - margin, 0, len);
   }
+  function showBody(on) { if (model.bones) { model.bones.head.scale.setScalar(on ? 1 : 0.001); model.meshes.cape.visible = on; } } // first person hides the head and cape
   function updateCamera(dt) {
     dt = clamp(num(dt, 0), 0, 0.1);
     const inp = G.input, L = inp?.look, playing = !G.state || G.state === 'playing';
@@ -627,7 +628,7 @@ export function createPlayer(G) {
     if (Math.abs(camera.fov - fovNow) > 0.01) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
     const inside = pov > 0.6; model.object.visible = inside ? action?.kind !== 'dodge' : dist > 0.75; // never look through the inside of the hero
-    if (model.bones) { model.bones.head.scale.setScalar(inside ? 0.001 : 1); model.meshes.cape.visible = !inside; }
+    showBody(!inside);
     snapCam = false;
   }
 
@@ -664,7 +665,7 @@ export function createPlayer(G) {
     },
     update, updateCamera, takeDamage,
     /** Cutscenes: the hero stops what they are doing, stands still and faces p. */
-    hold(dt, p) { cancel(); stopTrail(); blocking = sprinting = false; lock = null; vel.x = vel.z = 0; physics.moveCharacter(body, dt); setYaw(dampAngle(yaw, Math.atan2(p.x - pos.x, p.z - pos.z), 8, dt)); syncModel(dt); model.object.visible = true; },
+    hold(dt, p) { cancel(); stopTrail(); blocking = sprinting = false; lock = null; vel.x = vel.z = 0; physics.moveCharacter(body, dt); setYaw(dampAngle(yaw, Math.atan2(p.x - pos.x, p.z - pos.z), 8, dt)); pov = 0; syncModel(dt); showBody(true); model.object.visible = true; },
     /** Moves the camera from where a cutscene left it to behind the hero, looking at enemy e. */
     takeCamera(e, seconds = 1.3) {
       const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z; cutPos.copy(camera.position); cutRot.copy(camera.quaternion); cutT = cutDur = seconds; pov = 0; follow.copy(pos); dist = zoom; fovNow = camera.fov;

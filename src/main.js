@@ -151,7 +151,10 @@ async function boot() {
     bossSeen = G.level; G.state = 'cutscene'; G.ui.show(null);
     cutscene.play(boss, () => { G.state = 'playing'; G.ui.show('hud'); G.ui.boss(boss); });
   });
-  E.on('boss:death', () => { bossDead = 4.5; G.ui.boss(null); G.audio.music(null); });
+  E.on('boss:death', ({ boss }) => {
+    G.ui.boss(null); G.audio.music(null); if (G.state !== 'playing') { bossDead = 4.5; return; } // both fell at once: no cutscene
+    G.state = 'cutscene'; G.ui.show(null); cutscene.play(boss, completeLevel, true);
+  });
   function completeLevel() {
     const pr = G.rpg.progress, i = G.levelIndex, last = i === LEVELS.length - 1;
     if (!pr.cleared.includes(i)) pr.cleared.push(i);
@@ -182,11 +185,11 @@ async function boot() {
       G.level.update?.(dt, G.time, G.player.pos);
       G.player.update(dt); G.enemies.update(dt);
       if (G.state === 'playing') { world.update(dt); objective(dt); }
-      G.vfx.update(dt); G.player.updateCamera(dt);
+      G.vfx.update(dt); if (G.state !== 'cutscene') G.player.updateCamera(dt);
       if (deadT > 0 && (deadT -= dt) <= 0) { G.input.unlock(); G.ui.show('death'); }
       if (bossDead > 0 && G.state === 'playing' && (bossDead -= dt) <= 0) completeLevel();
     } else if (G.state === 'cutscene') {
-      G.level.update?.(dt, G.time, G.player.pos); cutscene.update(dt); G.vfx.update(dt);
+      G.level.update?.(dt, G.time, G.player.pos); cutscene.update(dt); G.vfx.update(dt * cutscene.speed);
     } else if (s === 'menu' && menu) {
       const a = Math.sin(G.time * 0.12) * 0.35 + 0.25, wide = innerWidth > 900;
       G.camera.fov = 38; G.camera.updateProjectionMatrix();

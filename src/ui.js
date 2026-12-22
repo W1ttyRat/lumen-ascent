@@ -538,7 +538,7 @@ export function createUi(G) {
   E.on('levelup', ({ level }) => { const a = Object.values(rpg.abilities).find((q) => q.unlockLevel === level); banner(`Level ${level}`, a ? `${a.name} unlocked. Press ${a.key} to use it.` : 'Life, energy and attack increased'); });
   E.on('checkpoint', () => toast('Beacon lit. Progress saved.', 'good'));
   E.on('boss:phase', ({ phase }) => { H.boss.classList.toggle('enraged', phase >= 3); replay(H.boss, 'pulse'); });
-  E.on('boss:death', ({ boss: b }) => { ui.boss(null); banner(`${b?.name || 'The guardian'} has fallen`, ''); });
+  E.on('boss:death', () => ui.boss(null));
   E.on('enemy:hit', ({ enemy }) => {
     replay(H.cross, 'hit'); if (!enemy || enemy.isBoss || boss) return;
     if (enemy !== target) { target = enemy; H.targetName.textContent = `${enemy.name || cap(enemy.type || 'enemy')}, level ${enemy.level || 1}`; hide('tg', H.target, false); }

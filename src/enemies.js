@@ -1005,6 +1005,7 @@ export function createEnemies(G) {
       const d = e.pos.distanceTo(G.player.pos);
       e.model.object.visible = d < HIDE_DIST;
       if (!e.alive) { updateCorpse(e, dt); if (list[i] === e && d < SLEEP_DIST) { physicsStep(e, dt); sync(e); guard('model update', () => e.model.update(dt)); } continue; }
+      if (G.state === 'cutscene') continue; // the living hold still
       if (d > SLEEP_DIST && !e.active) { if (!e.asleep) { e.asleep = true; if (e.state !== 'idle' && e.state !== 'dormant') hardReset(e); } continue; }
       e.asleep = false;
       if (e.poiseT > 0) e.poiseT -= dt; else if (e.poise < e.maxPoise && e.state !== 'stagger') e.poise = Math.min(e.maxPoise, e.poise + e.maxPoise * 0.35 * dt);
@@ -1016,7 +1017,8 @@ export function createEnemies(G) {
       sync(e);
       e.lodT += dt; if (d < 40 || e.lodT > 0.045) { const step = e.lodT; e.lodT = 0; guard('model update', () => { e.model.setLocomotion(e.atk || e.state === 'stagger' ? 0 : e.speed); e.model.update(step); }); }
     }
-    updateZones(dt); updateWaves(dt); updateProjectiles(dt); updateBars(dt);
+    if (G.state !== 'cutscene') { updateZones(dt); updateWaves(dt); updateProjectiles(dt); }
+    updateBars(dt);
   }
 
   return {
