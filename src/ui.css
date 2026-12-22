@@ -231,7 +231,7 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 #ui .ab kbd { position: absolute; left: 50%; bottom: -.7rem; transform: translateX(-50%); text-shadow: none; }
 #ui .ab.poor .ic { color: #75808a; filter: none; } #ui .ab.locked .ic { color: #4c565e; filter: none; inset: 1rem; } #ui .ab.locked .bx { opacity: .75; } #ui .ab .need { position: absolute; left: 0; right: 0; top: -1.5rem; text-align: center; font-size: .9rem; color: var(--ash); white-space: nowrap; }
 #ui .ab.ready .bx { animation: ready .5s ease-out; } @keyframes ready { 0% { box-shadow: 0 0 0 0 #fff; border-color: #fff; } 100% { box-shadow: 0 0 1.6rem .6rem transparent; } }
-#ui .ab.pot { width: 3.5rem; height: 3.5rem; margin-right: .7rem; } #ui .ab.pot .ic { color: #e5636a; inset: .65rem; filter: none; } #ui .ab.pot .ct { position: absolute; right: .25rem; top: .05rem; font-size: 1.05rem; } #ui .ab.pot.empty .ic { color: #59636b; }
+#ui .ab.pot { width: 3.5rem; height: 3.5rem; margin-right: .7rem; } #ui .ab.pot .ic { color: #e5636a; inset: .65rem; filter: none; } #ui .ab .ct { position: absolute; right: .25rem; top: .05rem; font-size: 1.05rem; } #ui .ab.pot.empty .ic { color: #59636b; }
 
 #ui .top { position: absolute; left: 50%; top: 1.2rem; transform: translateX(-50%); width: 34rem; display: flex; flex-direction: column; align-items: center; }
 #ui .compass { position: relative; width: 30rem; height: 2.4rem; overflow: hidden; -webkit-mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); background: linear-gradient(180deg, rgb(4 7 10 / .55), transparent); }

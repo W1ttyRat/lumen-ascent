@@ -70,7 +70,7 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
   const s = mk(); const at = enemy(0, 0, 1.5), hit = (o = {}) => s.p.takeDamage(20, { attacker: at, dir: V(0, 0, -1), knockback: 2, ...o });
   s.held.add('forward'); s.press('dodge'); s.step(DT); s.held.clear(); ok(hit() === 'dodged', 'i-frame'); s.step(0.28); ok(hit() === 'dodged', 'i-frame .3'); s.step(0.1); ok(hit() === 'hit', 'i-frames over'); ok(s.p.pos.z > 3, 'dodge distance'); ok(hit() === 'dodged', 'hurt i-frames'); s.step(1.5);
   s.p.restore(); const hp = s.p.hp; s.held.add('block'); s.press('block'); s.step(0.1); s.p.yaw = 0; ok(hit() === 'parried', 'parry'); ok(s.p.hp === hp && s.count('player:parry') === 1, 'no damage'); s.step(1);
-  ok(s.p.blocking, 'blocks again'); s.p.yaw = 0; const st = s.p.stamina; ok(hit() === 'blocked', 'held block is no parry'); ok(s.p.stamina < st && s.p.hp < hp && s.p.hp > hp - 5, 'block cost'); s.step(0.5);
+  ok(s.p.blocking, 'blocks again'); s.p.yaw = 0; const st = s.p.stamina; ok(hit() === 'blocked', 'held block is no parry'); ok(s.p.stamina < st && s.p.hp < hp && s.p.hp > hp - 20, 'block cost'); s.step(0.5);
   ok(hit({ dir: V(0, 0, 1) }) === 'hit', 'from behind'); s.step(1.5); s.p.yaw = 0; ok(hit({ unblockable: true }) === 'hit', 'unblockable'); s.step(1.5); s.p.restore(); s.p.stamina = 3; s.step(DT); s.p.yaw = 0; s.p.stamina = 3; const h2 = s.p.hp; ok(hit({ heavy: true }) === 'blocked' && h2 - s.p.hp > 5, 'guard break'); s.held.clear(); s.step(2);
   s.p.takeDamage(NaN, {}); s.step(0.5); ok(Number.isFinite(s.p.hp), 'NaN damage safe');
 }
@@ -106,9 +106,10 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
 }
 { // ability upgrades: more waves, an arrow, bursts, a shield that ends with a bang
   const s = mk(), A = s.G.rpg; A.gold = 1e5; A.level = 10; A.addGold(0); A.upgradeAbility('wave'); const use = (k, sec = 1) => { s.p.restore(); s.press(k); s.step(sec); }; const e = enemy(0, 0, 9); s.E.list.push(e);
-  A.level = 9; A.addXp(1e5); use('ability1', 2); ok(s.E.dmg.length === (A.abilities.wave.rank ? 2 : 1), 'rank 1 throws two waves ' + s.E.dmg.length);
-  A.upgradeAbility('wave'); if (A.abilities.wave.rank < 2) A.upgradeAbility('wave'); s.E.dmg.length = 0; use('ability1', 2); ok(s.E.dmg.length === 3, 'three waves curve in ' + s.E.dmg.length);
-  A.upgradeAbility('wave'); s.E.dmg.length = 0; use('ability1', 4); ok(A.abilities.wave.rank === 3 && s.E.dmg.length >= 4, 'they come back ' + s.E.dmg.length); ok(!A.upgradeAbility('wave'), 'three ranks at most');
+  A.level = 9; A.addXp(1e5); use('ability1', 2); ok(A.abilities.wave.rank === 1 && s.E.dmg.length === 1 && s.p.waveCharges === 1, 'rank 1: one wave per cast, a charge left');
+  s.press('ability1'); s.step(0.7); s.press('ability1'); s.step(0.7); ok(s.p.waveCharges === 0 && s.count('player:ability') === 2, 'two charges, no third'); s.step(A.abilities.wave.cooldown); ok(s.p.waveCharges === 1, 'refills one at a time'); s.step(A.abilities.wave.cooldown); ok(s.p.waveCharges === 2, 'full again');
+  A.upgradeAbility('wave'); if (A.abilities.wave.rank < 2) A.upgradeAbility('wave'); s.E.dmg.length = 0; use('ability1', 2); ok(s.E.dmg.length === 1, 'one wide wave ' + s.E.dmg.length);
+  A.upgradeAbility('wave'); s.E.dmg.length = 0; use('ability1', 4); ok(A.abilities.wave.rank === 3 && s.E.dmg.length === 2, 'it comes back ' + s.E.dmg.length); ok(!A.upgradeAbility('wave'), 'three ranks at most');
   s.E.dmg.length = 0; use('ability4', 1.5); ok(s.E.dmg.length === 1 && s.p.cooldowns.arrow > 10, 'arrow hits once, long cooldown');
   A.upgradeAbility('nova'); s.E.rad.length = 0; use('ability2', 2); ok(s.E.rad.length === 2, 'two bursts'); A.upgradeAbility('aegis'); s.E.rad.length = 0; use('ability3', 0.6); ok(s.p.shield > 0 && !s.E.rad.length, 'shield up'); s.step(14); ok(s.E.rad.length === 1, 'shield ends with a burst ' + s.E.rad.length);
 }

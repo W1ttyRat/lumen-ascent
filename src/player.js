@@ -34,7 +34,8 @@ export function createPlayer(G) {
   const body = { pos: V(), vel: V(), radius: RADIUS, height: HEIGHT, onGround: false, ground: null, coyote: 0, flying: false, hitWall: false, landSpeed: 0 };
   const { pos, vel } = body;
   const respawnPoint = { pos: V(), yaw: 0 };
-  const cooldowns = { wave: 0, nova: 0, aegis: 0, arrow: 0 };
+  const cooldowns = { wave: 0, nova: 0, aegis: 0, arrow: 0 }; let waveUsed = 0; // spent wave charges; the cooldown brings them back one at a time
+  const waveMax = () => (G.rpg.abilities?.wave?.rank > 0 ? 2 : 1);
 
   // ---- state
   let yaw = 0, hp = 100, energy = 50, stamina = 100, shield = 0, alive = true;
@@ -56,8 +57,7 @@ export function createPlayer(G) {
   const maxHp = () => num(stats().maxHp, 100), maxEnergy = () => num(stats().maxEnergy, 50), maxStamina = () => num(stats().maxStamina, 100);
   const speedMul = () => { const s = num(stats().speed, 1); return clamp(s > 3 ? s / RUN : s, 0.5, 1.6); };
   const lifesteal = () => { const s = num(stats().lifesteal, 0); return s > 1 ? s / 100 : s; };
-  /** Number floating off the hero, or a few metres ahead in first person. */
-  const popup = (n, kind) => { center(c); if (pov > 0.5) { c.x += Math.sin(camYaw) * 4; c.z += Math.cos(camYaw) * 4; } G.vfx?.damageNumber?.(c, n, { kind }); };
+  const popup = (n, kind) => { center(c); G.vfx?.damageNumber?.(c, n, { kind }); };
   const say = (text) => events.emit('toast', { text, kind: 'warn' });
 
   // ---- visuals from equipment / skin
@@ -102,7 +102,7 @@ export function createPlayer(G) {
 
   // ---- helpers
   const enemyList = () => G.enemies?.list || [];
-  const valid = (e) => !!e && e.alive !== false && e.hp > 0;
+  const valid = (e) => !!e && e.alive !== false && e.hp > 0 && !e.hidden;
   const setYaw = (v) => { yaw = wrapAngle(v); };
   const surface = () => body.ground?.surface || (body.ground ? 'stone' : SURFACES[G.levelIndex] || 'stone');
   const spend = (n) => { stamina = Math.max(0, stamina - n); staminaDelay = 0.7; if (stamina <= 0) exhausted = true; };
@@ -131,7 +131,7 @@ export function createPlayer(G) {
   }
   const yawTo = (e) => Math.atan2(e.pos.x - pos.x, e.pos.z - pos.z);
   function aimYaw(range, cone) {
-    const base = wish.lengthSq() > 0.05 && pov < 0.5 ? Math.atan2(wish.x, wish.z) : camYaw;
+    const base = wish.lengthSq() > 0.05 ? Math.atan2(wish.x, wish.z) : camYaw;
     let t = findTarget(range, base, cone);
     if (!t && wish.lengthSq() <= 0.05) t = findTarget(range, yaw, cone);
     act.target = t;
@@ -189,10 +189,10 @@ export function createPlayer(G) {
   function tryAbility(id) {
     const ab = G.rpg.abilities?.[id]; if (!ab) return false;
     if (!ab.unlocked) { say(`${ab.name} unlocks at level ${ab.unlockLevel}`); return true; }
-    if (cooldowns[id] > 0) return false;
+    if (id === 'wave' ? waveUsed >= waveMax() : cooldowns[id] > 0) return false;
     if (energy < ab.cost) { say('Not enough energy'); return true; }
     const aims = id === 'wave' || id === 'arrow', target = aims ? aimYaw(id === 'arrow' ? 42 : 24, 1.1) : yaw, t = aims ? act.target : null;
-    energy -= ab.cost; cooldowns[id] = ab.cooldown;
+    energy -= ab.cost; if (id !== 'wave' || !waveUsed++) cooldowns[id] = ab.cooldown;
     begin(id === 'nova' ? 'nova' : 'cast', 'ability', id === 'nova' ? 0.7 : id === 'arrow' ? 0.75 : 0.5, target, t);
     act.id = id; blocking = false; combatT = 0;
     events.emit('player:ability', { id });
@@ -201,9 +201,7 @@ export function createPlayer(G) {
   function fireAbility(id) {
     const ab = G.rpg.abilities[id], mult = num(ab.mult, 1), r = ab.rank | 0, t = act.target;
     if (id === 'wave') {
-      if (!r) launch(id, t, 0, mult);
-      else if (r === 1) { launch(id, t, 0, mult * 0.7); after(0.22, () => launch(id, t, 0, mult * 0.7)); }
-      else for (const off of [0, -0.55, 0.55]) launch(id, t, off, mult * 0.62, r > 2);
+      launch(id, t, 0, r > 1 ? mult * 1.35 : mult, r > 2);
     } else if (id === 'arrow') {
       for (const off of r > 1 ? [0, -0.14, 0.14] : [0]) launch(id, t, off, mult * (off ? 0.45 : 1));
       G.vfx?.shake?.(0.2, 0.2);
@@ -224,10 +222,11 @@ export function createPlayer(G) {
   /** Sends a wave or an arrow toward the target, turned aside by off radians. Waves thrown aside curve back in on it. */
   function launch(id, t, off, mult, back = false) {
       const arrow = id === 'arrow', rank = G.rpg.abilities[id].rank | 0;
-      const w = { id, ...(arrow ? ARROW : WAVE), pos: center(V()), dir: V(), dist: 0, mult, hit: new Set(), aimed: arrow, home: !arrow && off ? t : null, back, returning: false, pierce: !arrow || rank > 0, blast: arrow && rank > 2, fx: G.vfx?.projectile?.(arrow ? 'dawnarrow' : 'lumenwave', { color }) };
+      const w = { id, ...(arrow ? ARROW : WAVE), pos: center(V()), dir: V(), dist: 0, mult, hit: new Set(), aimed: arrow, back, returning: false, pierce: !arrow || rank > 0, blast: arrow && rank > 2, fx: G.vfx?.projectile?.(arrow ? 'dawnarrow' : 'lumenwave', { color }) };
       if (valid(t)) { w.dir.copy(t.pos).setY(t.pos.y + t.height * 0.5).sub(w.pos).normalize(); w.aimed = arrow || Math.abs(w.dir.y) > 0.12; if (!w.aimed) w.dir.setY(0).normalize(); } else w.dir.set(Math.sin(yaw), 0, Math.cos(yaw));
       if (!Number.isFinite(w.dir.x) || w.dir.lengthSq() < 0.5) w.dir.set(Math.sin(yaw), 0, Math.cos(yaw));
       if (off) w.dir.applyAxisAngle(UP, off);
+      if (!arrow && rank > 1) { w.radius *= 1.7; w.fx?.object?.scale.multiplyScalar(1.7); }
       face(w); w.fx?.setPosition(w.pos); waves.push(w);
   }
   function face(w) { if (w.fx?.object) { w.fx.object.rotation.order = 'YXZ'; w.fx.object.rotation.set(-Math.asin(clamp(w.dir.y, -1, 1)), Math.atan2(w.dir.x, w.dir.z), 0); } }
@@ -244,7 +243,6 @@ export function createPlayer(G) {
     outer: for (let i = waves.length - 1; i >= 0; i--) {
       const w = waves[i]; let left = w.speed * dt;
       if (w.returning) { center(d).sub(w.pos); if (d.length() < 1.2) { w.back = false; w.blast = false; endWave(i, false); continue; } w.dir.copy(d).normalize(); face(w); }
-      else if (valid(w.home)) { d.copy(w.home.pos).setY(w.pos.y).sub(w.pos); const off = wrapAngle(Math.atan2(d.x, d.z) - Math.atan2(w.dir.x, w.dir.z)); w.dir.applyAxisAngle(UP, clamp(off, -3.2 * dt, 3.2 * dt)); face(w); }
       while (left > 1e-6) {
         const s = Math.min(left, 0.45); left -= s;
         const hit = !w.returning && physics.raycast(w.pos, w.dir, s + 0.35);
@@ -257,7 +255,7 @@ export function createPlayer(G) {
           if (!valid(e) || w.hit.has(e)) continue;
           if (Math.hypot(e.pos.x - w.pos.x, e.pos.z - w.pos.z) > w.radius + (e.radius || 0.5)) continue;
           if (w.pos.y < e.pos.y - 0.9 || w.pos.y > e.pos.y + (e.height || 1.8) + 0.9) continue;
-          w.hit.add(e); if (e === w.home) w.home = null; G.enemies.damage(e, w.mult, { knockback: w.knock, dir: w.dir.clone(), kind: 'wave', stagger: w.stagger }); G.vfx?.shake?.(w.id === 'arrow' ? 0.22 : 0.08, 0.12);
+          w.hit.add(e); G.enemies.damage(e, w.mult, { knockback: w.knock, dir: w.dir.clone(), kind: 'wave', stagger: w.stagger }); G.vfx?.shake?.(w.id === 'arrow' ? 0.22 : 0.08, 0.12);
           if (!w.pierce) { endWave(i, true); continue outer; } if (w.blast) { G.vfx?.burst?.('nova', w.pos, { color, scale: 0.6 }); G.enemies.damageInRadius?.({ pos: w.pos, radius: 3.4, mult: w.mult * 0.45, knockback: 7, kind: 'nova' }); }
         }
         if (w.dist >= w.range) { endWave(i, false); continue outer; }
@@ -316,7 +314,7 @@ export function createPlayer(G) {
       }
       const cost = o.heavy ? COST.blockHeavy : COST.block;
       const held = stamina >= cost * 0.5; spend(cost); blocked = true;
-      if (held) { dmg *= o.heavy ? 0.3 : 0.12; kb *= 0.4; } else { dmg *= 0.6; exhausted = true; }
+      if (held) { dmg *= o.heavy ? 0.6 : 0.4; kb *= 0.4; } else { dmg *= 0.8; exhausted = true; }
       c.copy(pos).addScaledVector(d, -0.6).setY(pos.y + 1.2); G.vfx?.burst?.('spark', c, {});
       if (!held) interrupt(0.8, 'hit'); // guard break
     }
@@ -348,7 +346,7 @@ export function createPlayer(G) {
     model.object.position.copy(pos); model.object.rotation.y = yaw;
     if (alive) {
       const p = syncModel.p || (syncModel.p = {});
-      p.grounded = body.onGround || airT < 0.08; p.vy = vel.y; p.climbing = climbing; p.climbPhase = climbPhase; p.blocking = blocking; p.sprinting = sprinting; p.ready = pov > 0.4;
+      p.grounded = body.onGround || airT < 0.08; p.vy = vel.y; p.climbing = climbing; p.climbPhase = climbPhase; p.blocking = blocking; p.sprinting = sprinting;
       model.setPose?.(p);
       const sp = climbing || mantle.on ? 0 : Math.hypot(vel.x, vel.z);
       // second argument: travel direction relative to the facing, for strafing while locked on or blocking
@@ -462,6 +460,7 @@ export function createPlayer(G) {
     iframes = tick(iframes, dt); grace = tick(grace, dt); stun = tick(stun, dt); stunImmune = tick(stunImmune, dt); rootT = tick(rootT, dt); updateBurn(dt); if (!alive) return; pushT = tick(pushT, dt); climbCd = tick(climbCd, dt); potionCd = tick(potionCd, dt); slowT = tick(slowT, dt); staminaDelay = tick(staminaDelay, dt);
     attackBuf = tick(attackBuf, dt); heavyBuf = tick(heavyBuf, dt); jumpBuf = tick(jumpBuf, dt); dodgeBuf = tick(dodgeBuf, dt); abilityBuf = tick(abilityBuf, dt); combatT += dt;
     for (const id in cooldowns) cooldowns[id] = tick(cooldowns[id], dt);
+    if (waveUsed && !cooldowns.wave && --waveUsed) cooldowns.wave = G.rpg.abilities.wave.cooldown;
     if (shield > 0) { shieldT -= dt; if (shieldT <= 0) { endShield(); shield = Math.max(0, shield - maxHp() * 0.5 * dt); } }
     energy = Math.min(maxEnergy(), energy + num(stats().energyRegen, 3) * dt);
     if (staminaDelay <= 0) stamina = Math.min(maxStamina(), stamina + num(stats().staminaRegen, 25) * (blocking ? 0.35 : 1) * dt);
@@ -562,7 +561,7 @@ export function createPlayer(G) {
       let lx = 0, lz = 0; const q = act.t / act.dur;
       if (q < 0.55) {
         let s = 2.4 * (0.4 + wl);
-        if (valid(act.target)) { const gap = Math.hypot(act.target.pos.x - pos.x, act.target.pos.z - pos.z) - (act.target.radius || 0.5) - RADIUS - (pov > 0.5 ? 1.2 : 0.75); s = clamp(gap / Math.max(0.08, (0.5 - q) * act.dur), 0, 9); }
+        if (valid(act.target)) { const gap = Math.hypot(act.target.pos.x - pos.x, act.target.pos.z - pos.z) - (act.target.radius || 0.5) - RADIUS - 0.75; s = clamp(gap / Math.max(0.08, (0.5 - q) * act.dur), 0, 9); }
         lx = Math.sin(act.yaw) * s; lz = Math.cos(act.yaw) * s;
         if (body.onGround && physics.groundAt(pos.x + Math.sin(act.yaw) * 0.8, pos.z + Math.cos(act.yaw) * 0.8, pos.y + 0.5, 0.2).y < pos.y - 1) lx = lz = 0; // never lunge off a ledge
       }
@@ -573,7 +572,6 @@ export function createPlayer(G) {
     if (!busy || busy === 'drink') {
       if (valid(lock) && !sprinting && body.onGround) setYaw(dampAngle(yaw, yawTo(lock), 14, dt));
       else if (blocking) { const t = findTarget(6, camYaw, 2.6); setYaw(dampAngle(yaw, t ? yawTo(t) : camYaw, 14, dt)); }
-      else if (pov > 0.5) setYaw(dampAngle(yaw, camYaw, 20, dt)); // first person: the body faces where you look
       else if (moving) setYaw(dampAngle(yaw, Math.atan2(wish.x, wish.z), body.onGround ? 15 : 8, dt));
     }
 
@@ -614,7 +612,7 @@ export function createPlayer(G) {
 
   // ---- camera
   let camYaw = 0, camPitch = 0.22, zoom = 4.7, zoomT = 4.7, dist = 4.7, snapCam = true, fovBase = camera.fov || 60, fovNow = fovBase, idleLook = 9, shoulder = 0.5;
-  let wantPov = true, lean = 0, pov = 0, cutT = 0, cutDur = 1; // pov: 0 third person .. 1 first person (boss fights); cutT: time left of the move out of a cutscene
+  let cutT = 0, cutDur = 1; // time left of the move out of a cutscene
   const eye = V(), cutPos = V(), cutRot = new THREE.Quaternion(), eyeRot = new THREE.Quaternion();
   const follow = V(), head = V(), pivot = V(), view = V(), ray = V(), side = V();
   /** Free distance from `from` along unit `dir`, with a margin. */
@@ -628,23 +626,19 @@ export function createPlayer(G) {
     }
     return clamp(t - margin, 0, len);
   }
-  function showBody(on) { if (model.bones) { model.bones.head.scale.setScalar(on ? 1 : 0.001); model.meshes.cape.visible = on; } } // first person hides the head and cape
   function updateCamera(dt) {
     dt = clamp(num(dt, 0), 0, 0.1);
     const inp = G.input, L = inp?.look, playing = !G.state || G.state === 'playing';
     const lx = playing && L ? num(L.x, 0) : 0, ly = playing && L ? num(L.y, 0) : 0;
     idleLook = lx || ly ? 0 : idleLook + dt;
     const fight = alive && !climbing && !mantle.on && !!G.enemies?.boss?.active && G.enemies.boss.alive;
-    if (playing && inp?.wheel) { // in a boss fight the wheel first steps out of first person, and back in from the closest zoom
-      if (fight && wantPov && inp.wheel > 0) wantPov = false; else if (fight && zoomT <= 2.6 && inp.wheel < 0) wantPov = true;
-      else zoomT = clamp(zoomT + inp.wheel * 0.7, 2.6, 9);
-    }
+    if (playing && inp?.wheel) zoomT = clamp(zoomT + inp.wheel * 0.7, 2.6, 9);
     zoom = damp(zoom, zoomT, 10, dt);
-    let want = zoom;
+    let want = zoom; if (fight && !valid(lock)) want += 1.4; // room to see the boss
     if (valid(lock) && alive) {
       const dx = lock.pos.x - pos.x, dz = lock.pos.z - pos.z, h = Math.hypot(dx, dz), dy = lock.pos.y + (lock.height || 1.8) * 0.5 - (pos.y + 1.4);
       if (h > 0.6) camYaw = dampAngle(camYaw, Math.atan2(dx, dz), 7, dt);
-      camPitch = damp(camPitch, clamp((pov > 0.5 ? 0.1 : 0.24) - Math.atan2(dy, Math.max(h, 2)) * (pov > 0.5 ? 0.8 : 0.55), -0.5, 0.75), 5, dt);
+      camPitch = damp(camPitch, clamp(0.24 - Math.atan2(dy, Math.max(h, 2)) * 0.55, -0.5, 0.75), 5, dt);
       want += clamp(((lock.height || 1.8) - 2) * 0.55, 0, 2.4);
     } else {
       camYaw = wrapAngle(camYaw - lx); camPitch = clamp(camPitch + ly, -1.0, 1.3);
@@ -675,18 +669,14 @@ export function createPlayer(G) {
     const floor = physics.heightAt(camera.position.x, camera.position.z) + 0.3; if (camera.position.y < floor) camera.position.y = floor;
     aim.copy(pivot).addScaledVector(view, 6); // look past the hero so the clamp above never flips the view
     camera.up.copy(UP); camera.lookAt(aim);
-    // boss fights: once the camera is behind the hero it moves on into first person
-    if (snapCam) { pov = cutT = 0; wantPov = true; } else if (cutT > 0) cutT = Math.max(0, cutT - dt); else pov = clamp(pov + (fight && wantPov ? dt / 0.9 : -dt / 0.6), 0, 1);
-    const pk = smoothstep(0, 1, pov);
-    if (pk > 0) { lean = damp(lean, sprinting ? 0.5 : 0, 9, dt); eye.copy(follow).y += 1.66; eye.x += Math.sin(camYaw) * lean; eye.z += Math.cos(camYaw) * lean; camera.position.lerp(eye, pk); }
+    cutT = snapCam ? 0 : Math.max(0, cutT - dt);
     if (cutT > 0) { const k = smoothstep(0, 1, 1 - cutT / cutDur); camera.position.lerpVectors(cutPos, eye.copy(camera.position), k); camera.position.y += Math.sin(Math.PI * k) * 1.2; camera.quaternion.slerpQuaternions(cutRot, eyeRot.copy(camera.quaternion), k); }
     const sh = G.vfx?.shakeOffset; if (sh && G.settings?.shake !== false && Number.isFinite(sh.x + sh.y + sh.z)) camera.position.add(sh);
-    const fov = fovBase + (sprinting && Math.hypot(vel.x, vel.z) > RUN ? 7 : action?.kind === 'dodge' ? 3 : 0) + pk * 12;
+    const fov = fovBase + (sprinting && Math.hypot(vel.x, vel.z) > RUN ? 7 : action?.kind === 'dodge' ? 3 : 0);
     fovNow = snapCam ? fovBase : damp(fovNow, fov, 6, dt);
     if (Math.abs(camera.fov - fovNow) > 0.01) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
-    const inside = pov > 0.6; model.object.visible = inside ? action?.kind !== 'dodge' : dist > 0.75; // never look through the inside of the hero
-    showBody(!inside);
+    model.object.visible = dist > 0.75; // never look through the inside of the hero
     snapCam = false;
   }
 
@@ -703,6 +693,7 @@ export function createPlayer(G) {
   ];
 
   const api = {
+    get waveCharges() { return waveMax() - waveUsed; }, get waveMax() { return waveMax(); },
     pos, vel, body, model, cooldowns, respawnPoint, radius: RADIUS, height: HEIGHT,
     get yaw() { return yaw; }, set yaw(v) { setYaw(num(v, yaw)); },
     get hp() { return hp; }, set hp(v) { hp = clamp(num(v, hp), 0, maxHp()); }, get maxHp() { return maxHp(); },
@@ -723,10 +714,12 @@ export function createPlayer(G) {
     },
     update, updateCamera, takeDamage, burn, mire() { slowT = Math.max(slowT, 0.25); }, pull(x, z) { pullX += x; pullZ += z; },
     /** Cutscenes: the hero stops what they are doing, stands still and faces p. */
-    hold(dt, p) { cancel(); stopTrail(); blocking = sprinting = false; lock = null; vel.x = vel.z = 0; physics.moveCharacter(body, dt); setYaw(dampAngle(yaw, Math.atan2(p.x - pos.x, p.z - pos.z), 8, dt)); pov = 0; syncModel(dt); showBody(true); model.object.visible = true; },
+    hold(dt, p) { cancel(); stopTrail(); blocking = sprinting = false; lock = null; vel.x = vel.z = 0; physics.moveCharacter(body, dt); setYaw(dampAngle(yaw, Math.atan2(p.x - pos.x, p.z - pos.z), 8, dt)); syncModel(dt); model.object.visible = true; },
+    /** The finisher moves the hero by hand. */
+    puppet(dt, at, y) { action = null; stopTrail(); blocking = sprinting = false; lock = null; pos.copy(at); vel.set(0, 0, 0); body.onGround = true; airT = 0; setYaw(y); syncModel(dt); model.object.visible = true; },
     /** Moves the camera from where a cutscene left it to behind the hero, looking at enemy e. */
     takeCamera(e, seconds = 1.3) {
-      const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z; cutPos.copy(camera.position); cutRot.copy(camera.quaternion); cutT = cutDur = seconds; pov = 0; follow.copy(pos); dist = zoom; fovNow = camera.fov;
+      const dx = e.pos.x - pos.x, dz = e.pos.z - pos.z; cutPos.copy(camera.position); cutRot.copy(camera.quaternion); cutT = cutDur = seconds; follow.copy(pos); dist = zoom; fovNow = camera.fov;
       setYaw(Math.atan2(dx, dz)); camYaw = yaw; camPitch = clamp(-Math.atan2(e.height * 0.5 - 1.6, Math.hypot(dx, dz)), -0.45, 0.1);
     },
     heal(n) {
@@ -735,7 +728,7 @@ export function createPlayer(G) {
     },
     kill: die,
     /** Full hp / energy / stamina, cooldowns cleared; does not move the hero. */
-    restore() { maxHpSeen = maxHp(); hp = maxHpSeen; energy = maxEnergy(); stamina = maxStamina(); shield = 0; exhausted = false; for (const k in cooldowns) cooldowns[k] = 0; alive = true; },
+    restore() { maxHpSeen = maxHp(); hp = maxHpSeen; energy = maxEnergy(); stamina = maxStamina(); shield = 0; exhausted = false; for (const k in cooldowns) cooldowns[k] = 0; waveUsed = 0; alive = true; },
     refreshVisuals,
     dispose() { for (const f of offs) f(); clearWaves(); trail?.dispose?.(); G.scene.remove(model.object); if (marker) { G.scene.remove(marker); marker.material.dispose(); } model.dispose?.(); },
   };

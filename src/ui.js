@@ -144,7 +144,7 @@ export function createUi(G) {
   /* ================================================================ HUD */
   add('letterbox').innerHTML = '<p><kbd>Space</kbd> Skip</p>';
   const hud = add('hud'); hud.hidden = true;
-  const abHtml = (id) => { const a = rpg.abilities[id]; return `<div class="ab" data-ab="${id}"><span class="need">Level ${a.unlockLevel}</span><div class="bx">${ic(a.icon || 'star')}<div class="cd"></div><div class="sec"></div></div><kbd>${esc(a.key)}</kbd></div>`; };
+  const abHtml = (id) => { const a = rpg.abilities[id]; return `<div class="ab" data-ab="${id}"><span class="need">Level ${a.unlockLevel}</span><div class="bx">${ic(a.icon || 'star')}<div class="cd"></div><div class="sec"></div><div class="ct"></div></div><kbd>${esc(a.key)}</kbd></div>`; };
   const bearings = []; const DIR = { 0: 'N', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 225: 'SW', 270: 'W', 315: 'NW' }, DEG = 30 / 150; // rem per degree
   for (let d = -180; d <= 540; d += 15) { const n = DIR[((d % 360) + 360) % 360]; bearings.push(`<span class="${n ? '' : 't'}" style="left:${(d * DEG).toFixed(2)}rem">${n || ''}</span>`); }
   hud.innerHTML = `
@@ -168,14 +168,14 @@ export function createUi(G) {
     boss: $('.bossbar'), bossName: $('.bossbar h3'), bossFill: $('.bossbar .fill'), bossGhost: $('.bossbar .ghost'), bossBar: $('.bossbar .bar'), target: $('.target'), targetName: $('.target span'), targetFill: $('.target .fill'),
     points: $('.points'), lvl: $('.lvl b'), ring: $('.xpring'), hp: $('.hp .fill'), ghost: $('.hp .ghost'), shield: $('.hp .shield'), hpVal: $('.hp .val'), en: $('.en .fill'), enBar: $('.bar.en'), st: $('.st .fill'),
     pot: $('.pot'), potN: $('.pot .ct'), prompt: $('.prompt'), promptText: $('.prompt span'),
-    ab: Object.fromEntries(['wave', 'nova', 'aegis', 'arrow'].map((id) => { const e = $(`[data-ab=${id}]`); return [id, { el: e, cd: $('.cd', e), sec: $('.sec', e), need: $('.need', e) }]; })),
+    ab: Object.fromEntries(['wave', 'nova', 'aegis', 'arrow'].map((id) => { const e = $(`[data-ab=${id}]`); return [id, { el: e, cd: $('.cd', e), sec: $('.sec', e), ct: $('.ct', e), need: $('.need', e) }]; })),
   };
   const shown = new Map(); // key -> last value written to the DOM
   const put = (key, v, fn) => { if (shown.get(key) !== v) { shown.set(key, v); fn(v); } };
   const scale = (key, el, f) => put(key, Math.round(clamp(f || 0) * 500) / 500, (v) => { el.style.transform = `scaleX(${v})`; });
   const text = (key, el, t) => put(key, t, (v) => { el.textContent = v; });
   const hide = (key, el, h) => put(key, !!h, (v) => { el.hidden = v; });
-  const replay = (el, cls) => { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); };
+  const replay = (el, cls) => { el.classList.remove(cls); void el.getBoundingClientRect(); el.classList.add(cls); clearTimeout(el.done); el.done = setTimeout(() => el.classList.remove(cls), 950); }; // left on, it would play again each time the hud comes back
 
   let rem = 16, boss = null, target = null, targetT = 0, slow = 0, wayPos = null, bossPos = null;
   const measure = () => { rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; };
@@ -220,11 +220,11 @@ export function createUi(G) {
     });
     text('pot', H.potN, String(rpg.potions)); put('potE', rpg.potions < 1, (v) => H.pot.classList.toggle('empty', v));
     for (const id in H.ab) {
-      const a = rpg.abilities[id], h = H.ab[id], left = Math.max(0, p.cooldowns?.[id] || 0);
+      const a = rpg.abilities[id], h = H.ab[id], n = id === 'wave' && p.waveMax > 1 ? p.waveCharges : 0, left = Math.max(0, p.cooldowns?.[id] || 0);
       put(id + 'l', !a.unlocked, (v) => { h.el.classList.toggle('locked', v); h.need.hidden = !v; });
       put(id + 'p', a.unlocked && p.energy < a.cost, (v) => h.el.classList.toggle('poor', v));
-      put(id + 'c', Math.ceil(clamp(left / a.cooldown) * 90) * 4, (v) => { h.cd.style.setProperty('--cd', v + 'deg'); });
-      const t = left > 0.05 ? (left < 1 ? left.toFixed(1) : String(Math.ceil(left))) : '';
+      put(id + 'c', Math.ceil(clamp(left / a.cooldown) * 90) * (n ? 0 : 4), (v) => { h.cd.style.setProperty('--cd', v + 'deg'); });
+      text(id + 'n', h.ct, n ? String(n) : ''); const t = !n && left > 0.05 ? (left < 1 ? left.toFixed(1) : String(Math.ceil(left))) : '';
       if (!t && shown.get(id + 't') && a.unlocked) replay(h.el, 'ready');
       text(id + 't', h.sec, t);
     }

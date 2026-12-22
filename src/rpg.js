@@ -30,11 +30,11 @@ const num = (v, a, b, d) => (typeof v === 'number' && Number.isFinite(v) ? clamp
 const int = (v, a, b, d) => Math.round(num(v, a, b, d));
 
 /** XP needed to go from `level` to the next one. */
-export const xpForLevel = (level) => 80 + 14 * level ** 2; // three or four levels per mountain, so the hero arrives about as strong as the boss
+export const xpForLevel = (level) => 160 + 20 * level ** 2; // two or three levels per mountain
 
 /* ------------------------------------------------------------------ enemies */
 /** mystery box odds; whatever is left over is an empty box */
-export const BOX = [['legendary', 0.04], ['epic', 0.1], ['rare', 0.18], ['potion', 0.12], ['gold', 0.2]];
+export const BOX = [['legendary', 0.04], ['epic', 0.1], ['rare', 0.18], ['potion', 0.17], ['gold', 0.26]];
 export const WAGER = { double: 0.42, jackpot: 0.02 };
 const LAST_LEVEL = 5; // index of the final level
 const ENEMIES = {
@@ -96,14 +96,14 @@ export const BRANCHES = [
   { id: 'warden', name: 'Warden', desc: 'Life, armour and potions' },
 ];
 const ABILITIES = [
-  { id: 'wave', name: 'Lumen Wave', key: '1', icon: 'wave', cost: 20, cooldown: 4, unlockLevel: 1, mult: 2.0, desc: 'Hurl a crescent of light that cuts through every enemy in its path.' },
+  { id: 'wave', name: 'Lumen Wave', key: '1', icon: 'wave', cost: 24, cooldown: 6, unlockLevel: 1, mult: 1.4, desc: 'Hurl a crescent of light that cuts through every enemy in its path.' },
   { id: 'nova', name: 'Radiant Nova', key: '2', icon: 'nova', cost: 35, cooldown: 11, unlockLevel: 2, mult: 2.6, desc: 'Burst with light, wounding all nearby enemies and throwing them back.' },
   { id: 'aegis', name: 'Aegis', key: '3', icon: 'shield', cost: 40, cooldown: 20, unlockLevel: 4, mult: 1, desc: 'Raise a shield of light that absorbs damage and restores some life.' },
-  { id: 'arrow', name: 'Dawn Arrow', key: '4', icon: 'arrow', cost: 30, cooldown: 16, unlockLevel: 3, mult: 4.2, desc: 'Loose one great arrow of light that strikes hard from far away.' },
+  { id: 'arrow', name: 'Dawn Arrow', key: '4', icon: 'arrow', cost: 35, cooldown: 20, unlockLevel: 3, mult: 3, desc: 'Loose one great arrow of light that strikes hard from far away.' },
 ];
 /** Gold upgrades of the three abilities, ranks 1 to 3. player.js reads abilities[id].rank. */
 export const UPGRADES = {
-  wave: ['Throws two waves, one after the other.', 'Throws three waves that spread out and curve in on your target.', 'The waves turn around and cut again on their way back.'],
+  wave: ['Holds two charges, so you can throw a second wave right away. They refill one at a time.', 'One far wider wave that hits a third harder.', 'The wave turns around and cuts again on its way back.'],
   nova: ['A second, weaker burst follows the first.', 'Every burst reaches a third further.', 'A third burst follows the second.'],
   aegis: ['The shield bursts when it ends and wounds everything close by.', 'A 40% stronger shield that heals twice as much.', 'Whoever hits the shield is hurt in return.'],
   arrow: ['The arrow flies on through everyone it hits.', 'Looses three arrows at once. The outer two are weaker.', 'Every arrow explodes where it strikes.'],

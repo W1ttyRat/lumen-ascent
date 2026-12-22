@@ -647,7 +647,6 @@ function locomotion(o, ph, v, dir, sp) {
   set3(o, 'rh', lerp(-0.31, -0.35, r), lerp(-0.28, -0.24 + 0.03 * c, r), lerp(0.05 + 0.1 * c, -0.06 + 0.13 * c, r)); set3(o, 'rd', lerp(-0.34, -0.8, r), lerp(-0.45, -0.3 + 0.08 * c2, r), lerp(0.8, -0.28 + 0.12 * c, r)); set3(o, 're', -0.7, -0.1, -1);
   o[O.two] = 0; o[O.cl] = lerp(0.4, 0.8, r); o[O.cr2] = 1; o[O.lw] = 0; set3(o, 'br', 0, 0, 0); set3(o, 'bp', 0, 0, 0);
 }
-const READY = mkPose({ rh: [-0.3, 0.16, 0.44], rd: [0.3, 0.72, 0.62], re: [-1, -0.7, -0.2], lh: [0.27, 0.06, 0.4], ld: [-0.4, 0.8, 0.4], le: [1, -0.7, 0] }); // first person: sword and hands held up into view
 function idlePose(o, t) { o.set(IDLE); const b = sin(t * 1.5), b2 = sin(t * 1.5 - 0.6), w = sin(t * 0.43); o[O.hp] += 0.012 * w - 0.018; o[O.hp + 1] += 0.004 * b; o[O.hr + 1] += 1.5 * w; o[O.hr + 2] += 1.4 + 0.8 * w; o[O.cr] += -1.2 * b; o[O.cr + 1] -= 1.5 * w; o[O.cr + 2] -= 1.2 + 0.8 * w; o[O.nr + 1] += 5 * sin(t * 0.31); o[O.nr] += 1.2 * b2; o[O.rh + 1] += 0.007 * b2; o[O.lh + 1] += 0.007 * b2; o[O.rd + 1] += 0.02 * b2; o[O.lh] += 0.004 * b; o[O.rh] -= 0.004 * b; }
 const IDLE = mkPose({ hr: [0, -10, 0], cr: [0, 6, 0], rh: [-0.33, -0.275, 0.05], rd: [-0.42, -0.62, 0.66], lh: [0.315, -0.28, 0.06], lf: [0.13, 0.07, 0.1], rf: [-0.14, 0.07, -0.07], lr: [0, 12, 0], rr: [0, -30, 0] });
 function climbPose(o, ph) { // hands & feet hold while the body rises, then reach
@@ -814,7 +813,6 @@ export function createHero(G = {}) {
       S0.speed = damp(S0.speed, S0.target, 11, dt); const v = S0.speed; let dd = (S0.dirT || 0) - S0.dir; dd = Math.atan2(sin(dd), cos(dd)); S0.dir += dd * (1 - exp(-10 * dt)); if (v < 0.15) S0.dir = S0.dirT || 0; S0.phase = (S0.phase + dt * v / strideOf(v)) % 1; S0.sprint = damp(S0.sprint, max(pose.sprinting ? 0.7 : 0, smoothstep(7, 9, v)), 8, dt);
       const mv = smoothstep(0.12, 1.1, v); idlePose(P, S0.t); if (mv > 0) { locomotion(Q, S0.phase, max(v, 0.5), S0.dir, S0.sprint * smoothstep(5, 7, v)); mix(P, Q, mv); }
       S0.block = damp(S0.block, pose.blocking ? 1 : 0, 16, dt); if (S0.block > 0.005) { const m = 1 - mv; mix(P, BLOCK, S0.block, 6, LOW0); mix(P, BLOCK, S0.block * m, 0, 6); mix(P, BLOCK, S0.block * m, LOW0); }
-      S0.ready = damp(S0.ready || 0, pose.ready ? 1 : 0, 9, dt); if (S0.ready > 0.005) { mix(P, READY, S0.ready * (1 - S0.block), O.rh, O.two); const up = S0.ready * S0.block; P[O.rh + 1] += 0.2 * up; P[O.lh + 1] += 0.12 * up; }
       S0.air = damp(S0.air, pose.grounded || pose.climbing ? 0 : 1, pose.grounded ? 20 : 13, dt); if (S0.air > 0.005) { S0.vy = damp(S0.vy, pose.vy || 0, 14, dt); const f = smoothstep(2.5, -5, S0.vy); Q.set(AIR_UP); mix(Q, AIR_DN, f); const w = sin(S0.t * 9) * f; Q[O.lh + 1] += 0.03 * w; Q[O.rh + 1] -= 0.025 * w; Q[O.lf + 2] += 0.04 * w; Q[O.rf + 2] -= 0.04 * w; mix(P, Q, S0.air); } else S0.vy = 0;
       S0.climb = damp(S0.climb, pose.climbing ? 1 : 0, 14, dt); if (S0.climb > 0.005) { climbPose(Q, pose.climbPhase || 0); mix(P, Q, S0.climb); }
       // one-shots
