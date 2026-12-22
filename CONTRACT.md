@@ -49,7 +49,7 @@ rpg.skills [{id,name,desc,maxRank,rank,requires,icon,branch}] ; rpg.learn(id)->b
 Abilities: 'wave' (key 1: Lumen Wave projectile), 'nova' (key 2: AoE knockback), 'aegis' (key 3: shield + heal), unlocked at start / level 2 / level 4. rpg.abilities {id:{id,name,desc,key,cost,cooldown,unlocked,unlockLevel,mult}} (skills modify them)
 Damage: rpg.playerDamage(mult)->{amount,crit} ; rpg.mitigate(rawDamage, attackerLevel)->number ; rpg.enemyStats(type base, level) -> {maxHp,damage,armor,xp,gold}
 rpg.skins [{id,name,color,unlocked,desc}] ; rpg.skin ; rpg.setSkin(id) (emits 'skin' {id}) ids: 'aurora'(cyan-teal), 'solar'(gold), 'void'(violet), 'crimson'(red; unlock L2 clear), 'prism'(rainbow; unlock game clear)
-rpg.progress {unlockedLevel:0..2, cleared:[]} ; rpg.save() ; rpg.load()->bool ; rpg.hasSave() ; rpg.reset() localStorage in try/catch. Autosaves on major changes.
+rpg.progress {unlockedLevel:0..4, cleared:[]} ; rpg.save() ; rpg.load()->bool ; rpg.hasSave() ; rpg.reset() localStorage in try/catch. Autosaves on major changes.
 ## src/ui.js + src/ui.css — `createUi(G) -> ui`, DOM overlay in #ui
 ui.show(screen) 'title'|'levelselect'|'loading'|'hud'|'pause'|'inventory'|'skills'|'settings'|'death'|'levelcomplete'|'victory'|null ; ui.current ; ui.setLoading(frac,text) ; ui.update(dt) ; ui.boss(enemy|null) ; ui.prompt(text|null) ; ui.toast(text,kind) ; ui.banner(title, subtitle) ; ui.objective(text) ; ui.levelSummary({name,time,kills,xp,gold})
 Reads G.player.{hp,energy,stamina,shield,cooldowns{id:secondsLeft}} and G.rpg. Damage numbers are vfx's.
@@ -71,7 +71,7 @@ enemy {type,name,model,pos,yaw,vel,hp,maxHp,level,alive,isBoss,state,height,radi
 Enemies damage the player only through G.player.takeDamage(rawAmount, {attacker, dir:Vector3, knockback, heavy, unblockable}) -> 'hit'|'blocked'|'parried'|'dodged'
 ## src/player.js — `createPlayer(G) -> player`
 player {pos (feet Vector3), vel, yaw, hp, energy, stamina, shield, alive, model, cooldowns, body} ; spawn(pos,yaw) ; update(dt) ; updateCamera(dt) ; takeDamage(...) ; heal(n) ; kill() ; restore()
-## src/levels/level1.js|level2.js|level3.js — `export function createLevel(G) -> level` (may be async)
+## src/levels/level1.js ... level5.js — `export function createLevel(G) -> level` (may be async)
 level { name, subtitle, group:Object3D, heightAt(x,z)->y, colliders[], climbs[], spawn:{pos,yaw}, bounds:{minX,maxX,minZ,maxZ}, killY, hazards:[{type:'lava'|'water'|'spikes', test(pos)->bool, dps, instakill?}],
  spawns:[{type,pos,level,patrol?:radius}], boss:{type,pos,level,trigger:{center:Vector3,radius}, arena:{center,radius}}, checkpoints:[{pos,radius}], chests:[{pos,yaw,tier}], potions:[{pos}],
  path:[{pos:Vector3, move:'walk'|'jump'|'climb'}] ordered route spawn->boss (used for objective marker AND by the automatic completability bot: a straight line between consecutive points must be traversable; 'jump' = jump at the previous point toward this one; 'climb' = previous point is at the wall's foot facing it, this one is ~1.2 m past the top edge),

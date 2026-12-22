@@ -1,6 +1,6 @@
 # Lumen Ascent
 
-A 3D action RPG that runs in the browser: three levels, nine enemy types, three bosses, levelling, loot, armour and glowing skins.
+A 3D action RPG that runs in the browser: five levels, fifteen enemy types, five bosses, levelling, loot, a gambling merchant, armour and glowing skins.
 
 ## Play
 Play online: https://w1ttyrat.github.io/lumen-ascent/
@@ -47,6 +47,7 @@ In the browser console, `__G` is the live game state. `__G.startLevel(1)` jumps 
 | Keys | `src/input.js` |
 | Hero look, skins, armour | `src/hero.js` |
 | Levels | `src/levels/` (run `npm run check` afterwards) |
+| Merchant odds | `BOX` and `WAGER` in `src/rpg.js` |
 | Menus and HUD | `src/ui.js`, `src/ui.css` |
 | Sky, light, post effects, quality settings | `src/render.js` |
 | Sound and music | `src/audio.js`, `src/bossmusic.js` |
@@ -55,7 +56,7 @@ In the browser console, `__G` is the live game state. `__G.startLevel(1)` jumps 
 ### Known issues and open work
 - Frame rate has not been measured on a real graphics card. Level 1 draws about 2 million triangles per frame including shadows, so culling shadows of small plants is a good first optimisation.
 - One fully white frame appeared once in an early effects test. The cause was not found.
-- The autopilot timed out before the boss on full runs of levels 2 and 3. It fell repeatedly at the pillar jumps in level 2 and chased an imp it could not see in level 3. The routes pass `npm run check`, and all three bosses have been beaten by the autopilot.
+- The autopilot timed out before the boss on full runs of levels 2 and 3. It fell repeatedly at the pillar jumps in level 2 and chased an imp it could not see in level 3. The routes pass `npm run check`, and the first three bosses have been beaten by the autopilot. Levels 4 and 5 have only been checked with the route bot and the simulated boss fights in the tests.
 - Difficulty is only tuned with the autopilot, not with real players.
 - Gamepad support is written but untested. There are no touch controls.
 - Levels 2 and 3 have 6 and 5 point lights, above the target of 4 in `CONTRACT.md`.

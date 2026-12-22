@@ -16,9 +16,11 @@ import { createCutscene } from './cutscene.js';
 import { createLevel as level1 } from './levels/level1.js';
 import { createLevel as level2 } from './levels/level2.js';
 import { createLevel as level3 } from './levels/level3.js';
+import { createLevel as level4 } from './levels/level4.js';
+import { createLevel as level5 } from './levels/level5.js';
 import { clamp, noise2 } from './util.js';
 
-const LEVELS = [level1, level2, level3];
+const LEVELS = [level1, level2, level3, level4, level5];
 const SETTINGS_KEY = 'lumen-ascent-settings';
 const frame = () => new Promise((r) => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); });
 
@@ -132,6 +134,7 @@ async function boot() {
   E.on('ui:startlevel', ({ index }) => { if (index <= G.rpg.progress.unlockedLevel) startLevel(index); });
   E.on('ui:resume', resume); E.on('ui:closepanel', resume); E.on('ui:pause', pause);
   E.on('ui:quit', () => { G.rpg.save(); toMenu(); });
+  E.on('ui:merchant', () => togglePanel('merchant'));
   E.on('ui:nextlevel', () => (G.levelIndex + 1 < LEVELS.length ? startLevel(G.levelIndex + 1) : toMenu()));
   E.on('ui:respawn', () => {
     if (!G.level) return;
