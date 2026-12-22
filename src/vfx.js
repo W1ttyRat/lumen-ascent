@@ -259,6 +259,8 @@ void main(){
   if(fly){ float bl=pow(max(0.,sin(uTime*(.9+s*1.3)+s*60.)),3.); size=.2*(.7+aB.x*.6); a=bl*1.1; col=mix(vec3(1.7,2.6,.55),vec3(2.7,2.1,.6),aB.y); frame=0.; }
   else { size=.022+.02*aB.x; a=.3*(.5+.5*sin(uTime*1.3+s*50.)); col=vec3(.95,.95,.7); frame=15.; }
  } else if(uMode==1){ size=mix(.022,.06,aB.x*aB.x); a=.85; col=vec3(.86,.92,1.); frame=aB.x>.72?8.:15.; if(frame==8.)size*=1.5;else size*=1.6; }
+ else if(uMode==3){ size=.02+.035*aB.x*aB.x; a=.55; col=vec3(1.,.74,.44); frame=15.; }
+ else if(uMode==4){ size=aB.z<.12?.16:.03+.03*aB.x; a=.25+.75*pow(.5+.5*sin(uTime*(1.+2.*s)+s*90.),2.); col=mix(vec3(1.1,.7,2.6),vec3(.6,1.5,2.6),aB.y); frame=aB.z<.12?10.:15.; }
  else { bool ash=aB.z<.3; float fl=.55+.45*sin(uTime*(6.+9.*s)+s*80.);
   if(ash){size=.03+.03*aB.x;a=.42;col=vec3(.17,.15,.145);frame=11.;}
   else {size=.028+.05*aB.x*aB.x;a=fl;col=mix(vec3(3.6,1.1,.22),vec3(3.2,.55,.08),aB.y);frame=15.;size*=1.5;} }
@@ -514,6 +516,13 @@ export function createVfx(G) {
     },
     stone(p) { sparks(p, HOT, 2.6, 9, 8, { life: 0.7 }); debris(p, C, 14, 5.5); smoke(p, C.r * 1.35, C.g * 1.35, C.b * 1.35, 0.5, 6, { dir: 0.6 }); glow(p, HOT, 1.6, 0.6, 0.1, F.flash); },
     ice(p) { glow(p, C, 1.8, 1.4, 0.2, F.flash); debris(p, tmpC.copy(C).lerp(WHITE, 0.45), 18, 6.5, { frame: F.shard, size: 1.25, lit: 0.35 }); sparks(p, C, 2.6, 16, 7, { cool: 0, life: 1.2, grav: 7 }); smoke(p, 0.72, 0.85, 0.95, 0.4, 6, { grav: 0.5, rise: 0.2 }); if (FL > p.y - 1.6) decal(6, _g(p), 1.3 * S, 1.8, C, 0.8); },
+    frostbreath(p) { // one puff of a continuous stream; the caller repeats it. DIR points from the mouth to the ground ahead, scale is the reach / 9.5 m
+      for (let i = 0, m = cnt(20); i < m; i++) { // cold fog, thin at the mouth and wide at the end
+        at(p); vel(DIR, 13 * S * rr(0.8, 1.15)); P.vx += rr(-2.6, 2.6); P.vy += rr(-1, 1); P.vz += rr(-2.6, 2.6); P.drag = 0.5; P.grav = 0; P.floor = FL; P.life = rr(0.6, 0.85); P.s0 = rr(0.25, 0.5); P.s1 = rr(1.7, 2.9); P.frame = F.smoke0 + ((R() * 3) | 0); P.spin = rr(-2, 2); P.fin = 0.05;
+        if (i % 3) { P.r = 0.8; P.g = 0.93; P.b = 1; P.a = 0.5; P.w = 0.3; put(ALP); } else { col(C, 0.9); put(ADD); }
+      }
+      for (let i = 0, m = cnt(14); i < m; i++) { at(p); vel(DIR, 17 * S * rr(0.8, 1.2)); P.vx += rr(-3.4, 3.4); P.vy += rr(-1.4, 1.4); P.vz += rr(-3.4, 3.4); P.life = rr(0.4, 0.65); P.s0 = rr(0.06, 0.15); P.s1 = 0.03; P.stretch = 0.05; P.frame = F.streak; P.floor = FL; col(i % 2 ? WHITE : C, 2.6); put(ADD); }
+    },
     fire(p) { flames(p, C, 1.5, 14); sparks(p, C, 3, 12, 4.5, { grav: -1.5, life: 1.7, stretch: 0.03, up: 0.8 }); smoke(p, 0.07, 0.06, 0.055, 0.42, 4, { rise: 1.6, life: 1.4 }); glow(p, C, 1.4, 1.6, 0.35); },
     spark(p) { sparks(p, C, 3.4, 16, 8); glow(p, C, 2, 0.5, 0.12, F.star); },
     dust(p) { dustRing(p, C.r * 1.2, C.g * 1.2, C.b * 1.2, 0.6, 12, 2.2, { rad: 0.12, size: 0.7, life: 0.85 }); },
@@ -544,7 +553,7 @@ export function createVfx(G) {
     },
     magic(p) { glow(p, C, 1.6, 1.5, 0.28); glow(p, C, 1.6, 0.4, 0.3, F.ring, 4.4); motes(p, C, 3, 30, { rad: 0.3, out: 1.8, swirl: 2, rise: 0.9, turb: 0.3, stars: 0.25 }); sparks(p, C, 2.8, 12, 6, { cool: 0, grav: 2 }); },
   };
-  const DEF = { hit: new THREE.Color(1, 0.6, 0.26), crit: GOLD, blood: BLOOD, stone: STONE, ice: ICE, fire: FIRE, spark: HOT, dust: new THREE.Color(0.36, 0.33, 0.28), levelup: GOLD, heal: GREEN, nova: CYAN, death: VIOLET, parry: new THREE.Color(1, 0.75, 0.38), slam: FIRE, pickup: GOLD, explosion: FIRE, magic: VIOLET };
+  const DEF = { hit: new THREE.Color(1, 0.6, 0.26), crit: GOLD, blood: BLOOD, stone: STONE, ice: ICE, frostbreath: ICE, fire: FIRE, spark: HOT, dust: new THREE.Color(0.36, 0.33, 0.28), levelup: GOLD, heal: GREEN, nova: CYAN, death: VIOLET, parry: new THREE.Color(1, 0.75, 0.38), slam: FIRE, pickup: GOLD, explosion: FIRE, magic: VIOLET };
   const _q = new THREE.Vector3(), _gp = new THREE.Vector3(), _bp = new THREE.Vector3();
   const _g = (p) => _gp.set(p.x, FL > NOFLOOR + 1 ? FL : p.y, p.z);
   const GROUNDED = { levelup: 1, heal: 1, nova: 1, slam: 1 }; // callers may pass chest height: these start at the feet
@@ -623,7 +632,7 @@ export function createVfx(G) {
       add(arrowG, (protoMats.arrow ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15, side: THREE.DoubleSide })), true);
     } else if (kind === 'iceshard') {
       iceG ??= mergeGeometries([crystal(0.95, 0.13), crystal(0.5, 0.075, [0.09, 0.03, -0.18], [0.05, 0.22]), crystal(0.42, 0.065, [-0.08, 0.05, -0.2], [-0.12, -0.26]), crystal(0.36, 0.055, [0.01, -0.09, -0.22], [0.3, 0])]);
-      add(iceG, (protoMats.ice ??= new THREE.MeshStandardMaterial({ color: 0xa8dcff, roughness: 0.08, metalness: 0.1, emissive: 0x2a8ce0, emissiveIntensity: 0.85, transparent: true, opacity: 0.9 })), true);
+      add(iceG, (protoMats.ice ??= new THREE.MeshStandardMaterial({ color: 0xd8f2ff, roughness: 0.08, metalness: 0.1, emissive: 0x7fd4ff, emissiveIntensity: 1.9, transparent: true, opacity: 0.95 })), true);
     } else if (kind === 'rock') {
       rockG ??= displaced(4, 0.1).scale(0.42, 0.36, 0.4);
       let m = protoMats.rock; if (!m) { try { m = G.tex?.material?.('rock', { color: 0xb8aca0 }); } catch { m = null; } m ||= new THREE.MeshStandardMaterial({ color: 0x6d655c, roughness: 0.92 }); protoMats.rock = m; }
@@ -642,7 +651,7 @@ export function createVfx(G) {
   function projectile(kind, o = {}) {
     if (!PCOL[kind]) kind = 'fireball'; const color = PCOL[kind].clone(); if (o.color != null) color.set(o.color);
     const { root, spin } = build(kind, color); root.scale.setScalar(o.scale ?? 1); group.add(root); const last = new THREE.Vector3(), here = new THREE.Vector3(), sc = o.scale ?? 1; let has = false, acc = 0, light = null, dead = false, age = 0; root.visible = false;
-    if (kind === 'fireball' || kind === 'lumenwave') { light = lights.find((l) => !l.owner && l.l.intensity < 5) || null; }
+    if (kind !== 'arrow' && kind !== 'rock') { light = lights.find((l) => !l.owner && l.l.intensity < 5) || null; }
     const P1 = {
       object: root, kind,
       setPosition(v) { _v.subVectors(v, root.position); if (has && _v.lengthSq() > 1e-8) { _t.copy(v).add(_v); root.position.copy(v); root.lookAt(_t); } else root.position.copy(v); if (!has) { has = true; last.copy(v); root.visible = true; } },
@@ -660,8 +669,8 @@ export function createVfx(G) {
             if (i % 3 === 0) { P.frame = F.streak; P.stretch = 0.05; P.s0 = 0.05 * sc; P.s1 = 0.01; P.life = rr(0.4, 0.9); P.vx += rr(-1.4, 1.4); P.vy += rr(-1, 1.6); P.vz += rr(-1.4, 1.4); col(color, 3.5); put(ADD); }
             if (i % 4 === 0) { P.stretch = 0; P.frame = F.smoke0 + ((R() * 3) | 0); P.r = 0.07; P.g = 0.06; P.b = 0.055; P.a = 0.32; P.life = rr(0.6, 1); P.s0 = 0.3 * sc; P.s1 = 0.85 * sc; P.fin = 0.25; P.w = 1; put(ALP); }
           } else if (kind === 'iceshard') {
-            P.x += rr(-0.07, 0.07); P.y += rr(-0.07, 0.07); P.z += rr(-0.07, 0.07); P.vx = rr(-j, j); P.vy = rr(-j, j); P.vz = rr(-j, j); P.life = rr(0.25, 0.6); P.s0 = rr(0.05, 0.13) * sc; P.s1 = 0.01; P.frame = i % 4 ? F.ember : F.star; P.grav = 1.5; col(color, rr(1.4, 3)); put(ADD);
-            if (i % 2 === 0) { P.r = 0.72; P.g = 0.86; P.b = 1; P.a = 0.16; P.life = rr(0.3, 0.6); P.s0 = 0.3 * sc; P.s1 = 0.6 * sc; P.frame = F.smoke0 + ((R() * 3) | 0); P.w = 0.8; put(ALP); }
+            P.x += rr(-0.07, 0.07); P.y += rr(-0.07, 0.07); P.z += rr(-0.07, 0.07); P.vx = rr(-j, j); P.vy = rr(-j, j); P.vz = rr(-j, j); P.life = rr(0.35, 0.8); P.s0 = rr(0.08, 0.2) * sc; P.s1 = 0.01; P.frame = i % 4 ? F.ember : F.star; P.grav = 1.5; col(color, rr(1.4, 3)); put(ADD);
+            if (i % 2 === 0) { P.r = 0.72; P.g = 0.86; P.b = 1; P.a = 0.34; P.life = rr(0.35, 0.7); P.s0 = 0.3 * sc; P.s1 = 0.75 * sc; P.frame = F.smoke0 + ((R() * 3) | 0); P.w = 0.8; put(ALP); }
           } else if (kind === 'lumenwave') {
             const s = rr(-1, 1) * 1.15 * sc; P.x += dz * s; P.z -= dx * s; P.y += rr(-0.12, 0.12) * sc + s * 0.1; const back = Math.abs(s) * 0.45; P.x -= dx * back; P.z -= dz * back; P.vx = dx * sp * 0.22 + rr(-j, j); P.vy = rr(-0.3, 0.6); P.vz = dz * sp * 0.22 + rr(-j, j); P.drag = 2.4; P.life = rr(0.25, 0.6); P.frame = i % 6 ? F.streak : F.star; P.stretch = i % 6 ? 0.07 : 0; P.s0 = (i % 6 ? rr(0.05, 0.1) : 0.3) * sc; P.s1 = 0.02; col(color, rr(1.8, 3.4)); put(ADD);
           } else if (kind === 'rock') { P.x += rr(-0.2, 0.2) * sc; P.z += rr(-0.2, 0.2) * sc; P.r = 0.34; P.g = 0.31; P.b = 0.27; P.a = 0.2; P.life = rr(0.4, 0.8); P.s0 = 0.4 * sc; P.s1 = 1.1 * sc; P.frame = F.smoke0 + ((R() * 3) | 0); P.w = 1; P.fin = 0.1; put(ALP); }
@@ -690,7 +699,7 @@ export function createVfx(G) {
   }
 
   // ---- ambient volume (wraps around the camera entirely in the vertex shader)
-  const AMB = { fireflies: { n: 950, box: [44, 13, 44], vel: [0.12, 0.05, 0.08], p: [1.1, 0.5], mode: 0, solid: 0 }, snow: { n: 5200, box: [34, 22, 34], vel: [-1.7, -2.1, 0.7], p: [0.45, 0.2], mode: 1, solid: 1 }, embers: { n: 1500, box: [38, 20, 38], vel: [0.55, 0.95, 0.25], p: [0.6, 0.4], mode: 2, solid: 0 } };
+  const AMB = { fireflies: { n: 950, box: [44, 13, 44], vel: [0.12, 0.05, 0.08], p: [1.1, 0.5], mode: 0, solid: 0 }, snow: { n: 5200, box: [34, 22, 34], vel: [-1.7, -2.1, 0.7], p: [0.45, 0.2], mode: 1, solid: 1 }, embers: { n: 1500, box: [38, 20, 38], vel: [0.55, 0.95, 0.25], p: [0.6, 0.4], mode: 2, solid: 0 }, sand: { n: 2600, box: [40, 14, 40], vel: [3.4, -0.12, 1.5], p: [0.7, 0.5], mode: 3, solid: 1 }, stardust: { n: 1700, box: [44, 24, 44], vel: [0.1, 0.22, 0.06], p: [0.9, 0.7], mode: 4, solid: 0 } };
   let aMesh = null, ambKind = null;
   {
     const M = 5200, r = rng(77), a = new Float32Array(M * 4), b = new Float32Array(M * 4); for (let i = 0; i < M * 4; i++) { a[i] = r(); b[i] = r(); }

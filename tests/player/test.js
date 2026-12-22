@@ -90,6 +90,14 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
   s.p.hp = 20; const k = s.G.rpg.potions; s.press('potion'); s.step(0.1); ok(s.p.hp > 25 && s.G.rpg.potions === k - 1, 'potion');
   const sl = mk({ heightAt: (x, z) => Math.max(0, z - 4) * 0.5 }); const u = enemy(0, 8, 20); sl.E.list.push(u); sl.p.camYaw = 0; sl.press('ability1'); sl.step(2); ok(sl.E.dmg.length === 1, 'wave climbs a slope');
 }
+{ // roots hold the player in place for their duration, a dodge avoids them
+  const s = mk(), root = () => s.p.takeDamage(1, { dir: V(0, 0, -1), knockback: 0, root: 1.5 }); s.held.add('forward'); s.step(0.5); ok(root() === 'hit' && s.p.rooted, 'rooted'); const x = s.p.pos.x, z = s.p.pos.z; s.step(0.5); s.press('dodge'); s.step(0.4); s.press('jump'); s.step(0.4);
+  ok(Math.hypot(s.p.pos.x - x, s.p.pos.z - z) < 0.05 && s.p.pos.y < 0.1, 'cannot move, dodge or jump'); s.step(0.8); ok(!s.p.rooted && Math.hypot(s.p.pos.x - x, s.p.pos.z - z) > 1, 'free again'); s.press('dodge'); s.step(0.05); ok(root() === 'dodged' && !s.p.rooted, 'dodge avoids roots');
+}
+{ // burning: one tick of 2-3 health a second for 3 seconds, restarted but never stacked by touching fire again
+  const s = mk(), h0 = s.p.hp; s.p.burn(3); s.step(0.5); ok(s.p.hp === h0, 'no tick yet'); s.step(0.6); const h1 = s.p.hp; ok(h0 - h1 >= 2 && h0 - h1 <= 3, 'one tick ' + (h0 - h1)); s.step(4); const all = h0 - s.p.hp; ok(all >= 6 && all <= 9, 'three ticks ' + all);
+  const u = mk(), k0 = u.p.hp; for (let i = 0; i < 10; i++) { u.p.burn(3); u.step(0.1); } u.step(5); ok(k0 - u.p.hp <= 12, 'does not stack ' + (k0 - u.p.hp));
+}
 { // camera: wall behind, noisy walk
   const s = mk({ colliders: [makeBox(0, 3, -2, 8, 3, 0.5)] }); ok(s.G.camera.position.z > -1.5, 'camera in front of the wall ' + s.G.camera.position.z);
   const w = mk({ heightAt: (x, z) => Math.sin(x * 0.3) * 2 + Math.cos(z * 0.27) * 2, ...{ colliders: [makeBox(6, 2, 6, 2, 3, 2), makeBox(-7, 2, 9, 1, 4, 3, 0.7)] } }); let r = 7; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647, acts = ['forward', 'back', 'left', 'right', 'sprint', 'block', 'attack'];

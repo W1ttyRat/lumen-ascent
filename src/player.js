@@ -19,7 +19,7 @@ const ATTACKS = {
 const COMBO_WINDOW = 0.65; // s after an attack ends in which the chain continues
 const WAVE = { speed: 24, range: 30, radius: 1.15 };
 const SHIELD_TIME = 8;
-const SURFACES = ['grass', 'snow', 'stone'];
+const SURFACES = ['grass', 'snow', 'stone', 'snow', 'grass'];
 
 export function createPlayer(G) {
   const { events, physics, camera } = G;
@@ -39,7 +39,7 @@ export function createPlayer(G) {
   let action = null; // {name, t, dur, hit, kind, yaw, target}
   const act = { name: '', kind: '', t: 0, dur: 1, hit: false, yaw: 0, target: null, id: '' };
   let comboNext = 'attack1', comboT = 0, attackBuf = 0, heavyBuf = 0, jumpBuf = 0, dodgeBuf = 0, abilityBuf = 0, abilityId = '';
-  let airJumps = 1, airDodge = 1, iframes = 0, grace = 0, stun = 0, stunImmune = 0, pushT = 0, hitStop = 0;
+  let airJumps = 1, airDodge = 1, iframes = 0, grace = 0, stun = 0, stunImmune = 0, rootT = 0, burnN = 0, burnT = 0, pullX = 0, pullZ = 0, pushT = 0, hitStop = 0;
   let blocking = false, blockT = 0, pressGap = 9, freshBlock = false, parryReady = false;
   let sprinting = false, exhausted = false, staminaDelay = 0, combatT = 99, shieldT = 0, potionCd = 0, slowT = 0;
   let climb = null, latch = null, climbCd = 0, climbPush = 0, climbPhase = 0, climbing = false;
@@ -239,6 +239,12 @@ export function createPlayer(G) {
     model.setPose?.({ grounded: true, vy: 0, climbing: false, climbPhase: 0, blocking: false, sprinting: false });
     model.play('die', 1.5); events.emit('player:death', {});
   }
+  /** Sets the player on fire: 2-3 health a second for the given seconds. Touching fire again starts the count over, it never stacks. */
+  function burn(secs = 3) { if (!alive || iframes > 0 || grace > 0 || mantle.on) return; if (!burnN) { burnT = 1; G.vfx?.burst?.('fire', c.copy(pos).setY(pos.y + 0.3), { scale: 0.35, count: 6 }); } burnN = secs; }
+  function updateBurn(dt) {
+    if (!burnN || (burnT -= dt) > 0) return;
+    burnT += 1; burnN--; const n = Math.random() < 0.5 ? 2 : 3; popup(n, 'player'); G.render?.pulse?.('damage', 0.25); G.vfx?.burst?.('fire', c.copy(pos).setY(pos.y + 0.3), { scale: 0.35, count: 6 }); loseHp(n, {});
+  }
   function takeDamage(raw, o = {}) {
     if (!alive || (G.state && G.state !== 'playing')) return 'dodged';
     if (iframes > 0 || grace > 0 || mantle.on) return 'dodged';
@@ -269,6 +275,7 @@ export function createPlayer(G) {
     loseHp(dmg, { blocked, attacker: at });
     if (!blocked && dmg >= 1) { model.hitFlash?.(); G.render?.pulse?.('damage', clamp(dmg / maxHp() * 3, 0.25, 1)); popup(dmg, 'player'); G.vfx?.shake?.(o.heavy ? 0.4 : 0.16, 0.2); }
     if (alive && !blocked) {
+      if (o.root) rootT = o.root; // held in place: can still turn, attack, block and cast
       const armored = action?.kind === 'attack' && action.name === 'heavy';
       if (o.heavy || (dmg > maxHp() * 0.2 && stunImmune <= 0 && !armored)) { climbCd = 0.4; interrupt(o.heavy ? 0.55 : 0.32); } else if (!action && !climbing) model.play('hit', 0.28);
     }
@@ -283,7 +290,7 @@ export function createPlayer(G) {
   function place(p, y) {
     pos.copy(p); const g = physics.groundAt(p.x, p.z, p.y + 0.8, 0.25).y; if (p.y < g || p.y - g < 1.5) pos.y = g + 0.02;
     vel.set(0, 0, 0); body.onGround = true; body.ground = null; body.coyote = 0; body.landSpeed = 0; // grounded: snaps instead of a landing thud
-    cancel(); climb = null; climbing = false; mantle.on = false; stun = 0; blocking = false; lock = null; pushT = 0; airT = 0; airJumps = 1; airDodge = 1; jumpBuf = dodgeBuf = attackBuf = heavyBuf = abilityBuf = 0; hitStop = 0; hazardT = 0;
+    cancel(); climb = null; climbing = false; mantle.on = false; stun = rootT = burnN = 0; blocking = false; lock = null; pushT = 0; airT = 0; airJumps = 1; airDodge = 1; jumpBuf = dodgeBuf = attackBuf = heavyBuf = abilityBuf = 0; hitStop = 0; hazardT = 0;
     setYaw(num(y, 0)); camYaw = yaw; camPitch = 0.22; snapCam = true;
     syncModel(0); model.resetCape?.();
   }
@@ -402,7 +409,7 @@ export function createPlayer(G) {
     energy = clamp(energy, 0, maxEnergy()); stamina = clamp(stamina, 0, maxStamina());
 
     // timers
-    iframes = tick(iframes, dt); grace = tick(grace, dt); stun = tick(stun, dt); stunImmune = tick(stunImmune, dt); pushT = tick(pushT, dt); climbCd = tick(climbCd, dt); potionCd = tick(potionCd, dt); slowT = tick(slowT, dt); staminaDelay = tick(staminaDelay, dt);
+    iframes = tick(iframes, dt); grace = tick(grace, dt); stun = tick(stun, dt); stunImmune = tick(stunImmune, dt); rootT = tick(rootT, dt); updateBurn(dt); if (!alive) return; pushT = tick(pushT, dt); climbCd = tick(climbCd, dt); potionCd = tick(potionCd, dt); slowT = tick(slowT, dt); staminaDelay = tick(staminaDelay, dt);
     attackBuf = tick(attackBuf, dt); heavyBuf = tick(heavyBuf, dt); jumpBuf = tick(jumpBuf, dt); dodgeBuf = tick(dodgeBuf, dt); abilityBuf = tick(abilityBuf, dt); combatT += dt;
     for (const id in cooldowns) cooldowns[id] = tick(cooldowns[id], dt);
     if (shield > 0) { shieldT -= dt; if (shieldT <= 0) shield = Math.max(0, shield - maxHp() * 0.5 * dt); }
@@ -473,13 +480,13 @@ export function createPlayer(G) {
     const kind = action?.kind, k = action ? act.t / act.dur : 1;
     if (free) {
       const chain = !action || (kind === 'attack' && act.hit && k > 0.68) || (kind === 'ability' && act.hit && k > 0.7) || (kind === 'dodge' && k > 0.7) || (kind === 'parry' && k > 0.25);
-      if (dodgeBuf > 0 && kind !== 'dodge') dodge();
+      if (dodgeBuf > 0 && kind !== 'dodge' && rootT <= 0) dodge();
       else if (chain) {
         const holdAttack = inp.down('attack') && kind === 'attack' && k > 0.85;
         if (abilityBuf > 0 && tryAbility(abilityId)) abilityBuf = 0;
         else if (heavyBuf > 0) { if (!startAttack('heavy')) heavyBuf = 0; } else if (attackBuf > 0 || holdAttack) startAttack('light');
       }
-      if (jumpBuf > 0 && (!action || action.kind !== 'dodge') && !(action?.kind === 'attack' && !act.hit)) jump();
+      if (jumpBuf > 0 && rootT <= 0 && (!action || action.kind !== 'dodge') && !(action?.kind === 'attack' && !act.hit)) jump();
     }
 
     // --- block
@@ -489,7 +496,7 @@ export function createPlayer(G) {
     } else blocking = false;
 
     // --- horizontal velocity
-    const wl = Math.min(1, wish.length()), moving = wl > 0.05 && free, mul = speedMul();
+    const wl = Math.min(1, wish.length()), moving = wl > 0.05 && free && rootT <= 0, mul = speedMul();
     const busy = action?.kind;
     const canSprint = moving && inp.down('sprint') && !busy && !blocking && !exhausted && stamina > 0;
     if (canSprint && body.onGround) { spend(COST.sprint * dt); staminaDelay = 0.35; }
@@ -529,7 +536,7 @@ export function createPlayer(G) {
 
     // --- bodies push each other apart (dodge passes through)
     if (busy !== 'dodge') for (const e of enemyList()) {
-      if (!valid(e)) continue;
+      if (!valid(e) || e.sink > 1) continue;
       const dx = pos.x - e.pos.x, dz = pos.z - e.pos.z, min = RADIUS + (e.radius || 0.5) * 0.9, l2 = dx * dx + dz * dz;
       if (l2 >= min * min || pos.y > e.pos.y + (e.height || 1.8) || pos.y + HEIGHT < e.pos.y) continue;
       const l = Math.sqrt(l2), nx = l > 1e-3 ? dx / l : Math.sin(yaw + 1), nz = l > 1e-3 ? dz / l : Math.cos(yaw + 1);
@@ -540,7 +547,8 @@ export function createPlayer(G) {
     // --- integrate
     const wasGround = body.onGround, vy = vel.y;
     if (busy === 'dodge' && !wasGround && vel.y < 0) vel.y += GRAVITY * dt * 0.6;
-    if (dt > 0) physics.moveCharacter(body, dt);
+    if (rootT > 0) { vel.x = vel.z = 0; vel.y = Math.min(vel.y, 0); }
+    if (dt > 0) { vel.x += pullX; vel.z += pullZ; physics.moveCharacter(body, dt); vel.x -= pullX; vel.z -= pullZ; pullX = pullZ = 0; }
     if (body.onGround) {
       if (!wasGround && airT > 0.12) {
         const s = Math.max(body.landSpeed || 0, -vy);
@@ -654,7 +662,7 @@ export function createPlayer(G) {
     get camYaw() { return camYaw; }, set camYaw(v) { camYaw = wrapAngle(num(v, camYaw)); },
     get camPitch() { return camPitch; }, set camPitch(v) { camPitch = clamp(num(v, camPitch), -1, 1.3); },
     get lockTarget() { return lock; }, get blocking() { return blocking; }, get sprinting() { return sprinting; }, get climbing() { return climbing || mantle.on; },
-    get dodging() { return action?.kind === 'dodge'; }, get invulnerable() { return iframes > 0 || grace > 0 || mantle.on; }, get action() { return action ? act.name : null; },
+    get rooted() { return rootT > 0; }, get dodging() { return action?.kind === 'dodge'; }, get invulnerable() { return iframes > 0 || grace > 0 || mantle.on; }, get action() { return action ? act.name : null; },
     /** Places the hero (also the fall-respawn point until a checkpoint is reached) and revives with full vitals if dead. */
     spawn(p, y = 0) {
       const revive = !alive || !maxHpSeen; respawnPoint.pos.copy(p); respawnPoint.yaw = y;
@@ -663,7 +671,7 @@ export function createPlayer(G) {
       place(p, y); grace = 1; model.setDissolve?.(0); model.object.visible = true;
       if (revive) model.play('land', 0.25); // leaves the held death pose
     },
-    update, updateCamera, takeDamage,
+    update, updateCamera, takeDamage, burn, pull(x, z) { pullX += x; pullZ += z; },
     /** Cutscenes: the hero stops what they are doing, stands still and faces p. */
     hold(dt, p) { cancel(); stopTrail(); blocking = sprinting = false; lock = null; vel.x = vel.z = 0; physics.moveCharacter(body, dt); setYaw(dampAngle(yaw, Math.atan2(p.x - pos.x, p.z - pos.z), 8, dt)); pov = 0; syncModel(dt); showBody(true); model.object.visible = true; },
     /** Moves the camera from where a cutscene left it to behind the hero, looking at enemy e. */
