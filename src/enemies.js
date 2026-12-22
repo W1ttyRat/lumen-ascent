@@ -46,8 +46,8 @@ const TYPES = {
     melee('bite', 'attack1', 0.8, 1.8, 90, 0.9, { lunge: 3.5, w: 2 }), leap('pounce', 'attack2', 1.15, 3, 8, 2.0, 1.25, { w: 3, knockback: 6, cd: 3, fx: 'fire' })] },
   scarab: { name: 'Dune Scarab', walk: 1.8, run: 5.6, sight: 20, leash: 34, poise: 20, circle: 3.5, circleSpeed: 0.7, cool: [0.7, 1.5], color: 0xffc24a, attacks: [
     melee('bite', 'attack1', 0.75, 1.5, 100, 0.85, { lunge: 3, w: 2 }), leap('pounce', 'attack2', 1.05, 2.5, 6.5, 1.6, 1.1, { w: 2, knockback: 4, cd: 4 })] },
-  acolyte: { name: 'Tomb Acolyte', walk: 1.3, run: 3.8, sight: 25, leash: 34, poise: 34, circle: 11, keep: [8, 15], cool: [1.4, 2.3], color: 0xffd23a, attacks: [
-    shoot('sunbolt', 'cast', 1.6, 'fireball', 20, 0.9, { min: 3, max: 22, splash: 1.3, color: 0xffd23a, w: 3 }), shoot('sunfan', 'cast', 2.0, 'fireball', 13, 0.65, { min: 3, max: 16, count: 3, spread: 0.3, color: 0xffd23a, w: 1, cd: 6 }), melee('staff', 'attack1', 1.05, 2.2, 110, 0.9, { knockback: 6, cd: 2 })] },
+  acolyte: { name: 'Tomb Acolyte', walk: 1.3, run: 3.8, sight: 25, leash: 34, poise: 34, circle: 9, keep: [6, 12], cool: [1.2, 2.0], color: 0xffd23a, attacks: [
+    shoot('sunbolt', 'cast', 1.6, 'fireball', 21, 0.9, { min: 3, max: 22, home: 2.2, splash: 1.3, color: 0xffd23a, w: 3 }), shoot('sunfan', 'cast', 2.0, 'fireball', 13, 0.65, { min: 3, max: 16, count: 3, spread: 0.3, color: 0xffd23a, w: 1, cd: 6 }), melee('staff', 'attack1', 1.05, 2.2, 110, 0.9, { knockback: 6, cd: 2 })] },
   jackal: { name: 'Jackal Sentinel', elite: true, walk: 1.5, run: 4.4, sight: 20, leash: 34, poise: 105, circle: 4.5, cool: [0.9, 1.8], color: 0x3affd0, attacks: [
     melee('reap', 'attack2', 1.2, 2.9, 150, 1, { w: 2, knockback: 5, lunge: 2.5 }), melee('thrust', 'attack1', 1.25, 3.6, 40, 1.3, { w: 2, knockback: 6, lunge: 5 }), slam('judgement', 'slam', 1.7, 2.2, 2.6, 1.5, { w: 1, cd: 6, knockback: 8 }), charge('hunt', 1.4, 5, 12, 12, 1.2, { knockback: 9, cd: 8 })] },
   voidling: { name: 'Voidling', walk: 1.8, run: 4.6, sight: 26, leash: 32, poise: 26, circle: 9, keep: [7, 14], hover: 1.1, blink: true, cool: [1.5, 2.5], color: 0xa45cff, attacks: [
@@ -940,10 +940,10 @@ export function createEnemies(G) {
         }); a.turn = false; Object.assign(a.data, { s: 'dig', t: 0, n: 0 }); e.cds[def.name] = time + 14;
       } },
       { name: 'dustdevils', min: 0, max: 40, dur: 1.7, recover: 0.7, w: 5, cd: 15, run(e, def) { anim(e, 'roar', 1.7); sound('roar', e.pos, { volume: 0.6 }); const n = 2 + e.phase; begin(e, def, [[0.8, () => { let k = 0; for (const m of fx.twister) if (!m.visible && k < n) { const a = (k++ / n) * 6.283 + e.yaw; m.visible = true; m.position.copy(inArena(e, _c.set(e.pos.x + Math.sin(a) * 4, e.pos.y, e.pos.z + Math.cos(a) * 4), 1)); m.userData.u = { e, t: 0, a, hit: 0, w: rnd(-1, 1) }; } }]], 1.7); } },
-      { name: 'venomarc', min: 3, max: 40, dur: 1.4, recover: 1.0, w: 3, cd: 7, run(e, def) { // rows of venom: across the player, then along the way out
+      { name: 'venomarc', min: 1.5, max: 40, dur: 1.4, recover: 1.0, w: 3, cd: 7, run(e, def) { // rows of venom: across the player, then along the way out
         string(e, def, 1 + e.phase, (i, d) => { if (!playerOk()) return; turnNow(e); anim(e, 'cast', d * 1.6); const p = G.player.pos, y = e.yaw + (i % 2 ? 0 : Math.PI / 2), c = new V3(p.x, e.pos.y, p.z); sound('fire_cast', e.pos); for (let k = -2; k <= 2; k++) { _c.set(c.x + Math.sin(y) * k * 2.3, c.y, c.z + Math.cos(y) * k * 2.3); lob(e, 'fireball', inArena(e, _c, 0.5).clone(), d + 0.35 + Math.abs(k) * 0.07, 1.35, 0.65, { color: 0x9dff3a, size: 1.3, shake: 0, fx: 'magic', big: false, heavy: false, knockback: 2 }); } return d + 0.4; });
       } },
-      { name: 'skitter', min: 3, max: 24, dur: 1.4, recover: 1.2, w: 3, cd: 6, run(e, def) { // straight dashes with a pause nobody can count
+      { name: 'skitter', min: 1.5, max: 24, dur: 1.4, recover: 1.2, w: 3, cd: 6, run(e, def) { // straight dashes with a pause nobody can count
         string(e, def, 1 + e.phase, (i, d, at) => { turnNow(e); anim(e, 'charge', d + 0.5); const L = Math.min(level.boss.arena.radius * 1.2, 6 + toPlayer(e)); at.data.L = L; zone(e, { pos: e.pos, shape: 'line', radius: 1.6, length: L, yaw: e.yaw, delay: d, mult: 0.95, atk: at, knockback: 8, sound: 'charge', step: 2.6, onStrike: () => { at.data.dash = L / 26; } }); return d + L / 26 + 0.1; }, (at, dt) => { if ((at.data.dash = (at.data.dash || 0) - dt) > 0) e.mv.set(Math.sin(e.yaw) * 26, 0, Math.cos(e.yaw) * 26); else { at.data.dash = 0; e.mv.multiplyScalar(0.5); } });
       } },
     ],
@@ -972,7 +972,7 @@ export function createEnemies(G) {
         anim(e, 'cast', 1.6); const n = 4 + e.phase, P0 = [], p = playerOk() ? G.player.pos : e.pos; for (let i = 0; i < n; i++) { const y = i * 2.4 + rnd(-0.3, 0.3), q = inArena(e, new V3(p.x + Math.sin(y) * rnd(4, 7.5), e.pos.y, p.z + Math.cos(y) * rnd(4, 7.5)), 0.5); P0.push(q); telegraph({ pos: q.clone().setY(q.y + 0.05), radius: 0.8, duration: 0.8 + i * 0.5, color: 0xc08cff, shape: 'circle', yaw: 0, angle: 6.28, length: 0.8 }); burst('magic', q, { color: e.def.color, count: 10 }); }
         string(e, def, n, (i, d) => { if (!i) return; const a = P0[i - 1], b = P0[i], x = b.x - a.x, z = b.z - a.z; if (i % 2) anim(e, 'cast', d * 2); zone(e, { pos: a, shape: 'line', radius: 1.0, length: Math.hypot(x, z), yaw: Math.atan2(x, z), delay: d, mult: 0.8, remote: true, heavy: false, knockback: 4, spike: 1.8, spikeFx: 'star', step: 1.6, shake: 0.1, sound: 'ice_hit' }); }, (at, dt) => { stop(e, dt); if (playerOk()) facePlayer(e, dt, 5); });
       } },
-      { name: 'halo', min: 3, max: 40, dur: 1.4, recover: 0.9, w: 3, cd: 7, run(e, def) { // a crown of shards that lets go one at a time
+      { name: 'halo', min: 1.5, max: 40, dur: 1.4, recover: 0.9, w: 3, cd: 7, run(e, def) { // a crown of shards that lets go one at a time
         anim(e, 'roar', 1.2); const n = 4 + e.phase * 2; string(e, def, n, (i, d, at) => { if (!i) { for (let k = 1; k < n; k++) burst('magic', haloAt(e, k, n, _c), { color: e.def.color, count: 8 }); return 0.8; } if (!playerOk()) return; const from = haloAt(e, i, n, new V3()), v = aim(from, 19, 0, 0.4, _b).clone(); spawnProjectile(e, 'iceshard', from, v, { mult: 0.6, scale: 1.9, radius: 0.28, knockback: 3, color: 0xc08cff }); sound('iceshard', from); if (i % 3 === 0) anim(e, 'cast', 0.9); return d * 0.55; }, (at, dt) => { advance(e, dt, 2.5); if (playerOk()) facePlayer(e, dt, 5); });
       } },
     ],

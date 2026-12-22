@@ -56,8 +56,8 @@ const ENEMIES = {
   mossking: { hp: 1600, dmg: 32, armor: 8, xp: 150, gold: 120, boss: true },
   jotunn: { hp: 1850, dmg: 33, armor: 10, xp: 230, gold: 150, boss: true },
   warlord: { hp: 1900, dmg: 34, armor: 12, xp: 430, gold: 200, boss: true },
-  scorpion: { hp: 1650, dmg: 32, armor: 12, xp: 520, gold: 240, boss: true },
-  nyxar: { hp: 1650, dmg: 31, armor: 12, xp: 700, gold: 320, boss: true },
+  scorpion: { hp: 1300, dmg: 32, armor: 12, xp: 520, gold: 240, boss: true },
+  nyxar: { hp: 1280, dmg: 31, armor: 12, xp: 700, gold: 320, boss: true },
 };
 export const hpGrowth = (l) => 1 + 0.31 * (l - 1) + 0.003 * (l - 1) ** 2;
 export const damageGrowth = (l) => 1 + 0.175 * (l - 1) + 0.004 * (l - 1) ** 2;
