@@ -19,7 +19,7 @@ export function createInput(el, G = {}) {
   const stick = { x: 0, y: 0 };
   const padPrev = [];
   const offs = [];
-  let enabled = true, wheel = 0, wantLock = false, everLocked = false, fallback = false, lostAt = -1e9, shiftAt = 0, byClick = false;
+  let enabled = true, wheel = 0, wantLock = false, askT = 0, askEnd = 0, everLocked = false, fallback = false, lostAt = -1e9, shiftAt = 0, byClick = false;
   let drag = null; // {button, moved}
   let last = 0;
   const now = () => performance.now();
@@ -54,6 +54,7 @@ export function createInput(el, G = {}) {
     if (e.code === 'Escape' && now() - lostAt < 300) return;
     if (a === 'sprint') shiftAt = now();
     hold(a, e.code);
+    if (playing() && everLocked && !fallback && !locked() && a !== 'pause' && !MENU.has(a)) request();
   });
   on(win, 'keyup', (e) => {
     const a = KEYS[e.code]; if (!a) return;
@@ -93,8 +94,16 @@ export function createInput(el, G = {}) {
     if (wantLock) { wantLock = false; lostAt = now(); if (enabled) tap('pause'); } // Esc released the mouse
   });
   // A request without a user gesture (after loading) or right after Esc is refused too; only a refused click means the lock is unavailable.
-  const refused = () => { wantLock = false; if (!everLocked && byClick) fallback = true; byClick = false; };
+  // The browser may also refuse for a moment after a panel closes: keep asking for a few seconds, and again on every key.
+  const refused = () => { wantLock = false; if (now() < askEnd) askT = now() + 150; if (!everLocked && byClick) fallback = true; byClick = false; };
   on(doc, 'pointerlockerror', refused);
+
+  function request() {
+    askT = 0; if (locked()) { wantLock = true; return; }
+    if (!el.requestPointerLock) { fallback = true; return; }
+    wantLock = true;
+    try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(refused); } catch { refused(); }
+  }
 
   function pollPad() {
     const t = now(), dt = Math.min(0.05, (t - last) / 1000); last = t;
@@ -137,14 +146,9 @@ export function createInput(el, G = {}) {
     get fallback() { return fallback; },
     get enabled() { return enabled; },
     set enabled(v) { v = !!v; if (v !== enabled) { enabled = v; const keep = MENU; for (const a of [...pressed]) if (!keep.has(a)) pressed.delete(a); look.x = look.y = 0; wheel = 0; drag = null; } },
-    endFrame() { pressed.clear(); released.clear(); look.x = look.y = 0; wheel = 0; pollPad(); },
-    lock() {
-      if (locked()) { wantLock = true; return; }
-      if (!el.requestPointerLock) { fallback = true; return; }
-      wantLock = true;
-      try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(refused); } catch { refused(); }
-    },
-    unlock() { wantLock = false; if (locked()) doc.exitPointerLock(); },
+    endFrame() { pressed.clear(); released.clear(); look.x = look.y = 0; wheel = 0; pollPad(); if (askT && now() > askT && playing()) request(); },
+    lock() { askEnd = now() + 4000; request(); },
+    unlock() { wantLock = false; askEnd = 0; if (locked()) doc.exitPointerLock(); },
     clear,
     /** Scripted input, for tests and tutorials. */
     press(a) { hold(a, 'script'); }, release(a) { drop(a, 'script'); }, tap,
