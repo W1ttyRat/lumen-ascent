@@ -4,6 +4,7 @@ import { createEvents } from '../../src/events.js';
 import { createPhysics, makeBox } from '../../src/physics.js';
 import { createRpg } from '../../src/rpg.js';
 import { createDial, TURN, ARC } from '../../src/timing.js';
+import { createQuest, QUESTS } from '../../src/quests.js';
 const DT = 1 / 60; let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
 const near = (a, b, e, m) => ok(Math.abs(a - b) <= e, `${m}: ${a} vs ${b}`);
@@ -139,6 +140,12 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
   ok(r.offer() && r.offerings === 1 && r.stats.attack > a, 'offering'); const g = r.gold; ok(r.buySkin('blood') && r.skin === 'blood' && g - r.gold === 60000 && !r.buySkin('blood') && !r.buySkin('wild'), 'skin for gold');
   ok(!r.chestSkin(1), 'no chest skin on the first level'); r.completeLevel(3); const has = (id) => r.skins.find((k) => k.id === id).unlocked; ok(has('crimson') && has('rime') && !has('foxfire') && !has('prism'), 'skins follow the levels');
   const w = r.equipment.weapon, v = w.stats.attack; for (let i = 0; i < 12; i++) r.temper(w); ok(w.plus <= 10 && w.stats.attack > v, 'temper stops at ten');
+}
+{ // quests: the wall is sealed until the task is done and handed in
+  const run = (index) => { const s = mk({ climbs: [0, 1].map((i) => ({ center: V(i * 9, 0, 9), width: 5, height: 9, normal: V(0, 0, -1) })) }), said = [], G = s.G; Object.assign(G, { levelIndex: index, vfx: { burst() {}, shake() {} }, audio: { play() {} }, ui: { speak: (n, t) => said.push(t), toast() {}, banner() {} } }); G.enemies.questFoe = () => null; const q = createQuest(G); q.load(G.level); return { G, q, said, at(p) { s.p.pos.copy(p); return q.update(0.1); } }; };
+  { const { G, q, at, said } = run(3), st = () => q.state; ok(G.level.climbs.length === 1 && !q.text, 'sealed, nothing asked yet'); at(st().pos).run(); ok(said.length === 1 && q.text, 'asked'); const m = (h) => st().marks.find((x) => x.hue === h).pos, o = st().order; at(m(o[0])).run(); at(m(o[2])).run(); ok(st().n === 0, 'a wrong stone starts over'); for (const h of o) at(m(h)).run(); ok(st().state === 'back' && !st().open && q.target === st().pos, 'done, still sealed'); at(st().pos).run(); ok(st().open && G.level.climbs.length === 2 && G.rpg.gold > 0 && !q.text, 'handed in, open'); }
+  { const { q, at } = run(1), st = () => q.state; at(st().src).run(); for (let i = 0; i < 160; i++) at(V(80, 0, -80)); at(st().marks[0].pos); ok(st().n === 0, 'the flame dies on the way'); at(st().src).run(); at(st().marks[0].pos); ok(st().n === 1, 'one brazier per flame'); at(st().marks[1].pos); ok(st().n === 1, 'the flame is spent'); }
+  { const { q, at } = run(0); for (const m of q.state.marks) at(m.pos); ok(q.state.state === 'back', 'collected before anyone asked'); } { const { q } = run(9); ok(!q.state && !QUESTS[9], 'no quest on the last mountain'); }
 }
 { // the timing ring: only a press inside the arc counts, and there is one turn
   const run = (when) => { const d = createDial(200); let t = 0; while (d.state === 'run' && t < 5) { t += 0.01; d.step(0.01, when !== null && t >= when); } return d.state; }, deg = TURN / 360;

@@ -894,6 +894,8 @@ export function createEnemies(G) {
     }]), 1.7);
   }
   /** Half-grown spider from a nest that was left alone too long. */
+  /** something a quest calls up: worth little, so it cannot be farmed */
+  function questFoe(type, pos, lvl) { const m = makeEnemy(type, pos, lvl, { patrol: 3 }); if (!m) return null; m.xp = Math.round(m.xp * 0.3); m.gold = m.drops = 0; m.state = 'spawning'; m.stateDur = 0.8; m.cool = 0.8; anim(m, 'spawn', 0.8); return m; }
   function nestling(pos, lvl) { const m = makeEnemy('spiderling', pos, lvl, { patrol: 3 }); m.maxHp = m.hp = Math.round(m.maxHp * 0.5); m.xp = Math.round(m.xp * 0.3); m.gold = m.drops = 0; m.model.object.scale.multiplyScalar(0.7); m.state = 'spawning'; m.stateDur = 0.8; m.cool = 0.8; anim(m, 'spawn', 0.8); return m; }
   const liveAdds = () => { let n = 0; for (const o of list) if (o.summoned && o.alive) n++; return n; };
   // helpers that build one pattern
@@ -1470,7 +1472,7 @@ export function createEnemies(G) {
   }
 
   return {
-    list, spawnLevel, update, clear, closest, damageInArc, damageInRadius, damage, nearest, mimic, nestling, respawnNonBoss, resetBoss, finish, execute, rise, heir, succeed,
+    list, spawnLevel, update, clear, closest, damageInArc, damageInRadius, damage, nearest, mimic, nestling, questFoe, respawnNonBoss, resetBoss, finish, execute, rise, heir, succeed,
     /** The nearest staggering enemy within reach of a finishing move. */
     get dazed() { let best = null, bd = 3.4; if (playerOk()) for (const e of list) if (e.state === 'dazed') { const d = e.pos.distanceTo(G.player.pos) - e.radius; if (d < bd) { bd = d; best = e; } } return best; },
     /** Nobody notices the hero for this many seconds, or before the first steps away from here, unless attacked. */

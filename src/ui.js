@@ -211,6 +211,7 @@ export function createUi(G) {
     let left = p.distanceTo(path[n].pos);
     for (let i = n; i + 1 < path.length; i++) left += path[i].pos.distanceTo(path[i + 1].pos);
     wayPos = bossPos ? path[n].pos : null;
+    const goal = G.world?.quest.target; if (goal) { wayPos = goal; left = p.distanceTo(goal); }
     text('dist', H.dist, bossPos ? `${left < 100 ? Math.round(left) : Math.round(left / 10) * 10} m` : '');
   }
   // compass bearing in degrees: north = +Z, clockwise seen from above (east = -X)
@@ -296,6 +297,10 @@ export function createUi(G) {
     b.innerHTML = `<h2>${esc(title)}</h2>${RULE}${sub ? `<p>${esc(sub)}</p>` : ''}`;
     banTimer = setTimeout(() => { b.classList.add('out'); banTimer = setTimeout(() => { b.remove(); if (ban === b) ban = null; }, 650); }, 3400);
   }
+
+  let talk = null, talkTimer = 0;
+  /** somebody speaks: a line of text at the bottom, long enough to read */
+  function speak(name, line) { talk?.remove(); clearTimeout(talkTimer); const b = (talk = add('talk')); b.setAttribute('role', 'status'); b.innerHTML = `<b>${esc(name)}</b><p>${esc(line)}</p>`; talkTimer = setTimeout(() => { b.classList.add('out'); talkTimer = setTimeout(() => b.remove(), 500); }, 3000 + 55 * line.length); }
 
   /* ================================================================ screens */
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
@@ -667,7 +672,7 @@ export function createUi(G) {
     toast, banner, hush() { ban?.remove(); ban = null; },
     /** Black bars and a skip hint while a cutscene plays. */
     cinema(on) { root.classList.toggle('cinema', on); },
-    objective(t) { text('objt', H.objective, t || ''); },
+    speak, objective(t) { text('objt', H.objective, t || ''); },
     levelSummary(s) { summary = { ...summary, ...s }; if (current === 'levelcomplete' || current === 'victory') render(false); },
   };
 

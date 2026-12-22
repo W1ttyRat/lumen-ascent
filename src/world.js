@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createMerchant } from './merchant.js';
+import { createQuest } from './quests.js';
 
 function paint(g, hex) {
   const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
@@ -39,10 +40,10 @@ function getKit() {
 export function createWorld(G) {
   const group = new THREE.Group(); G.scene.add(group);
   let chests = [], potions = [], points = [], loot = [], merchant = null, active = -1;
-  const tmp = new THREE.Vector3();
+  const tmp = new THREE.Vector3(), quest = createQuest(G);
 
   function clear() {
-    group.clear();
+    quest.clear(); group.clear();
     for (const c of chests) c.glowMat.dispose();
     for (const p of points) p.beacon?.dispose?.();
     chests = []; potions = []; points = []; active = -1;
@@ -70,7 +71,7 @@ export function createWorld(G) {
       o.position.copy(pos); o.castShadow = true; glint.position.y = 0.45; o.add(glint); group.add(o); loot.push({ pos, object: o, glint, taken: false });
     }
     if (level.merchant) { G.rpg.restock(); merchant = createMerchant(level.merchant); group.add(merchant.object); G.physics.addCollider(G.physics.makeCyl(merchant.pos.x, merchant.pos.y + 0.9, merchant.pos.z, 0.5, 0.9, { noCamera: true })); }
-    points = (level.checkpoints || []).map((c) => ({ ...c, beacon: G.vfx.beacon(c.pos, '#5ff2e0') }));
+    points = (level.checkpoints || []).map((c) => ({ ...c, beacon: G.vfx.beacon(c.pos, '#5ff2e0') })); quest.load(level);
   }
   /** Which chests are mimics is rolled anew each time a level loads: one or two, up to three on the later levels. Watch the lid: now and then it twitches. */
   function pickMimics() {
@@ -126,13 +127,13 @@ export function createWorld(G) {
         G.events.emit('checkpoint', { index: i }); G.player.restore(); G.rpg.save(); break;
       }
     }
-    const c = nearestChest();
-    const trade = !c && merchant && tmp.subVectors(merchant.pos, p).length() < 2.8;
+    const task = quest.update(dt), c = nearestChest();
+    const trade = !c && !task && merchant && tmp.subVectors(merchant.pos, p).length() < 2.8;
     if (G.player.wrapped) { G.ui.prompt({ web: 'Tear the cocoon open', stone: 'Break out of the stone', ice: 'Smash the ice' }[G.player.wrapKind], 'Left click'); return; }
     const down = G.enemies.finishable; if (down) { G.ui.prompt('Execute'); if (G.input.pressed('interact')) G.events.emit('boss:finish', { boss: down }); return; }
     const weak = G.enemies.dazed; if (weak) { G.ui.prompt('Finish it'); if (G.input.pressed('interact')) G.events.emit('enemy:finish', { enemy: weak }); return; }
-    G.ui.prompt(c ? 'Open chest' : trade ? 'Trade with the merchant' : null);
-    if ((c || trade) && G.input.pressed('interact')) { if (c) openChest(c); else G.events.emit('ui:merchant', {}); }
+    G.ui.prompt(c ? 'Open chest' : task ? task.text : trade ? 'Trade with the merchant' : null);
+    if ((c || task || trade) && G.input.pressed('interact')) { if (c) openChest(c); else if (task) task.run(); else G.events.emit('ui:merchant', {}); }
   }
-  return { load, clear, update, get checkpoint() { return active >= 0 ? points[active] : null }, get chests() { return chests; } };
+  return { load, clear, update, quest, get checkpoint() { return active >= 0 ? points[active] : null }, get chests() { return chests; } };
 }

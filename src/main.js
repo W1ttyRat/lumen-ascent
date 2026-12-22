@@ -201,7 +201,7 @@ async function boot() {
   function objective(dt) {
     objT -= dt; if (objT > 0) return; objT = 0.5;
     const b = G.enemies.list.find((e) => e.isBoss);
-    G.ui.objective(!b || !b.alive ? 'The summit is yours' : G.player.pos.distanceTo(b.pos) < 45 ? `Defeat ${b.name}` : `Climb to ${G.level.summit || 'the summit'}`);
+    G.ui.objective(world.quest.text ? world.quest.text : !b || !b.alive ? 'The summit is yours' : G.player.pos.distanceTo(b.pos) < 45 ? `Defeat ${b.name}` : `Climb to ${G.level.summit || 'the summit'}`);
   }
 
   /* ---------- loop ---------- */

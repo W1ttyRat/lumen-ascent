@@ -61,6 +61,9 @@ export function createLevel(G) {
   { const [x, y, z, r] = I.top; drum('slab', x, y, z, r, 3, { seg: 48, vary: 0 }); put('silver', new THREE.TorusGeometry(r, 0.22, 8, 72).rotateX(Math.PI / 2), x, y - 0.25, z); put('belly', rock(1, 4, 0.4, 5, 0.6), x, y - 9, z, { s: [r * 0.95, 11, r * 0.95] }); for (const k of [3.2, 6.6, 10.4, 14.6]) put('glyph', new THREE.RingGeometry(k, k + 0.12, 80).rotateX(-Math.PI / 2), x, y + 0.03, z, { vary: 0 }); for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283; put('glyph', new THREE.PlaneGeometry(0.1, 4).rotateX(-Math.PI / 2), x + Math.sin(a) * 12.5, y + 0.03, z + Math.cos(a) * 12.5, { ry: a }); put('star', new THREE.CircleGeometry(i % 3 ? 0.18 : 0.42, 20).rotateX(-Math.PI / 2), x + Math.sin(a * 2.7) * [3.26, 6.66, 10.46][i % 3], y + 0.04, z + Math.cos(a * 2.7) * [3.26, 6.66, 10.46][i % 3]); if (Math.abs(Math.atan2(Math.sin(a - Y0), Math.cos(a - Y0))) > 0.4) { crystals(x + Math.sin(a) * 16.2, y, z + Math.cos(a) * 16.2, i % 2 ? 1.1 : 2.3, 4); } } }
   // far away: more broken land
   for (let i = 0; i < 46; i++) { const a = R() * 6.283, d = rr(95, 190), s = rr(3, 13), y = rr(-35, 80), x = Math.sin(a) * d, z = Math.cos(a) * d; put('belly', rock(1, 2, 0.5, i), x, y, z, { s: [s, s * rr(0.5, 1.1), s] }); if (i % 2) crystals(x, y + s * 0.4, z, s * 0.5, 4, false); }
+  // the broken stones behind the fifth island: small, uneven, and only the quest goes there
+  const questRoute = [{ pos: V(4, 25.4, -61), move: 'walk' }], far = [-21, 31.8, -63, 2.4]; for (let i = 1; i <= 5; i++) { const x = lerp(1.6, -18.2, (i - 0.35) / 5.2), y = lerp(25.4, 31.8, i / 6), z = -62 - 2.4 * Math.sin(i * 1.5), r = i % 2 ? 0.95 : 1.1; drum('slab', x, y, z, r, 0.6, { seg: 7, ry: i }); put('belly', rock(1, 2, 0.5, i, 0.55), x, y - 1.1, z, { s: [r * 0.85, 1.2, r * 0.85] }); put('glyph', new THREE.TorusGeometry(r * 0.96, 0.045, 5, 20).rotateX(Math.PI / 2), x, y - 0.03, z, { vary: 0 }); questRoute.push({ pos: V(x, y, z), move: 'jump' }); }
+  island(far, { deco: 0, seed: 77 }); questRoute.push({ pos: V(-20.2, 31.8, -63), move: 'jump' });
   K.finish(['glyph', 'star', 'grass']);
 
   /* ---- sky pieces ---- */
@@ -73,7 +76,7 @@ export function createLevel(G) {
 
   const heightAt = () => FLOOR, S = K.spawn(heightAt), C = (x, y, z, r = 3.2) => ({ pos: V(x, y, z), radius: r }), P = ([x, y, z]) => ({ pos: V(x, y, z) });
   return {
-    name: 'Shattered Firmament', subtitle: 'What was left when the sky came down', summit: 'the throne of the Hollow Star', group, heightAt, colliders, climbs: K.climbs, path: K.path, music: 'abyss', fatality: true,
+    name: 'Shattered Firmament', subtitle: 'What was left when the sky came down', summit: 'the throne of the Hollow Star', group, heightAt, colliders, climbs: K.climbs, path: K.path, questRoute, music: 'abyss', fatality: true,
     spawn: { pos: V(0, 0, 85), yaw: Math.PI }, bounds: { minX: -108, maxX: 108, minZ: -108, maxZ: 108 }, killY: -16, hazards: [],
     spawns: [S('voidling', -2, 0, 72, 15, 2), S('voidling', 5, 0, 74, 15, 2), S('stalker', -22, 3, 50, 15, 3), S('stalker', -26, 3, 54, 15, 3), S('voidling', -18, 3, 48, 15, 2), S('riftknight', -53, 6, 24, 15, 3), S('voidling', -47, 6, 21, 16, 2), S('voidling', -56, 6, 22, 16, 2),
       S('stalker', -30, 21, -20, 16, 3), S('riftknight', -27, 21, -27, 16, 3), S('voidling', -35, 21, -24, 16, 2), S('riftknight', 8, 25, -46, 16, 3), S('voidling', 4, 25, -42, 16, 2), S('voidling', 12, 25, -48, 16, 2), S('stalker', 44, 39, -14, 17, 3), S('stalker', 47, 39, -18, 17, 3), S('voidling', 41, 39, -13, 17, 2), S('riftknight', 50, 45, 25, 17, 2.5), S('voidling', 47, 45, 22, 17, 2), S('voidling', 53, 45, 21, 17, 2)],
