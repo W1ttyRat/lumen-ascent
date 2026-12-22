@@ -95,17 +95,17 @@ const TYPES = {
   golem: { name: 'Rune Golem', elite: true, walk: 1.2, run: 3.7, sight: 19, poise: 150, circle: 4.6, cool: [1.0, 1.8], color: 0x8a8aff, attacks: [
     melee('fist', 'attack1', 1.25, 3.0, 130, 1.1, { w: 3, knockback: 8, lunge: 3 }), slam('hammer', 'slam', 1.65, 2.2, 3.3, 1.6, { w: 2, cd: 4, knockback: 10 }), charge('boulder', 1.6, 6, 14, 11, 1.3, { knockback: 12, heavy: true, cd: 7 }), shoot('runes', 'cast', 1.7, 'fireball', 15, 0.6, { min: 5, max: 17, count: 5, spread: 0.8, color: 0x8a8aff, cd: 8 })] },
   mossking: { name: 'The Moss King', boss: true, walk: 3.0, run: 5.0, stalk: 1.4, poise: 190, thresholds: [0.6, 0.25], color: 0x8fe06a, tele: 0xff7a1e, adds: 'goblin', fx: 'stone' },
-  jotunn: { name: 'Jötunn, the Pale Giant', boss: true, walk: 3.2, run: 5.6, stalk: 1.6, poise: 220, thresholds: [0.66, 0.33], color: 0x4aa8ff, tele: 0xff3348, fx: 'ice' },
-  warlord: { name: 'Vharok, Infernal Warlord', boss: true, walk: 4.2, run: 7.0, stalk: 1.1, poise: 220, thresholds: [0.7, 0.35], color: 0xff5a20, tele: 0xff3a10, fx: 'fire' },
+  jotunn: { name: 'Jötunn, the Pale Giant', boss: true, walk: 3.2, run: 5.6, stalk: 1.3, poise: 220, thresholds: [0.66, 0.33], color: 0x4aa8ff, tele: 0xff3348, fx: 'ice' },
+  warlord: { name: 'Vharok, Infernal Warlord', boss: true, walk: 4.2, run: 7.0, stalk: 1.1, poise: 250, thresholds: [0.7, 0.35], color: 0xff5a20, tele: 0xff3a10, fx: 'fire' },
   // tempo: strikes of these three never keep one rhythm, see beat()
-  scorpion: { name: 'Sahkra, the Dune Empress', boss: true, tempo: true, walk: 3.6, run: 8.2, stalk: 0.8, haste: 0.88, poise: 300, thresholds: [0.72, 0.4], color: 0xffb030, tele: 0xff5a1a, fx: 'stone' },
-  nyxar: { name: 'Nyxar, the Hollow Star', boss: true, tempo: true, walk: 5.4, run: 9.2, stalk: 0.7, haste: 0.8, poise: 300, thresholds: [0.72, 0.4], color: 0xa45cff, tele: 0xff4ad0, fx: 'magic' },
-  broodmother: { name: 'Ysmera, the Broodmother', boss: true, tempo: true, walk: 4.2, run: 8.4, stalk: 0.7, haste: 0.88, poise: 300, thresholds: [0.72, 0.4], color: 0xff3a48, tele: 0xff2a3c, adds: 'spiderling', fx: 'dust' },
-  kitsune: { name: 'Tamazusa, the Nine-Tailed', boss: true, beast: true, tempo: true, walk: 5.6, run: 10.5, stalk: 0.5, haste: 0.82, poise: 310, thresholds: [0.72, 0.4], color: 0x4ab8ff, tele: 0x2a9aff, adds: 'fox', fx: 'magic' },
-  medusa: { name: 'Euryale, the Gorgon Queen', boss: true, tempo: true, walk: 5.0, run: 9.0, stalk: 0.6, haste: 0.82, poise: 330, thresholds: [0.72, 0.4], color: 0x9dff4a, tele: 0x8aff2a, adds: 'viper', fx: 'stone' },
-  archmage: { name: 'Veyra, the Drowned Archmage', boss: true, tempo: true, walk: 5.2, run: 9.0, stalk: 0.4, haste: 0.78, poise: 320, thresholds: [0.72, 0.4], color: 0x8a8aff, tele: 0xb08aff, fx: 'magic' },
+  scorpion: { name: 'Sahkra, the Dune Empress', boss: true, tempo: true, walk: 3.6, run: 8.2, stalk: 0.8, haste: 0.84, poise: 300, thresholds: [0.72, 0.4], color: 0xffb030, tele: 0xff5a1a, fx: 'stone' },
+  nyxar: { name: 'Nyxar, the Hollow Star', boss: true, tempo: true, walk: 5.4, run: 9.2, stalk: 0.7, haste: 0.8, poise: 305, thresholds: [0.72, 0.4], color: 0xa45cff, tele: 0xff4ad0, fx: 'magic' },
+  broodmother: { name: 'Ysmera, the Broodmother', boss: true, tempo: true, walk: 4.2, run: 8.8, stalk: 0.6, haste: 0.79, poise: 310, thresholds: [0.72, 0.4], color: 0xff3a48, tele: 0xff2a3c, adds: 'spiderling', fx: 'dust' },
+  kitsune: { name: 'Tamazusa, the Nine-Tailed', boss: true, beast: true, tempo: true, walk: 5.6, run: 10.5, stalk: 0.5, haste: 0.78, poise: 320, thresholds: [0.72, 0.4], color: 0x4ab8ff, tele: 0x2a9aff, adds: 'fox', fx: 'magic' },
+  medusa: { name: 'Euryale, the Gorgon Queen', boss: true, tempo: true, walk: 5.0, run: 9.0, stalk: 0.45, haste: 0.77, poise: 330, thresholds: [0.72, 0.4], color: 0x9dff4a, tele: 0x8aff2a, adds: 'viper', fx: 'stone' },
+  archmage: { name: 'Veyra, the Drowned Archmage', boss: true, tempo: true, walk: 5.2, run: 9.0, stalk: 0.4, haste: 0.76, poise: 340, thresholds: [0.72, 0.4], color: 0x8a8aff, tele: 0xb08aff, fx: 'magic' },
   // the dragon does not live to see its last phase: at the second threshold its heir takes over
-  dragon: { name: 'Vharoth, the Last Dragon', boss: true, tempo: true, heir: 'hydra', girth: 2.1, walk: 5.0, run: 9.5, stalk: 0.6, haste: 0.82, poise: 360, thresholds: [0.7, 0.35], color: 0xff5a1a, tele: 0xff3a10, fx: 'fire' },
+  dragon: { name: 'Vharoth, the Last Dragon', boss: true, tempo: true, heir: 'hydra', girth: 2.1, walk: 5.0, run: 9.5, stalk: 0.35, haste: 0.75, poise: 360, thresholds: [0.7, 0.35], color: 0xff5a1a, tele: 0xff3a10, fx: 'fire' },
   hydra: { name: 'Ouranys, Devourer of Dragons', boss: true, tempo: true, girth: 2.7, walk: 5.8, run: 10.5, stalk: 0.3, haste: 0.74, poise: 420, thresholds: [0.75, 0.45], heir: 'unbound', color: 0x2affd8, tele: 0x20e8ff, fx: 'ice' },
   unbound: { name: 'Ouranys Unbound', boss: true, tempo: true, girth: 2.6, walk: 6.0, run: 12, stalk: 0.2, haste: 0.68, poise: 480, thresholds: [0.68, 0.34], color: 0xff3a6a, tele: 0xff2a50, fx: 'fire' },
 };
@@ -375,7 +375,8 @@ export function createEnemies(G) {
     if (z.shake) shake(z.shake, 0.35);
     if (z.sound !== null) sound(z.sound || 'slam', z.pos);
     if (z.onStrike) z.onStrike(z);
-    if (playerOk() && inZone(z) && !z.chase?.caught && !z.spare?.()) {
+    if (z.big && z.shape === 'circle') G.arena?.strike(z.pos, z.radius);
+    if (playerOk() && inZone(z) && !z.chase?.caught && !z.spare?.() && !(z.shape !== 'circle' && G.arena?.hides(z.pos, G.player.pos))) {
       _p.set(G.player.pos.x - z.pos.x, 0, G.player.pos.z - z.pos.z); if (_p.lengthSq() < 0.01 || z.shape !== 'circle') { toPlayer(e); _p.copy(_dir); }
       const r = hurtPlayer(e, z.mult, { knockback: z.knockback ?? 7, heavy: z.heavy !== false, unblockable: !!z.unblockable, remote: !!z.remote, root: z.root || (z.chase && ROOT_TIME), status: z.status }, _p);
       if (r === 'hit') z.onHit?.();
@@ -453,7 +454,7 @@ export function createEnemies(G) {
       if (!w.done && playerOk()) {
         const p = G.player.pos, d = Math.hypot(p.x - w.pos.x, p.z - w.pos.z);
         if (d >= r0 - 0.35 && d <= w.r + 0.35 && p.y - w.pos.y < 0.55 && p.y - w.pos.y > -1.5) {
-          w.done = true; _p.set(p.x - w.pos.x, 0, p.z - w.pos.z); if (_p.lengthSq() < 1e-4) _p.set(0, 0, 1);
+          w.done = true; if (G.arena?.hides(w.pos, p)) continue; _p.set(p.x - w.pos.x, 0, p.z - w.pos.z); if (_p.lengthSq() < 1e-4) _p.set(0, 0, 1);
           hurtPlayer(w.e, w.mult, { knockback: 7, heavy: true, remote: true }, _p);
         }
       }
@@ -1334,7 +1335,7 @@ export function createEnemies(G) {
       guard('rewards', () => {
         if (e.gold) G.rpg.addGold(e.gold);
         const tier = e.def.loot || e.isBoss ? e.def.loot || 'boss' : e.isElite ? 'elite' : 'common';
-        if (!e.summoned) for (let k = 0; k < (e.isBoss ? 2 : e.drops); k++) { const item = e.isBoss ? G.rpg.rollSet({ level: e.level, boss: k ? undefined : e.type }) : G.rpg.rollLoot({ level: e.level, tier }); if (item) G.rpg.addItem(item); }
+        if (!e.summoned) for (let k = 0; k < (e.isBoss ? 2 : Math.min(1, e.drops)); k++) { const item = e.isBoss ? G.rpg.rollSet({ level: e.level, boss: k ? undefined : e.type }) : G.rpg.rollLoot({ level: e.level, tier }); if (item) G.rpg.addItem(item); }
         G.rpg.addXp(e.xp);
       });
     }
@@ -1465,7 +1466,7 @@ export function createEnemies(G) {
       if (e.alive) physicsStep(e, dt);
       if (!list.includes(e)) continue;
       sway(e, dt); sync(e);
-      e.lodT += dt; if (d < 40 || e.lodT > 0.045) { const step = e.lodT; e.lodT = 0; guard('model update', () => { e.model.setLocomotion((e.atk?.data.air && !e.isBoss) || e.state === 'stagger' ? 0 : e.fwd < -0.6 ? -e.speed : e.speed); e.model.update(step); }); }
+      e.lodT += dt; if (d < 40 || e.lodT > 0.045) { const step = e.lodT; e.lodT = 0; guard('model update', () => { const up = !!e.atk?.data.air && (!e.onGround || e.sink < -0.3); e.model.setLocomotion(up || (e.atk?.data.air && !e.isBoss) || e.state === 'stagger' ? 0 : e.fwd < -0.6 ? -e.speed : e.speed, +up); e.model.update(step); }); }
     }
     if (G.state !== 'cutscene') { updateZones(dt); updateWaves(dt); updateProjectiles(dt); updateSpikes(dt); updatePuddles(dt); updateFx(dt); updateAfflictions(dt); if (level !== lv) return; }
     updateBars(dt);

@@ -13,6 +13,7 @@ import { createEnemies } from './enemies.js';
 import { createPlayer } from './player.js';
 import { createHero } from './hero.js';
 import { createWorld } from './world.js';
+import { createArena } from './arena.js';
 import { createPreview } from './preview.js';
 import { createFinisher } from './finisher.js';
 import { createTiming } from './timing.js';
@@ -68,7 +69,7 @@ async function boot() {
   G.preview = createPreview(G);
   G.enemies = createEnemies(G);
   G.player = createPlayer(G);
-  const world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G), timing = createTiming(G), fatality = createFatality(G), duel = createDuel(G), powers = createSetPowers(G);
+  const arena = G.arena = createArena(G), world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G), timing = createTiming(G), fatality = createFatality(G), duel = createDuel(G), powers = createSetPowers(G);
   const run = { time: 0, kills: 0, xp: 0, gold: 0 };
   let menu = null, loading = false, panel = null, bossDead = 0, deadT = 0;
 
@@ -100,7 +101,7 @@ async function boot() {
 
   /* ---------- levels ---------- */
   function unloadLevel() {
-    G.enemies.clear(); G.vfx.clear(); world.clear(); G.ui.boss(null); G.ui.prompt(null);
+    G.enemies.clear(); G.vfx.clear(); world.clear(); arena.clear(); G.ui.boss(null); G.ui.prompt(null);
     const l = G.level; if (!l) return;
     G.scene.remove(l.group); l.dispose?.(); l.group.traverse((o) => { o.geometry?.dispose(); if (o.isInstancedMesh) o.dispose(); });
     G.level = null;
@@ -115,7 +116,7 @@ async function boot() {
       const level = await LEVELS[G.levelIndex](G); G.level = level;
       G.scene.add(level.group); G.physics.setLevel(level); scatter(G, level);
       G.ui.setLoading(0.6, 'Lighting the sky'); await frame();
-      G.render.applyEnv(level.env); world.load(level);
+      G.render.applyEnv(level.env); world.load(level); arena.load(level);
       G.ui.setLoading(0.7, 'Waking the enemy'); await frame();
       G.enemies.spawnLevel(level); G.player.model.object.visible = true; G.player.spawn(level.spawn.pos, level.spawn.yaw); G.player.restore(); G.player.updateCamera(0.016);
       G.vfx.ambient(level.env.ambient || null);
@@ -230,7 +231,7 @@ async function boot() {
       if (wide) G.camera.translateX(-0.95);
       menu.hero.setLocomotion(0); menu.hero.update(dt); G.vfx.update(dt);
     } else if (s === 'levelcomplete' || s === 'victory') { G.player.model.update(dt); G.vfx.update(dt); }
-    G.render.update(dt); G.audio.update(dt); G.ui.update(dt);
+    if (G.level && s !== 'paused' && s !== 'panel') arena.update(dt); G.render.update(dt); G.audio.update(dt); G.ui.update(dt);
   }
   let last = performance.now();
   function loop(now) {
