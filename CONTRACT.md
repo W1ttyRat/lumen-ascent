@@ -49,7 +49,8 @@ rpg.skills [{id,name,desc,maxRank,rank,requires,icon,branch}] ; rpg.learn(id)->b
 Abilities: 'wave' (key 1: Lumen Wave projectile), 'nova' (key 2: AoE knockback), 'aegis' (key 3: shield + heal), unlocked at start / level 2 / level 4. rpg.abilities {id:{id,name,desc,key,cost,cooldown,unlocked,unlockLevel,mult}} (skills modify them)
 Damage: rpg.playerDamage(mult)->{amount,crit} ; rpg.mitigate(rawDamage, attackerLevel)->number ; rpg.enemyStats(type base, level) -> {maxHp,damage,armor,xp,gold}
 rpg.skins [{id,name,color,unlocked,desc}] ; rpg.skin ; rpg.setSkin(id) (emits 'skin' {id}) ids: 'aurora'(cyan-teal), 'solar'(gold), 'void'(violet), and the ones in SKINS that carry `clear` (level index), `chest` (first level index that may hide it) or `gold` (price in the vault). What they wear on top (wings, horns, halo) is LOOKS in regalia.js.
-Quests: QUESTS in quests.js, one entry per level index. The quest takes one climb out of level.climbs and puts it back when done. G.world.quest {text, target, state, skip()}. checklevel.mjs also proves that every quest spot can be reached and that the seal holds.
+Boss arena: arena.js, G.arena {closed, hold(pos, vel), hides(a, b), strike(pos, radius)}. A ring rises at boss.arena.radius while the boss is active and holds the hero in; rocks inside stop projectiles, cones, lines and shock waves, and break after three heavy blows or a charge. They stand up again with each stage.
+Quests: the stranger stands near level.spawn and gives the task there, then waits at the sealed wall. QUESTS in quests.js, one entry per level index. The quest takes one climb out of level.climbs and puts it back when done. G.world.quest {text, target, state, skip()}. checklevel.mjs also proves that every quest spot can be reached and that the seal holds.
 rpg.progress {unlockedLevel:0..5, cleared:[]} ; rpg.save() ; rpg.load()->bool ; rpg.hasSave() ; rpg.reset() localStorage in try/catch. Autosaves on major changes.
 ## src/ui.js + src/ui.css — `createUi(G) -> ui`, DOM overlay in #ui
 ui.show(screen) 'title'|'levelselect'|'loading'|'hud'|'pause'|'inventory'|'skills'|'settings'|'death'|'levelcomplete'|'victory'|null ; ui.current ; ui.setLoading(frac,text) ; ui.update(dt) ; ui.boss(enemy|null) ; ui.prompt(text|null) ; ui.toast(text,kind) ; ui.banner(title, subtitle) ; ui.objective(text) ; ui.levelSummary({name,time,kills,xp,gold})
@@ -59,7 +60,7 @@ input.down(action), input.pressed(action) (edge, this frame), input.released(act
 Keys: WASD/arrows, Space jump, Shift (hold sprint, tap <0.2s = dodge) and C dodge, LMB attack, RMB heavy, F block, 1/2/3, Q potion, E interact, I/Tab inventory, K skills, Esc/P pause, T or MMB lock-on. No Ctrl bindings. Pointer lock with drag-to-look fallback if refused. Gamepad supported. Contextmenu suppressed. Clear keys on blur.
 
 ## Character model interface (hero + all enemies)
-{ object:Object3D (origin at feet), height, radius, muzzle:Object3D|null, play(action, duration), setLocomotion(speed) (m/s, drives idle/walk/run blending & stride rate), update(dt), hitFlash(), setDissolve(k 0..1), dispose() }
+{ object:Object3D (origin at feet), height, radius, muzzle:Object3D|null, play(action, duration), setLocomotion(speed, air?) (m/s, drives idle/walk/run blending & stride rate; air 1 = off the ground: legs still, the dragon flies on its wings), update(dt), hitFlash(), setDissolve(k 0..1), dispose() }
 play(): one-shot over `duration` seconds blended over locomotion. **Strike lands at 50% of duration** (first half = readable wind-up, second = follow-through). 'die' holds its last pose. Unknown action -> graceful generic attack.
 Enemy actions: attack1, attack2, cast, slam, charge, roar, hit, stagger, spawn, die.
 ## src/hero.js — `createHero(G)` same interface plus:

@@ -50,6 +50,7 @@ In the browser console, `__G` is the live game state. `__G.startLevel(1)` jumps 
 | Boss entrances, finisher | `src/cutscene.js`, `src/finisher.js`, `src/duel.js` |
 | Levels | `src/levels/` (run `npm run check` afterwards) |
 | Quests | `src/quests.js` |
+| The ring that closes boss fights and the rocks inside it | `src/arena.js` |
 | Wings, horns and halos of the skins | `src/regalia.js` |
 | Item sets and their bonuses | `src/sets.js` |
 | Item icons | `src/icons.js` |
