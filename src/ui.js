@@ -304,7 +304,7 @@ export function createUi(G) {
 
   /* ================================================================ screens */
   const cap = (s) => s[0].toUpperCase() + s.slice(1);
-  let screenEl = null, current = null, stack = [], picked = null, focusSkill = null, summary = { name: '', time: 0, kills: 0, xp: 0, gold: 0 }, dialog = null, tipEl = null, kbd = false, tip = 0;
+  let screenEl = null, current = null, stack = [], picked = null, page = 'skills', summary = { name: '', time: 0, kills: 0, xp: 0, gold: 0 }, dialog = null, tipEl = null, kbd = false, tip = 0;
   const gem = (it) => (it.element ? `<b class="el" style="--e:${ELEMENTS[it.element].color}" title="${ELEMENTS[it.element].name}"></b>` : '');
   /** 'epic lightning axe', 'rare helm' */
   const kindText = (it) => `${it.rarity} ${it.slot === 'weapon' ? `${it.element ? ELEMENTS[it.element].name.toLowerCase() + ' ' : ''}${WEAPONS[it.kind].name.toLowerCase()}` : SLOT_NAME[it.slot].toLowerCase()}`;
@@ -363,14 +363,16 @@ export function createUi(G) {
           <dl class="stats">${row('Attack', fmt(s.attack))}${row('Life', fmt(s.maxHp))}${row('Armour', `${fmt(s.armor)} (${Math.round(rpg.reduction * 100)}% less damage)`)}${row('Critical chance', pct1(s.critChance))}${row('Critical damage', `${Math.round(s.critDamage * 100)}%`)}${row('Life steal', pct1(s.lifesteal))}${row('Energy', `${fmt(s.maxEnergy)}, ${s.energyRegen.toFixed(1)} per second`)}${row('Stamina', `${fmt(s.maxStamina)}, ${s.staminaRegen.toFixed(1)} per second`)}${row('Move speed', `${Math.round(s.speed * 100)}%`)}</dl>${Object.keys(SETS).filter((id) => rpg.setCount(id) > 1).map((id) => { const t = SETS[id], n = rpg.setCount(id); return `<p class="setline" style="--s:${t.color}"><b>${t.name} ${n} of 6</b> ${t.tiers.filter((q) => n >= q.n).map((q) => esc(q.text.split(':')[0])).join(', ')}</p>`; }).join('')}</section>
       </div></div></div>`;
     },
+    /** two pages: passive skills for skill points, abilities for gold. Every row says what it does, what it costs and why it is locked. */
     skills() {
-      const X = (s) => 6.4 + s.col * 10.2, Y = (s) => [4.2, 13, 21.5][s.row];
-      return `<div class="screen scrim"><div class="frame">${head('Skills', `${btn('swap:inventory', 'Inventory', 'small')}<span class="${rpg.skillPoints ? 'pts' : 'muted'}">${rpg.skillPoints} skill point${rpg.skillPoints === 1 ? '' : 's'}</span>${purse()}`)}<div class="trees">${BRANCHES.map((b) => {
-        const list = rpg.skills.filter((s) => s.branch === b.id);
-        const line = (a, s) => `<path d="M${X(a)} ${Y(a) + 6.7}L${X(s)} ${Y(s) + 0.15}" stroke="${a.rank ? 'var(--lumen)' : '#47525c'}" stroke-width="${a.rank ? 0.14 : 0.09}"/>`;
-        return `<section class="tree"><div class="tname"><h3>${b.name}</h3><p class="muted">${rpg.branchPoints(b.id)} spent</p></div><svg class="lines" viewBox="0 0 23 29" fill="none">${list.filter((s) => s.requires).map((s) => line(rpg.skills.find((q) => q.id === s.requires), s)).join('')}</svg>${list.map((s) => `<button class="node ${s.rank ? 'own' : ''} ${rpg.canLearn(s.id).ok ? 'can' : ''} ${s.branchPoints ? 'cap' : ''}" style="left:${X(s)}rem;top:${Y(s)}rem" data-key="n${s.id}" data-act="learn:${s.id}" data-skill="${s.id}"><span class="gem">${ic(s.icon, '')}</span><span class="nm">${esc(s.name)}</span><span class="pips">${Array.from({ length: s.maxRank }, (_, i) => `<i class="${i < s.rank ? 'on' : ''}"></i>`).join('')}</span></button>`).join('')}</section>`;
-      }).join('')}</div><div class="abil3">${Object.values(rpg.abilities).map((a) => { const cost = rpg.upgradeCost(a.id), next = UPGRADES[a.id][a.rank];
-        return `<div class="abcard ${a.unlocked ? '' : 'off'}" data-ability="${a.id}"><span class="gem">${ic(a.icon)}</span><div><b>${esc(a.name)}</b><span class="pips">${UPGRADES[a.id].map((_, i) => `<i class="${i < a.rank ? 'on' : ''}"></i>`).join('')}</span><p class="muted">${a.unlocked ? (a.id === 'aegis' ? `Absorbs ${a.shield}` : `${Math.round(a.mult * 100)}% damage`) + `, ${a.cost} energy, ${a.cooldown} s` : `Unlocks at level ${a.unlockLevel}`}</p><p>${next ? `Next: ${esc(next)}` : 'Fully upgraded.'}</p></div>${next ? btn(`upgrade:${a.id}`, `Upgrade<i class="coin">${svg('coin')}</i>${fmt(cost)}`, 'small', `data-key="u${a.id}" aria-label="Upgrade ${esc(a.name)} for ${cost} gold" ${a.unlocked && rpg.gold >= cost ? '' : 'disabled'}`) : ''}</div>`; }).join('')}</div><div class="skillfoot">${skillFoot()}</div></div></div>`;
+      const abil = page === 'abilities', pips = (n, of) => `<span class="pips">${Array.from({ length: of }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`, k = rpg.skillPoints;
+      const tabs = `<div class="seg tabs" role="tablist">${[['skills', `Passive skills${k ? ` (${k})` : ''}`], ['abilities', 'Abilities']].map(([id, t]) => `<button role="tab" aria-checked="${(page === id)}" aria-selected="${page === id}" data-key="t${id}" data-act="page:${id}">${t}</button>`).join('')}</div>`;
+      const spent = rpg.skills.some((q) => q.rank) || Object.values(rpg.attrs).some((v) => v > 5);
+      const body = abil ? `<p class="howto">Your four abilities, on keys 1 to 4. <b>Gold</b> buys each upgrade, in order.</p><div class="abil3">${Object.values(rpg.abilities).map((q) => { const cost = rpg.upgradeCost(q.id);
+        return `<section class="abcard ${q.unlocked ? '' : 'off'}" data-ability="${q.id}"><div class="abhead"><span class="gem">${ic(q.icon)}</span><div><h3>${esc(q.name)}</h3><p class="muted">Key ${q.key}</p></div></div><p>${esc(q.desc)}</p><p class="nums">${q.unlocked ? `${q.id === 'aegis' ? `Absorbs ${q.shield}` : `${Math.round(q.mult * 100)}% damage`}, ${q.cost} energy, ready every ${q.cooldown} s` : `Unlocks at level ${q.unlockLevel}`}</p><ol>${UPGRADES[q.id].map((t, i) => `<li class="${i < q.rank ? 'done' : i === q.rank ? 'next' : ''}">${esc(t)}</li>`).join('')}</ol>${cost ? btn(`upgrade:${q.id}`, `Buy upgrade ${q.rank + 1}<i class="coin">${svg('coin')}</i>${fmt(cost)}`, q.unlocked && rpg.gold >= cost ? 'small main' : 'small', `data-key="u${q.id}" aria-label="Buy upgrade ${q.rank + 1} of ${esc(q.name)} for ${cost} gold" ${q.unlocked && rpg.gold >= cost ? '' : 'disabled'}`) : '<p class="up-c">Fully upgraded</p>'}</section>`; }).join('')}</div>`
+        : `<p class="howto">Always active once learned. <b>${k ? `You have ${k} skill point${k > 1 ? 's' : ''} to spend` : 'You get one skill point with every level'}</b>, one point for one rank.</p><div class="trees">${BRANCHES.map((br) => `<section class="tree"><h3>${br.name}</h3><p class="muted">${br.desc}</p>${rpg.skills.filter((q) => q.branch === br.id).map((q) => { const c = rpg.canLearn(q.id), full = q.rank >= q.maxRank, shut = !c.ok && !full && c.why !== 'No skill points';
+          return `<button class="skill ${q.rank ? 'own' : ''} ${c.ok ? 'can' : ''} ${shut ? 'shut' : ''}" data-key="n${q.id}" data-act="learn:${q.id}" data-skill="${q.id}" ${c.ok ? '' : 'aria-disabled="true"'}><span class="gem">${ic(q.icon, '')}</span><span class="what"><b>${esc(q.name)}</b><span>${esc(q.desc)}</span></span><span class="rank">${pips(q.rank, q.maxRank)}<em>${full ? 'Mastered' : c.ok ? 'Learn' : shut ? esc(c.why) : ''}</em></span></button>`; }).join('')}</section>`).join('')}</div>`;
+      return `<div class="screen scrim"><div class="frame">${head('Skills', `${tabs}${btn('swap:inventory', 'Inventory', 'small')}${purse()}`)}${body}<div class="skillfoot"><p class="muted">Changed your mind? Every skill and attribute point comes back.</p>${btn('respec', `Reset all points<i class="coin">${svg('coin')}</i>${rpg.respecCost()}`, 'small', !spent || rpg.gold < rpg.respecCost() ? 'disabled' : '')}</div></div></div>`;
     },
     merchant() {
       const stakes = [...new Set([25, 100, 500].filter((n) => n < rpg.gold))], pc = (n) => `${Math.round(n * 100)}%`, cost = rpg.boxCost(), empty = 1 - BOX.reduce((n, [, p]) => n + p, 0);
@@ -398,14 +400,6 @@ export function createUi(G) {
     if (rpg.points) notes.push(`${rpg.points} attribute points to spend`); if (rpg.skillPoints) notes.push(`${rpg.skillPoints} skill point${rpg.skillPoints > 1 ? 's' : ''} to spend`);
     const cell = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     return `<div class="screen won"><h2>${esc(title)}</h2><p class="sub">${esc(sub)}</p>${RULE}<dl class="tally">${cell('Time', clock(s.time))}${cell('Enemies slain', fmt(s.kills || 0))}${cell('Experience', fmt(s.xp || 0))}${cell('Gold', fmt(s.gold || 0))}${cell('Level', rpg.level)}</dl>${notes.length && current !== 'victory' ? `<p class="notes">${notes.join(', ')}</p>` : ''}<div class="row">${buttons}</div></div>`;
-  }
-  function skillFoot() {
-    const s = rpg.skills.find((k) => k.id === focusSkill);
-    const spent = rpg.skills.some((k) => k.rank) || Object.values(rpg.attrs).some((v) => v > 5);
-    const reset = btn('respec', `Reset all points<i class="coin">${svg('coin')}</i>${rpg.respecCost()}`, 'small', !spent || rpg.gold < rpg.respecCost() ? 'disabled' : '');
-    if (!s) return `<p class="muted">Skill points come with every level. Gold makes your four abilities stronger.</p>${reset}`;
-    const c = rpg.canLearn(s.id);
-    return `<div><h3>${esc(s.name)} <span class="muted" style="font:1rem var(--body)">rank ${s.rank} of ${s.maxRank}</span></h3><p>${esc(s.desc)}</p><p class="${c.ok ? 'up-c' : 'muted'}">${c.ok ? 'Select to learn for 1 skill point' : esc(c.why)}</p></div>${reset}`;
   }
   /** rough usefulness, only for the green arrow in the pack */
   const W = { attack: 3, armor: 1, maxHp: 0.35, critChance: 250, critDamage: 25, speed: 60, lifesteal: 500, maxEnergy: 0.15, energyRegen: 2, maxStamina: 0.1, staminaRegen: 0.5 };
@@ -448,12 +442,12 @@ export function createUi(G) {
     if (f) f.focus({ preventScroll: true });
   }
   const portrait = document.createElement('canvas'); portrait.setAttribute('role', 'img'); portrait.setAttribute('aria-label', 'Your hero. Drag to turn.'); // outlives the redraws, so it never blinks
-  const first = () => { for (const q of ['.menu button', '.seg [aria-checked=true]', '.btn.main', '.stage:not(:disabled)', '.cell.has', '.slot', '.node.can', '.node', '.btn', '.close']) { const f = screenEl?.querySelector(q); if (f) return f; } return null; };
+  const first = () => { for (const q of ['.menu button', '.seg [aria-checked=true]', '.btn.main', '.stage:not(:disabled)', '.cell.has', '.slot', '.skill.can', '.skill', '.btn', '.close']) { const f = screenEl?.querySelector(q); if (f) return f; } return null; };
   function open(name) { // navigation inside the menus, remembers the way back
     stack.push(current); set(name);
   }
   function set(name) {
-    closeDialog(); endShow(); if (name === 'inventory') G.preview?.face(); current = name; picked = null; focusSkill = null; const isHud = name === 'hud';
+    closeDialog(); endShow(); if (name === 'inventory') G.preview?.face(); current = name; picked = null; const isHud = name === 'hud';
     if (name === 'loading') tip = (tip + 1 + Math.floor(Math.random() * (TIPS.length - 1))) % TIPS.length;
     hud.hidden = !isHud; toasts.classList.toggle('menu', !isHud);
     if (!isHud) for (const t of [...live]) if (t.el.classList.contains('loot') || t.key === 'gold') dropToast(t, true);
@@ -501,7 +495,8 @@ export function createUi(G) {
       case 'set': { const v = b === 'quality' ? c : c === 'true'; setSetting(b, v); for (const o of el.parentElement.children) o.setAttribute('aria-checked', o === el); break; }
       case 'attr': rpg.spendPoint(b); break;
       case 'skin': if (!rpg.setSkin(b)) { const s = rpg.skins.find((k) => k.id === b); $('.skinnote', screenEl).textContent = `${s.name}. ${s.lock || 'Locked'}.`; } else render(true); break;
-      case 'learn': focusSkill = b; if (rpg.learn(b)) queueMicrotask(() => shine(`.node[data-skill=${b}]`)); else skillHover(b); break; // after the redraw that learning queues
+      case 'learn': if (rpg.learn(b)) queueMicrotask(() => shine(`.skill[data-skill=${b}]`)); break; // after the redraw that learning queues
+      case 'page': page = b; render(true); break;
       case 'respec': confirm('Reset all points?', `Every attribute and skill point is returned for ${rpg.respecCost()} gold.`, 'Reset', () => rpg.respec()); break;
       case 'potion': rpg.buyPotion(); break;
       case 'counter': counter = b; deal = {}; render(true); break;
@@ -568,7 +563,6 @@ export function createUi(G) {
     const N = 16, sparks = Array.from({ length: N }, (_, i) => `<b style="--a:${(i * 360 / N + Math.random() * 14).toFixed(0)}deg;--d:${(3.2 + Math.random() * 2.8).toFixed(1)}rem;--w:${(Math.random() * 0.15).toFixed(2)}s"></b>`).join('');
     n.querySelector('.gem').insertAdjacentHTML('beforeend', `<span class="shine"><u></u><em></em><em></em><s></s>${sparks}</span>`); n.classList.add('learned');
   }
-  function skillHover(id) { focusSkill = id; const f = screenEl && $('.skillfoot', screenEl); if (f) f.innerHTML = skillFoot(); }
 
   root.addEventListener('click', (e) => { if (show3d) return skipShow(); if (drag.done) { drag.done = false; return; } const b = e.target.closest?.('[data-act]'); if (!b || b.disabled || (dialog && !dialog.contains(b))) { if (!b && picked && !e.target.closest?.('.tip-pop')) back(); return; } click(); act(b.dataset.act, b); });
   /* drag an item from the pack onto its slot, or a worn one back into the pack; drag the hero to turn it */
@@ -596,8 +590,8 @@ export function createUi(G) {
   addEventListener('pointerup', release); addEventListener('pointercancel', release);
   root.addEventListener('contextmenu', (e) => e.preventDefault());
   const hover = (e) => {
-    const t = e.target.closest?.('[data-item],[data-skill]'); if (!t || drag.ghost) return;
-    if (t.dataset.skill) { if (focusSkill !== t.dataset.skill) skillHover(t.dataset.skill); } else if (!picked && (e.type === 'pointerover' || kbd)) showTip(t.dataset.item, t, false);
+    const t = e.target.closest?.('[data-item]'); if (!t || drag.ghost) return;
+    if (!picked && (e.type === 'pointerover' || kbd)) showTip(t.dataset.item, t, false);
   };
   root.addEventListener('pointerover', hover); root.addEventListener('focusin', hover);
   root.addEventListener('pointerout', (e) => { const t = e.target.closest?.('[data-item]'); if (t && !picked && !t.contains(e.relatedTarget)) hideTip(); });

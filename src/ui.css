@@ -166,14 +166,17 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 #ui .tip-pop .acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; } #ui .tip-pop .hint { margin-top: .6rem; color: var(--ash); font-size: .95rem; }
 
 /* ---------- skills ---------- */
-#ui .trees { display: grid; grid-template-columns: repeat(3, 23rem); gap: 1.4rem; }
-#ui .tree { position: relative; height: 29rem; } #ui .tree + .tree { border-left: 1px solid var(--line); }
-#ui .tree .tname { text-align: center; } #ui .tree .tname h3 { font-size: 1.45rem; }
-#ui .tree .lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-#ui .node { position: absolute; width: 9rem; margin-left: -4.5rem; text-align: center !important; }
-#ui .node .gem { position: relative; display: block; width: 3.9rem; height: 3.9rem; margin: 0 auto .4rem; }
-#ui .node .gem::before { content: ""; position: absolute; inset: .5rem; transform: rotate(45deg); background: linear-gradient(135deg, #27313a, #11161b); border: 1px solid #47525c; transition: border-color .15s, box-shadow .15s; }
-#ui .node.learned { z-index: 2; } #ui .node.learned .gem { animation: learned .7s cubic-bezier(.2, 1.6, .4, 1); } #ui .node.learned .nm { animation: learnedname 1.4s ease-out; }
+#ui .howto { margin-bottom: 1rem; font-size: 1.1rem; color: #cfc9ba; } #ui .howto b { font-weight: 400; color: var(--gold); }
+#ui .trees { display: grid; grid-template-columns: repeat(3, 24rem); gap: 1.6rem; }
+#ui .tree h3 { font-size: 1.45rem; } #ui .tree > p { margin-bottom: .6rem; }
+#ui .skill { position: relative; width: 100%; display: grid; grid-template-columns: 2.6rem 1fr 6.4rem; gap: .9rem; align-items: center; min-height: 5.6rem; padding: .55rem .8rem; margin-bottom: .5rem; text-align: left; background: rgb(255 255 255 / .035); border: 1px solid var(--line); transition: border-color .15s, background .15s; }
+#ui .skill .gem { position: relative; display: block; width: 2.6rem; height: 2.6rem; } #ui .skill .gem .ic { position: absolute; inset: .2rem; color: #8b979f; }
+#ui .skill .what b { display: block; font-weight: 400; font-size: 1.12rem; color: #e6e1d4; } #ui .skill .what span { display: block; font-size: .95rem; line-height: 1.25; color: #aaa899; }
+#ui .skill .rank { text-align: center; } #ui .skill .rank em { display: block; min-height: 1.1rem; margin-top: .3rem; font-style: normal; font-size: .88rem; line-height: 1.15; color: var(--ash); }
+#ui .skill.own { border-color: rgb(var(--lumen-rgb) / .4); } #ui .skill.own .gem .ic { color: var(--lumen); } #ui .skill.own .what b { color: #fff; }
+#ui .skill.can { border-color: var(--lumen); background: rgb(var(--lumen-rgb) / .1); } #ui .skill.can .rank em { padding: .15rem 0; color: #0b1114; background: var(--lumen); font-size: .98rem; } #ui .skill.can:hover { background: rgb(var(--lumen-rgb) / .22); border-color: #fff; }
+#ui .skill.shut { opacity: .55; } #ui .skill:not(.can) { cursor: default; } #ui.kbd .skill:focus { outline: 2px solid var(--lumen); outline-offset: 2px; }
+#ui .skill.learned { z-index: 2; } #ui .skill.learned .gem { animation: learned .7s cubic-bezier(.2, 1.6, .4, 1); } #ui .skill.learned .what b { animation: learnedname 1.4s ease-out; }
 #ui .shine, #ui .shine * { position: absolute; pointer-events: none; } #ui .shine { left: 50%; top: 50%; }
 #ui .shine u { width: 15rem; height: 15rem; margin: -7.5rem; border-radius: 50%; mix-blend-mode: screen; opacity: 0; animation: rays 1.4s ease-out; background: radial-gradient(circle, #fff 0, rgb(var(--lumen-rgb) / .7) 12%, transparent 40%), repeating-conic-gradient(rgb(255 240 190 / .75) 0 4deg, transparent 10deg 24deg, rgb(var(--lumen-rgb) / .6) 30deg 32deg, transparent 36deg 45deg); -webkit-mask: radial-gradient(circle, #000 15%, transparent 68%); mask: radial-gradient(circle, #000 15%, transparent 68%); }
 #ui .shine em { width: 3rem; height: 3rem; margin: -1.5rem; border: 2px solid #fff; box-shadow: 0 0 1.2rem rgb(var(--lumen-rgb)), inset 0 0 .8rem rgb(var(--lumen-rgb)); opacity: 0; animation: ringout .8s ease-out; } #ui .shine em + em { border-color: #ffe7a0; animation-delay: .16s; }
@@ -185,17 +188,12 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 @keyframes ringout { 0% { opacity: 1; transform: rotate(45deg) scale(.8); } 100% { opacity: 0; transform: rotate(45deg) scale(3.4); } }
 @keyframes glint { 0% { opacity: 1; background-position: 100% 0; } 99% { opacity: 1; background-position: 0 0; } 100% { opacity: 0; } }
 @keyframes spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(1.2rem); } 70% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scaleX(.2); } }
-#ui .node .gem i { position: absolute; inset: 1.15rem; color: #73808a; }
-#ui .node.can .gem::before { border-color: var(--lumen); } #ui .node.can .gem i { color: #cfd6d6; }
-#ui .node.own .gem::before { background: linear-gradient(135deg, rgb(var(--lumen-rgb) / .6), rgb(var(--lumen-rgb) / .14)), #10151a; border-color: var(--lumen); box-shadow: 0 0 1.1rem rgb(var(--lumen-rgb) / .45); } #ui .node.own .gem i { color: #fff; }
-#ui .node.cap .gem { width: 4.9rem; height: 4.9rem; } #ui .node.cap .gem i { inset: 1.45rem; }
-#ui .node:hover .gem::before, #ui .node:focus .gem::before { border-color: #fff; } #ui.kbd .node:focus { outline: none; } #ui.kbd .node:focus .gem::before { outline: 2px solid var(--lumen); outline-offset: 3px; }
-#ui .node .nm { display: block; line-height: 1.2; color: #cfc9ba; } #ui .node:not(.can):not(.own) .nm { color: #7f8580; }
 #ui .pips { display: flex; justify-content: center; gap: .3rem; margin-top: .35rem; } #ui .pips i { width: .5rem; height: .5rem; transform: rotate(45deg); border: 1px solid #68737c; } #ui .pips i.on { background: var(--lumen); border-color: var(--lumen); }
-#ui .skillfoot { display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; min-height: 5.4rem; margin-top: .6rem; padding-top: .9rem; border-top: 1px solid var(--line); }
-#ui .skillfoot h3 { font-size: 1.35rem; color: #fff; }
-#ui .abil3 { width: 0; min-width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.1rem; margin-top: .8rem; padding-top: .9rem; border-top: 1px solid var(--line); } #ui .abil3 .abcard { display: grid; grid-template-columns: 2.2rem 1fr; gap: .2rem .7rem; line-height: 1.3; align-content: start; } #ui .abcard .ic { display: block; width: 2.2rem; height: 2.2rem; color: var(--lumen); } #ui .abil3 .off { opacity: .55; }
-#ui .abcard .gem { position: relative; } #ui .abcard .pips { display: inline-flex; margin: 0 0 0 .6rem; } #ui .abcard b { font-weight: 400; font-size: 1.1rem; color: #fff; } #ui .abcard p { font-size: .95rem; } #ui .abcard .btn { grid-column: 2; justify-self: start; margin-top: .25rem; } #ui .abcard.learned .gem { animation: learned .7s cubic-bezier(.2, 1.6, .4, 1); }
+#ui .skillfoot { display: flex; justify-content: space-between; align-items: center; gap: 2rem; margin-top: .8rem; padding-top: .9rem; border-top: 1px solid var(--line); }
+#ui .abil3 { display: grid; grid-template-columns: repeat(4, 17.8rem); gap: 1.2rem; } #ui .abcard { display: flex; flex-direction: column; gap: .8rem; padding: 1.1rem; line-height: 1.35; background: rgb(255 255 255 / .035); border: 1px solid var(--line); } #ui .abcard.off { opacity: .55; }
+#ui .abhead { display: flex; gap: .9rem; align-items: center; } #ui .abhead h3 { font-size: 1.35rem; color: #fff; } #ui .abcard .gem { position: relative; } #ui .abcard .ic { display: block; width: 2.8rem; height: 2.8rem; color: var(--lumen); } #ui .abcard .nums { color: var(--gold); }
+#ui .abcard ol { flex: 1; list-style: none; counter-reset: u; display: grid; gap: .6rem; align-content: start; margin: 0; padding: .8rem 0 0; border-top: 1px solid var(--line); } #ui .abcard li { counter-increment: u; display: grid; grid-template-columns: 1.6rem 1fr; color: #7f8580; } #ui .abcard li::before { content: counter(u); color: inherit; font-family: var(--display); }
+#ui .abcard li.next { color: #fff; } #ui .abcard li.done { color: var(--lumen); } #ui .abcard li.done::before { content: "\2713"; } #ui .abcard .btn { align-self: stretch; text-align: center; } #ui .abcard.learned .gem { animation: learned .7s cubic-bezier(.2, 1.6, .4, 1); }
 
 /* ---------- end screens ---------- */
 #ui .death { background: radial-gradient(ellipse at center, rgb(20 3 5 / .55), rgb(6 1 2 / .94)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2.4rem; animation-duration: 1.2s; }
@@ -302,3 +300,5 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 #ui .letterbox { position: absolute; inset: 0; pointer-events: none; visibility: hidden; transition: visibility .6s; } #ui.cinema .letterbox { visibility: visible; }
 #ui .letterbox::before, #ui .letterbox::after { content: ''; position: absolute; left: 0; right: 0; height: 12%; background: #000; transition: transform .6s ease-out; } #ui .letterbox::before { top: 0; transform: translateY(-100%); } #ui .letterbox::after { bottom: 0; transform: translateY(100%); } #ui.cinema .letterbox::before, #ui.cinema .letterbox::after { transform: none; }
 #ui .letterbox p { position: absolute; right: 2rem; bottom: 4%; z-index: 1; color: var(--ash); opacity: 0; } #ui.cinema .letterbox p { opacity: 1; } #ui.cinema .banner { top: auto; bottom: 15%; }
+#ui:has(.scrim) .talk { visibility: hidden; } /* a voice waits while a menu is open */
+#ui .seg.tabs button { white-space: nowrap; width: auto; padding-inline: 1rem; }
