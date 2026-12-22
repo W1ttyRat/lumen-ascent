@@ -237,6 +237,6 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 @media (prefers-reduced-motion: reduce) { #ui *, #ui *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; transition-duration: .01s !important; } }
 @media (max-width: 1100px) { #ui .belt { left: auto; right: 2rem; transform: none; } #ui .bar.hp { width: 20rem; } #ui .bar.en { width: 16rem; } #ui .bar.st { width: 13rem; } }
 /* cutscenes */
-#ui .bars { position: absolute; inset: 0; pointer-events: none; visibility: hidden; transition: visibility .6s; } #ui.cinema .bars { visibility: visible; }
-#ui .bars::before, #ui .bars::after { content: ''; position: absolute; left: 0; right: 0; height: 12%; background: #000; transition: transform .6s ease-out; } #ui .bars::before { top: 0; transform: translateY(-100%); } #ui .bars::after { bottom: 0; transform: translateY(100%); } #ui.cinema .bars::before, #ui.cinema .bars::after { transform: none; }
-#ui .bars p { position: absolute; right: 2rem; bottom: 4%; z-index: 1; color: var(--ash); opacity: 0; } #ui.cinema .bars p { opacity: 1; } #ui.cinema .banner { top: auto; bottom: 15%; }
+#ui .letterbox { position: absolute; inset: 0; pointer-events: none; visibility: hidden; transition: visibility .6s; } #ui.cinema .letterbox { visibility: visible; }
+#ui .letterbox::before, #ui .letterbox::after { content: ''; position: absolute; left: 0; right: 0; height: 12%; background: #000; transition: transform .6s ease-out; } #ui .letterbox::before { top: 0; transform: translateY(-100%); } #ui .letterbox::after { bottom: 0; transform: translateY(100%); } #ui.cinema .letterbox::before, #ui.cinema .letterbox::after { transform: none; }
+#ui .letterbox p { position: absolute; right: 2rem; bottom: 4%; z-index: 1; color: var(--ash); opacity: 0; } #ui.cinema .letterbox p { opacity: 1; } #ui.cinema .banner { top: auto; bottom: 15%; }
