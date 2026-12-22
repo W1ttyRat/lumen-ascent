@@ -3,6 +3,7 @@ import { createPlayer } from '../../src/player.js';
 import { createEvents } from '../../src/events.js';
 import { createPhysics, makeBox } from '../../src/physics.js';
 import { createRpg } from '../../src/rpg.js';
+import { createDial, TURN, ARC } from '../../src/timing.js';
 const DT = 1 / 60; let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } };
 const near = (a, b, e, m) => ok(Math.abs(a - b) <= e, `${m}: ${a} vs ${b}`);
@@ -132,5 +133,9 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
   const full = r.stats.armor; const bare = { ...r.equipment.amulet }; r.unequip('amulet'); r.unequip('gloves'); r.unequip('boots'); ok(!r.setPower && r.setCount('root') === 3 && r.stats.armor < full, 'broken set');
   ok(r.rollSet({ boss: 'nyxar' }).set === 'void' && r.rollSet({ boss: 'nyxar', level: 9 }).name.startsWith('Voidwalker'), 'boss drops its own set'); r.addItem({ ...bare, id: 'i77777', set: 'constructor' }); ok(!r.inventory.at(-1).set, 'unknown set dropped');
   r.completeLevel(4); ok(r.progress.unlockedLevel === 5, 'later levels unlock');
+}
+{ // the timing ring: only a press inside the arc counts, and there is one turn
+  const run = (when) => { const d = createDial(200); let t = 0; while (d.state === 'run' && t < 5) { t += 0.01; d.step(0.01, when !== null && t >= when); } return d.state; }, deg = TURN / 360;
+  ok(run(210 * deg) === 'hit', 'inside'); ok(run(150 * deg) === 'miss', 'early'); ok(run((205 + ARC) * deg) === 'miss', 'late'); ok(run(null) === 'miss', 'never pressed');
 }
 console.log(`${n - fails}/${n} assertions passed`); process.exitCode = fails ? 1 : 0;

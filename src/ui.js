@@ -656,7 +656,7 @@ export function createUi(G) {
       banner(boss.name || 'Guardian', BOSS_TITLE[boss.type] || '');
     },
     prompt(t, key = 'E') { hide('pr', H.prompt, !t); if (t) { text('prt', H.promptText, t); text('prk', H.promptKey, key); } },
-    toast, banner,
+    toast, banner, hush() { ban?.remove(); ban = null; },
     /** Black bars and a skip hint while a cutscene plays. */
     cinema(on) { root.classList.toggle('cinema', on); },
     objective(t) { text('objt', H.objective, t || ''); },

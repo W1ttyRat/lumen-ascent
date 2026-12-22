@@ -15,6 +15,7 @@ import { createHero } from './hero.js';
 import { createWorld } from './world.js';
 import { createPreview } from './preview.js';
 import { createFinisher } from './finisher.js';
+import { createTiming } from './timing.js';
 import { scatter } from './scatter.js';
 import { createCutscene } from './cutscene.js';
 import { createLevel as level1 } from './levels/level1.js';
@@ -65,7 +66,7 @@ async function boot() {
   G.preview = createPreview(G);
   G.enemies = createEnemies(G);
   G.player = createPlayer(G);
-  const world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G), powers = createSetPowers(G);
+  const world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G), timing = createTiming(G), powers = createSetPowers(G);
   const run = { time: 0, kills: 0, xp: 0, gold: 0 };
   let menu = null, loading = false, panel = null, bossDead = 0, deadT = 0;
 
@@ -165,8 +166,11 @@ async function boot() {
     cutscene.play(boss, () => { G.state = 'playing'; G.ui.show('hud'); G.ui.boss(boss); });
   });
   E.on('boss:finish', ({ boss }) => {
-    if (G.state !== 'playing') return; G.state = 'cutscene'; G.ui.show(null);
-    finisher.play(boss, () => { G.state = 'playing'; G.ui.show('hud'); G.ui.boss(boss); G.enemies.rise(boss); });
+    if (G.state !== 'playing') return; G.state = 'timing';
+    timing.play(boss, (hit) => { // one try: miss it and the boss gets back up
+      if (!hit) { G.state = 'playing'; G.ui.banner('Missed', `${boss.name} gets back up`); G.enemies.rise(boss); return; }
+      G.state = 'cutscene'; G.ui.show(null); finisher.play(boss, () => { G.state = 'playing'; G.ui.show('hud'); G.ui.boss(boss); G.enemies.rise(boss); });
+    });
   });
   E.on('boss:heir', ({ boss }) => { // something bigger eats the boss and takes its place
     const h = G.enemies.heir(boss), go = () => { G.enemies.succeed(boss, h); G.audio.music('boss'); G.ui.boss(h); };
@@ -211,6 +215,7 @@ async function boot() {
       G.vfx.update(dt); if (G.state !== 'cutscene') G.player.updateCamera(dt);
       if (deadT > 0 && (deadT -= dt) <= 0) { G.input.unlock(); G.ui.show('death'); }
       if (bossDead > 0 && G.state === 'playing' && (bossDead -= dt) <= 0) completeLevel();
+    } else if (s === 'timing') { timing.update(dt); G.vfx.update(dt * 0.3); if (G.state === 'timing') G.player.updateCamera(dt);
     } else if (G.state === 'cutscene') {
       G.level.update?.(dt, G.time, G.player.pos); const show = finisher.on ? finisher : cutscene; show.update(dt); G.vfx.update(dt * show.speed);
     } else if (s === 'menu' && menu) {

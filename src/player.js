@@ -257,7 +257,7 @@ export function createPlayer(G) {
         G.level?.smash?.(w.pos, w.radius);
         for (const e of enemyList()) {
           if (!valid(e) || w.hit.has(e)) continue;
-          if (Math.hypot(e.pos.x - w.pos.x, e.pos.z - w.pos.z) > w.radius + (e.radius || 0.5)) continue;
+          if ((G.enemies.closest ? G.enemies.closest(e, w.pos) : Math.hypot(e.pos.x - w.pos.x, e.pos.z - w.pos.z) - (e.radius || 0.5)) > w.radius) continue;
           if (w.pos.y < e.pos.y - 0.9 || w.pos.y > e.pos.y + (e.height || 1.8) + 0.9) continue;
           w.hit.add(e); G.enemies.damage(e, w.mult, { knockback: w.knock, dir: w.dir.clone(), kind: 'wave', stagger: w.stagger }); G.vfx?.shake?.(w.id === 'arrow' ? 0.22 : 0.08, 0.12);
           if (!w.pierce) { endWave(i, true); continue outer; } if (w.blast) { G.vfx?.burst?.('nova', w.pos, { color, scale: 0.6 }); G.enemies.damageInRadius?.({ pos: w.pos, radius: 3.4, mult: w.mult * 0.45, knockback: 7, kind: 'nova' }); }
