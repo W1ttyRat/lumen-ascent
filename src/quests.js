@@ -61,7 +61,7 @@ export function createQuest(G) {
   /** the level is thrown away after use, so its sealed wall need not be put back */
   function load(level) {
     clear(); const d = QUESTS[G.levelIndex]; if (!d) return;
-    q = { ...d, state: 'new', open: false, n: 0, t: 0, fade: 1, marks: [], pos: place(d.giver), wall: level.climbs.splice(d.climb, 1)[0] };
+    q = { ...d, state: 'new', open: false, n: 0, t: 0, fade: 1, marks: [], pos: place(d.giver), climbs: level.climbs, wall: level.climbs.splice(d.climb, 1)[0] };
     const c = q.wall, yaw = Math.atan2(c.normal.x, c.normal.z); q.gate = sheet(new THREE.PlaneGeometry(c.width + 1.4, c.height + 1.2, 1, 1), d.color, `vec2 p=vU*vec2(${(c.width + 1.4).toFixed(1)},${(c.height + 1.2).toFixed(1)}); float w=0.; for(int i=0;i<4;i++){ float f=float(i); vec2 r=p*(.8+f*.35)+vec2(sin(p.y*1.1+uT*.3+f*2.),cos(p.x*1.3-uT*.25+f))*.5; vec2 g=abs(fract(r)-.5); w+=smoothstep(.085,.0,min(g.x,g.y))*(.55-.1*f); } vec2 e=min(vU,1.-vU)*vec2(5.,8.); float edge=clamp(min(e.x,e.y),0.,1.); gl_FragColor=vec4(uCol*(w*1.5+.18),edge*uK*(.55+.15*sin(uT*1.6)));`);
     q.gate.position.set(c.center.x + c.normal.x * 0.45, c.center.y + c.height / 2, c.center.z + c.normal.z * 0.45); q.gate.rotation.y = yaw;
     const [g, l] = stranger(d.robe, d.color), man = new THREE.Group(); man.position.copy(q.pos); man.rotation.y = yaw; group.add(man); q.man = man; q.cloth = mesh(g, d.stone ? new THREE.MeshStandardMaterial({ color: 0x8c9196, roughness: 0.9 }) : cloth(), man); q.cloth.castShadow = true; mesh(l, bright(), man); q.lamp = beam(q.pos, d.color); q.lamp.scale.set(0.6, 0.5, 0.6);
@@ -82,7 +82,7 @@ export function createQuest(G) {
   /** the task is done; the reward waits with the stranger, except when they stand in the middle of it */
   function finish() { q.state = 'back'; if (q.kind === 'rite') open(); else { sound('skill_learn'); G.ui.banner('Task done', `Return to the ${q.name.replace(/^The /, '')}`); } }
   function open() {
-    q.open = true; q.state = 'done'; G.level.climbs.push(q.wall); say(q.end); sound('stone_crumble', q.gate.position); sound('checkpoint'); G.vfx.burst('explosion', q.gate.position, { color: q.color, scale: 1.6 }); G.vfx.shake(0.12, 0.5); G.ui.banner('The way is open', 'Climb on');
+    q.open = true; q.state = 'done'; q.climbs.push(q.wall); say(q.end); sound('stone_crumble', q.gate.position); sound('checkpoint'); G.vfx.burst('explosion', q.gate.position, { color: q.color, scale: 1.6 }); G.vfx.shake(0.12, 0.5); G.ui.banner('The way is open', 'Climb on');
     G.rpg.addGold(60 + 14 * G.rpg.level); G.rpg.addPotion(); const it = G.rpg.rollLoot({ level: G.rpg.level, tier: 'chest', force: true }); if (it) G.rpg.addItem(it); if (q.stone) { q.cloth.material.vertexColors = true; q.cloth.material.color.set('#ffffff'); q.cloth.material.needsUpdate = true; }
   }
 
@@ -132,6 +132,8 @@ export function createQuest(G) {
 
   return {
     load, clear, update,
+    /** opens the way without the task, for the autopilot */
+    skip() { if (q && !q.open) { q.open = true; q.state = 'done'; q.climbs.push(q.wall); } },
     /** the line under the compass while the way is sealed, or null */
     get text() {
       if (!q || q.open || !begun()) return null; if (q.state === 'back') return `Return to the ${q.name.replace(/^The /, '')}`; const n = `${q.n} of ${q.need}`;

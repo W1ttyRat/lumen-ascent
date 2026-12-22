@@ -1,6 +1,6 @@
 # Lumen Ascent
 
-A 3D action RPG that runs in the browser: ten levels, thirty enemy types, eleven bosses, levelling, loot, swords, axes, spears and hammers of fire, ice and lightning, a merchant who sells and gambles, chests that bite, armour and glowing skins.
+A 3D action RPG that runs in the browser: ten levels, a quest in nearly every one of them, thirty enemy types, twelve bosses, levelling, loot, swords, axes, spears and hammers of fire, ice and lightning, a merchant who sells and gambles, chests that bite, armour and glowing skins.
 
 ## Play
 Play online: https://w1ttyrat.github.io/lumen-ascent/
@@ -15,7 +15,7 @@ Or open `lumen-ascent.html` in Chrome, Edge or Firefox. No install and no intern
 | Left / right click | Attack / heavy attack (hold right to charge it) |
 | F | Block; just before a hit it parries |
 | 1, 2, 3, 4 | Abilities (made stronger for gold on the skills screen) |
-| Q, E, T | Potion, open chest or finish a fallen boss, lock on |
+| Q, E, T | Potion, open chest, talk or finish a fallen boss (then Space when the needle crosses the arc), lock on |
 | I or Tab, K, Esc | Inventory and skins, skills, pause |
 
 Climb by walking into walls with vines, ice holds or chains and holding W.
@@ -49,9 +49,11 @@ In the browser console, `__G` is the live game state. `__G.startLevel(1)` jumps 
 | Random enemies and chests | `src/scatter.js` |
 | Boss entrances, finisher | `src/cutscene.js`, `src/finisher.js`, `src/duel.js` |
 | Levels | `src/levels/` (run `npm run check` afterwards) |
+| Quests | `src/quests.js` |
+| Wings, horns and halos of the skins | `src/regalia.js` |
 | Item sets and their bonuses | `src/sets.js` |
 | Item icons | `src/icons.js` |
-| Merchant odds | `BOX` and `WAGER` in `src/rpg.js` |
+| Merchant odds, vault prices | `BOX`, `WAGER`, `forgeCost`, `offeringCost` in `src/rpg.js` |
 | Menus and HUD | `src/ui.js`, `src/ui.css` |
 | Sky, light, post effects, quality settings | `src/render.js` |
 | Sound and music | `src/audio.js`, `src/bossmusic.js` |
