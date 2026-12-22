@@ -15,7 +15,7 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 #ui [hidden] { display: none !important; }
 
 /* rarity */
-#ui .r-common { --r: #b9bcb8; } #ui .r-uncommon { --r: #79c56b; } #ui .r-rare { --r: #5fa3f0; } #ui .r-epic { --r: #bd7cf5; } #ui .r-legendary { --r: #f2a03c; }
+#ui .r-common { --r: #b9bcb8; } #ui .r-uncommon { --r: #79c56b; } #ui .r-rare { --r: #5fa3f0; } #ui .r-epic { --r: #bd7cf5; } #ui .r-legendary { --r: #f2a03c; } #ui .r-mythic { --r: #ff3040; } #ui .cell.r-mythic, #ui .slot.r-mythic { animation: redpulse 2.4s ease-in-out infinite; } @keyframes redpulse { 50% { box-shadow: 0 0 1.3rem rgb(255 40 60 / .55), inset 0 0 1rem rgb(255 40 60 / .35); } }
 
 /* ---------- controls ---------- */
 #ui button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; pointer-events: auto; }
@@ -140,8 +140,9 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 #ui .sellb:hover, #ui.kbd .sellb:focus { color: #fff !important; border-color: var(--gold) !important; background: rgb(226 181 90 / .28) !important; } #ui .packhint { display: flex; align-items: center; justify-content: space-between; gap: .8rem; margin-top: .5rem; font-size: .95rem; }
 #ui .packfoot { display: flex; align-items: center; gap: .7rem; margin-top: 1rem; flex-wrap: wrap; } #ui .packfoot .flask { width: 1.5rem; height: 1.5rem; color: #e0525a; }
 #ui .between { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-#ui .skins { display: flex; gap: .75rem; margin-top: .6rem; }
-#ui .swatch { position: relative; width: 3.1rem; height: 3.1rem; border-radius: 50%; border: 2px solid #39424b !important; background: radial-gradient(circle at 38% 32%, #fff, var(--c) 34%, color-mix(in srgb, var(--c) 35%, #05080b) 88%); box-shadow: 0 0 1rem color-mix(in srgb, var(--c) 55%, transparent); }
+#ui .vault { grid-template-columns: repeat(2, 27rem); } #ui .vault h3.r-mythic { color: var(--r); } #ui .vault .swatch { width: 2rem; height: 2rem; }
+#ui .skins { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
+#ui .swatch { position: relative; width: 2.7rem; height: 2.7rem; border-radius: 50%; border: 2px solid #39424b !important; background: radial-gradient(circle at 38% 32%, #fff, var(--c) 34%, color-mix(in srgb, var(--c) 35%, #05080b) 88%); box-shadow: 0 0 1rem color-mix(in srgb, var(--c) 55%, transparent); }
 #ui .swatch.prism { background: radial-gradient(circle at 38% 32%, #fff, transparent 46%), conic-gradient(#ff5a5a, #ffc34d, #7ff07a, #4de1ff, #8f6bff, #ff62d4, #ff5a5a); box-shadow: 0 0 1rem rgb(255 255 255 / .35); }
 #ui .swatch[aria-checked=true] { border-color: #fff !important; box-shadow: 0 0 0 3px #10151a, 0 0 0 4px #fff, 0 0 1.5rem var(--c); }
 #ui .swatch[aria-disabled=true] { filter: grayscale(.75) brightness(.5); box-shadow: none; } #ui .swatch .lk { position: absolute; inset: .75rem; color: #fff; }

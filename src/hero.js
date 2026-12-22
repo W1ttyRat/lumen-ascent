@@ -1,19 +1,27 @@
 // The Lumen Warden: skinned plate-armour knight, IK pose rig, verlet cape, energy-vein shader.
 import * as THREE from 'three';
 import { clamp, lerp, smoothstep, damp, rng } from './util.js';
+import { createRegalia } from './regalia.js';
 
 const D = Math.PI / 180, TAU = Math.PI * 2;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const { sin, cos, abs, exp, pow, sqrt, max, min, sign, PI } = Math;
 const gau = (x, w) => exp(-(x * x) / (w * w));
 
-/* ------------------------------------------------------------------ skins */
+/* ------------------------------------------------------------------ skins; the wings and horns of the later ones are in regalia.js */
 const SKINS = {
   aurora: { a: 0x12e6ff, b: 0x18ff9a, metal: 0x66727f, trim: 0x9a8d78, cloth: 0x143642, rainbow: 0 },
   solar: { a: 0xffc23a, b: 0xff8a10, metal: 0x75665a, trim: 0xc08a3c, cloth: 0x4a2a0a, rainbow: 0 },
   void: { a: 0x8a3bff, b: 0xff38d8, metal: 0x5f5876, trim: 0x8d7fae, cloth: 0x2a1a49, rainbow: 0 },
   crimson: { a: 0xff1a22, b: 0xff5a18, metal: 0x685a5e, trim: 0xa0664e, cloth: 0x560b10, rainbow: 0 },
   prism: { a: 0xffffff, b: 0xffffff, metal: 0x747c8b, trim: 0xb79a63, cloth: 0x4a5070, rainbow: 1 },
+  wild: { a: 0x7dff4a, b: 0xffe08a, metal: 0x5a5240, trim: 0x8a6a3a, cloth: 0x1c3a14, rainbow: 0 },
+  rime: { a: 0xbff2ff, b: 0x5ab4ff, metal: 0x8a9cae, trim: 0xd8ecf6, cloth: 0x1e4a72, rainbow: 0 },
+  seraph: { a: 0xfff0b8, b: 0xffc04a, metal: 0xd6d2c6, trim: 0xe0b050, cloth: 0xb8a888, rainbow: 0 },
+  widow: { a: 0xff2a50, b: 0xff7a9a, metal: 0x1e1a20, trim: 0x5a1a28, cloth: 0x14060c, rainbow: 0 },
+  foxfire: { a: 0x4ab8ff, b: 0xb8f0ff, metal: 0xc4ccd6, trim: 0xb83a30, cloth: 0xa02820, rainbow: 0 },
+  dragon: { a: 0xff6a14, b: 0xffc83a, metal: 0x2e2422, trim: 0x8a3a18, cloth: 0x4a0e06, rainbow: 0 },
+  blood: { a: 0xff0a28, b: 0xff4a4a, metal: 0x1a0c10, trim: 0x9a1420, cloth: 0x3a0008, rainbow: 0 },
 };
 const TIER_TRIM = [0x6f757c, 0x92704a, 0xa4a9b2, 0xb88f48, 0xd9a850];
 
@@ -709,7 +717,7 @@ export function createHero(G = {}) {
   const mat = armorMaterial(U, TEX), cmat = capeMaterial(U, TEX.cape);
   const B = {}, bones = BN.map((n) => { const b = new THREE.Bone(); b.name = n; const [p, x, y, z] = BONES[n]; if (p) { const q = BONES[p]; b.position.set(x - q[1], y - q[2], z - q[3]); B[p].add(b); } B[n] = b; return b; });
   object.add(B.body); object.updateMatrixWorld(true);
-  const skel = new THREE.Skeleton(bones); const mk = (g) => { const m = new THREE.SkinnedMesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; object.add(m); m.bind(skel, new THREE.Matrix4()); return m; };
+  const regalia = createRegalia(B), skel = new THREE.Skeleton(bones); const mk = (g) => { const m = new THREE.SkinnedMesh(g, mat); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; object.add(m); m.bind(skel, new THREE.Matrix4()); return m; };
   const mBody = mk(geo('body', 0)), mSword = mk(geo('sword', 0)); mSword.material = wmat; const aura = makeAura(), ice = new THREE.Group(), iceMat = new THREE.MeshStandardMaterial({ color: 0xcdeeff, roughness: 0.08, metalness: 0.1, emissive: 0x4fb4ff, emissiveIntensity: 0.7, transparent: true, opacity: 0.85 }); for (const g of shardGeo()) { const m = new THREE.Mesh(g, iceMat); m.userData.z = g.userData.z; ice.add(m); } ice.visible = false; const cape = new Cape(cmat); object.add(cape.mesh);
   const weaponBase = new THREE.Object3D(), weaponTip = new THREE.Object3D(), muzzle = new THREE.Object3D(); weaponBase.position.z = GRD + 0.12; weaponTip.position.z = GRD + BLADE[0][0]; B.sword.add(weaponBase, weaponTip, aura, ice); muzzle.position.set(-0.05, -0.08, 0); B.handL.add(muzzle);
 
@@ -793,7 +801,7 @@ export function createHero(G = {}) {
     stop() { S0.act = null; S0.aw = 0; S0.dying = false; },
     setLocomotion(speed, dir = 0) { S0.target = abs(speed); S0.dirT = speed < 0 ? PI + dir : dir; },
     setPose(o) { Object.assign(pose, o); },
-    setSkin(id) { const s = SKINS[id] || SKINS.aurora; S0.skin = SKINS[id] ? id : 'aurora'; target.a.set(s.a); target.b.set(s.b); target.m.set(s.metal); target.c.set(s.cloth); target.r = s.rainbow; applyTrim(); },
+    setSkin(id) { const s = SKINS[id] || SKINS.aurora; S0.skin = SKINS[id] ? id : 'aurora'; regalia.set(S0.skin); target.a.set(s.a); target.b.set(s.b); target.m.set(s.metal); target.c.set(s.cloth); target.r = s.rainbow; applyTrim(); },
     setArmorTier(t) { S0.armor = clamp(t | 0, 0, 4); mBody.geometry = geo('body', S0.armor); U.uTier.value = S0.armor; applyTrim(); },
     /** tier 0..4, kind 'sword' | 'axe' | 'spear' | 'hammer', element null | 'fire' | 'ice' | 'lightning' */
     setWeaponTier(t, kind = 'sword', element = null) {
@@ -827,9 +835,9 @@ export function createHero(G = {}) {
         const own = lerp(MODE[S0.name] ?? 0.5, 1, 1 - smoothstep(0.6, 2.2, v)), low = max(own, 0) * (1 - S0.air * (own < 1 ? 1 : 0.35)), full = S0.aw; mix(P, R, full, O.cr, LOW0); mix(P, R, full * lerp(0.45, 1, low), 0, O.cr); mix(P, R, full * low, LOW0);
       }
       apply(roll, spin); stow(pose.climbing || (S0.act && S0.name === 'mantle' && S0.at < 0.75)); S0.sw = min(1, S0.sw + dt * 6); B.sword.scale.setScalar(max(0.02, smoothstep(0, 1, S0.sw)));
-      object.updateMatrixWorld(true); for (const c of cols) { a1.copy(c.l).applyMatrix4(c.b.matrixWorld); c.x = a1.x; c.y = a1.y; c.z = a1.z; } if (cape.mesh.visible) cape.update(dt, object, B.chest, cols);
+      object.updateMatrixWorld(true); for (const c of cols) { a1.copy(c.l).applyMatrix4(c.b.matrixWorld); c.x = a1.x; c.y = a1.y; c.z = a1.z; } if (cape.mesh.visible) cape.update(dt, object, B.chest, cols); regalia.update(dt, { air: S0.air, speed: S0.speed, shown: U.uDissolve.value < 0.3 });
     },
-    dispose() { mat.dispose(); wmat.dispose(); aura.material.dispose(); iceMat.dispose(); cmat.dispose(); cape.geo.dispose(); skel.dispose(); object.removeFromParent(); },
+    dispose() { regalia.dispose(); mat.dispose(); wmat.dispose(); aura.material.dispose(); iceMat.dispose(); cmat.dispose(); cape.geo.dispose(); skel.dispose(); object.removeFromParent(); },
     stats() { return { tris: (mBody.geometry.index.count + mSword.geometry.index.count + cape.geo.index.count) / 3, draws: 3 }; }, state: S0,
   };
   api.setSkin('aurora'); api.setArmorTier(0); api.setWeaponTier(0); api.update(0); return api;

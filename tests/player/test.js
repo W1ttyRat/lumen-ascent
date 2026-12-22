@@ -134,6 +134,12 @@ const wall = () => ({ colliders: [makeBox(0, 4, 8, 6, 4, 3)], climbs: [{ center:
   ok(r.rollSet({ boss: 'nyxar' }).set === 'void' && r.rollSet({ boss: 'nyxar', level: 9 }).name.startsWith('Voidwalker'), 'boss drops its own set'); r.addItem({ ...bare, id: 'i77777', set: 'constructor' }); ok(!r.inventory.at(-1).set, 'unknown set dropped');
   r.completeLevel(4); ok(r.progress.unlockedLevel === 5, 'later levels unlock');
 }
+{ // the vault: red gear, offerings, skins for gold and skins hidden in chests
+  const r = mk().G.rpg, a = r.stats.attack; r.gold = 0; ok(!r.forge() && !r.offer() && !r.buySkin('blood') && r.gold === 0, 'nothing for free'); r.gold = 200000; const s = new Set(); for (let i = 0; i < 6; i++) { const it = r.forge(); ok(it.rarity === 'mythic' && Object.keys(it.stats).length >= 5, 'red ' + it.name); s.add(it.slot); r.equip(it); } ok(s.size === 6 && r.reds === 6, 'a red piece for every slot');
+  ok(r.offer() && r.offerings === 1 && r.stats.attack > a, 'offering'); const g = r.gold; ok(r.buySkin('blood') && r.skin === 'blood' && g - r.gold === 60000 && !r.buySkin('blood') && !r.buySkin('wild'), 'skin for gold');
+  ok(!r.chestSkin(1), 'no chest skin on the first level'); r.completeLevel(3); const has = (id) => r.skins.find((k) => k.id === id).unlocked; ok(has('crimson') && has('rime') && !has('foxfire') && !has('prism'), 'skins follow the levels');
+  const w = r.equipment.weapon, v = w.stats.attack; for (let i = 0; i < 12; i++) r.temper(w); ok(w.plus <= 10 && w.stats.attack > v, 'temper stops at ten');
+}
 { // the timing ring: only a press inside the arc counts, and there is one turn
   const run = (when) => { const d = createDial(200); let t = 0; while (d.state === 'run' && t < 5) { t += 0.01; d.step(0.01, when !== null && t >= when); } return d.state; }, deg = TURN / 360;
   ok(run(210 * deg) === 'hit', 'inside'); ok(run(150 * deg) === 'miss', 'early'); ok(run((205 + ARC) * deg) === 'miss', 'late'); ok(run(null) === 'miss', 'never pressed');

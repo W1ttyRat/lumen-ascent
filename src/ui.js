@@ -1,5 +1,5 @@
 import css from './ui.css';
-import { STAT_INFO, SLOTS, RARITIES, BRANCHES, MAX_LEVEL, MAX_TEMPER, BOX, WAGER, WEAPONS, ELEMENTS, UPGRADES } from './rpg.js';
+import { STAT_INFO, SLOTS, RARITIES, BRANCHES, MAX_LEVEL, MAX_TEMPER, BOX, WAGER, RED_DAMAGE, WEAPONS, ELEMENTS, UPGRADES } from './rpg.js';
 import { SETS } from './sets.js';
 import { gearIcon } from './icons.js';
 import { clamp, rng } from './util.js';
@@ -76,7 +76,7 @@ const TIPS = [
   'Light a beacon to save your place and refill your life.',
   'Every level gives three attribute points and one skill point. Press I and K to spend them.',
   'Lumen Wave cuts through every enemy in its path. Line them up first.',
-  'Spare gold can temper your gear up to five times, or buy potions, from the inventory.',
+  'Spare gold can temper your gear up to ten times. A fortune buys red gear, skins and lasting strength in the merchant\u2019s vault.',
   'A marked circle on the ground shows where a blow will land. Leave it before it fills.',
   'Press T to lock on to an enemy. It helps most against a single strong foe.',
   'Something glints away from the road. Leave the path now and then.',
@@ -369,11 +369,16 @@ export function createUi(G) {
     },
     merchant() {
       const stakes = [...new Set([25, 100, 500].filter((n) => n < rpg.gold))], pc = (n) => `${Math.round(n * 100)}%`, cost = rpg.boxCost(), empty = 1 - BOX.reduce((n, [, p]) => n + p, 0);
-      const tabs = `<div class="seg tabs" role="tablist">${[['shop', 'Shop'], ['gamble', 'Gamble']].map(([k, t]) => `<button role="tab" aria-checked="${counter === k}" aria-selected="${counter === k}" data-key="t${k}" data-act="counter:${k}">${t}</button>`).join('')}</div>`;
-      const top = `<div class="screen scrim"><div class="frame">${head('Wandering merchant', tabs + purse())}<p class="deal ${deal.kind || ''}" role="status" data-n="${deal.n || 0}">${esc(deal.text || (counter === 'shop' ? 'Everything here is honestly found. New goods on every mountain.' : 'Gold for wonders, traveller. No promises, no refunds.'))}</p>`;
+      const tabs = `<div class="seg tabs" role="tablist">${[['shop', 'Shop'], ['gamble', 'Gamble'], ['vault', 'Vault']].map(([k, t]) => `<button role="tab" aria-checked="${counter === k}" aria-selected="${counter === k}" data-key="t${k}" data-act="counter:${k}">${t}</button>`).join('')}</div>`;
+      const top = `<div class="screen scrim"><div class="frame">${head('Wandering merchant', tabs + purse())}<p class="deal ${deal.kind || ''}" role="status" data-n="${deal.n || 0}">${esc(deal.text || (counter === 'shop' ? 'Everything here is honestly found. New goods on every mountain.' : counter === 'vault' ? 'You look like someone with more gold than sense. Come closer.' : 'Gold for wonders, traveller. No promises, no refunds.'))}</p>`;
       if (counter === 'shop') return `${top}<div class="wares">${rpg.stock.map((it) => { const price = rpg.price(it), main = it.stats.attack && it.slot === 'weapon' ? 'attack' : it.stats.armor ? 'armor' : Object.keys(it.stats)[0], up = better(it, rpg.equipment[it.slot]);
         return `<section class="ware r-${it.rarity}"><div class="cell has r-${it.rarity}" data-item="${esc(it.id)}">${gearIc(it)}${gem(it)}${up ? ic('up', 'up') : ''}</div><div><h3>${esc(it.name)}</h3><p class="muted">${cap(kindText(it))}, level ${it.level}</p><p>${STAT_INFO[main].label} ${statText(main, it.stats[main])}${it.element ? `. ${ELEMENTS[it.element].note}` : it.kind ? `. ${WEAPONS[it.kind].note}` : ''}</p>${it.set ? `<p style="color:${SETS[it.set].color}">${SETS[it.set].name} set, you wear ${rpg.setCount(it.set)} of 6</p>` : ''}</div>${btn(`buy:${esc(it.id)}`, `Buy<i class="coin">${svg('coin')}</i>${fmt(price)}`, 'small', `data-key="b${esc(it.id)}" ${rpg.gold < price ? 'disabled' : ''}`)}</section>`; }).join('') || '<p class="muted">Sold out. You have a good eye.</p>'}</div>
         <div class="packfoot"><i class="flask">${svg('potion')}</i><span>${rpg.potions} of ${rpg.maxPotions} potions</span>${btn('potion', `Buy one<i class="coin">${svg('coin')}</i>${rpg.potionCost()}`, 'small', rpg.gold < rpg.potionCost() || rpg.potions >= rpg.maxPotions ? 'disabled' : '')}<span class="muted">Pack ${rpg.inventory.length} of ${rpg.maxInventory}</span></div></div></div>`;
+      if (counter === 'vault') { const price = (act, label, n, cls = '') => btn(act, `${label}<i class="coin">${svg('coin')}</i>${fmt(n)}`, cls, rpg.gold < n ? 'disabled' : ''), oc = rpg.offeringCost();
+        return `${top}<div class="trade vault">
+        <section><h3 class="r-mythic">Blood forge</h3><p class="muted">A red piece for a slot that has none, five affixes and the strongest there is.</p><dl class="stats"><dt>Every red piece worn</dt><dd>+${pc(RED_DAMAGE)} damage</dd><dt>You wear</dt><dd>${rpg.reds} of 6</dd></dl>${price('forge', 'Forge one', rpg.forgeCost(), 'main')}</section>
+        <section><h3>Offering to the light</h3><p class="muted">The gold is gone. The strength stays, whatever you wear.</p><dl class="stats"><dt>Each offering</dt><dd>+1% attack and life</dd><dt>Offered so far</dt><dd>${rpg.offerings} of 25</dd></dl>${oc ? price('offer', 'Burn gold', oc) : '<p>The light is satisfied.</p>'}</section>
+        ${rpg.skins.filter((k) => k.gold).map((k) => `<section><div class="between"><h3>${esc(k.name)}</h3><span class="swatch" style="--c:${esc(k.color)}"></span></div><p class="muted">${esc(k.desc)}</p>${k.unlocked ? '<p>Yours. Wear it from the inventory.</p>' : price(`skinbuy:${k.id}`, 'Buy the skin', k.gold)}</section>`).join('')}</div></div></div>`; }
       return `${top}<div class="trade">
         <section><h3>Mystery box</h3><p class="muted">Could be a legend. Could be dust.</p><dl class="stats">${BOX.map(([k, p]) => `<dt class="r-${k}">${{ potion: 'Two potions', gold: 'Some gold' }[k] || `${k[0].toUpperCase()}${k.slice(1)} item`}</dt><dd>${pc(p)}</dd>`).join('')}<dt>Nothing</dt><dd>${pc(empty)}</dd></dl>${btn('box', `Open one<i class="coin">${svg('coin')}</i>${fmt(cost)}`, 'main', rpg.gold < cost ? 'disabled' : '')}</section>
         <section><h3>Double or nothing</h3><p class="muted">Offer gold and he throws a coin.</p><dl class="stats"><dt>Twice your gold</dt><dd>${pc(WAGER.double)}</dd><dt>Five times your gold</dt><dd>${pc(WAGER.jackpot)}</dd><dt>You lose it</dt><dd>${pc(1 - WAGER.double - WAGER.jackpot)}</dd></dl>${stakes.map((n) => btn(`wager:${n}`, `Offer ${fmt(n)}`)).join('')}${btn('allin', `Offer everything, ${fmt(rpg.gold)}`, '', rpg.gold < 1 ? 'disabled' : '')}</section></div></div></div>`;
@@ -499,6 +504,9 @@ export function createUi(G) {
       case 'upgrade': if (rpg.upgradeAbility(b)) queueMicrotask(() => shine(`[data-ability=${b}]`)); break;
       case 'box': { const r = rpg.openBox(); if (r) openBox(r, () => say(r.kind === 'empty' ? 'Dust and an old button. Better luck next time.' : r.kind === 'gold' ? `${fmt(r.gold)} gold was inside.` : r.kind === 'potion' ? 'Two potions, still warm.' : `${r.item.name}, ${r.item.rarity}.`, r.kind === 'empty' ? 'lose' : 'win')); break; }
       case 'wager': wager(+b); break;
+      case 'forge': { const it = rpg.forge(); if (it) { ping('loot_legendary'); say(`${it.name}. It is still hot.`, 'win'); } else say('Your pack is full.', 'lose'); break; }
+      case 'offer': if (rpg.offer()) { ping('skill_learn'); say(`The light takes it. ${rpg.offerings}% stronger, for good.`, 'win'); } break;
+      case 'skinbuy': if (rpg.buySkin(b)) { ping('loot_legendary'); say('It fits as if it had been waiting.', 'win'); } break;
       case 'allin': confirm('Offer all your gold?', `If the coin falls wrong, all ${fmt(rpg.gold)} gold is gone.`, 'Offer it', () => wager(rpg.gold)); break;
       case 'sellall': { const all = [...rpg.inventory]; confirm('Sell everything in the pack?', `${all.length} item${all.length === 1 ? '' : 's'} for ${fmt(all.reduce((n, it) => n + it.value, 0))} gold. What you wear stays on.`, 'Sell all', () => { picked = null; for (const it of all) rpg.sell(it); render(true); }); break; }
       case 'junk': for (const i of rpg.inventory.filter((q) => q.rarity === 'common')) rpg.sell(i); break;

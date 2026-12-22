@@ -12,12 +12,12 @@
  */
 import { SETS, PIECES } from './sets.js';
 
-export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary', 'mythic'];
 export const SLOTS = ['weapon', 'helm', 'chest', 'gloves', 'boots', 'amulet'];
 export const ATTRS = ['might', 'vitality', 'spirit', 'agility'];
 export const MAX_LEVEL = 30;
 export const MAX_INVENTORY = 30;
-export const MAX_TEMPER = 5;
+export const MAX_TEMPER = 10; // the last five steps are for the very rich
 export const STAT_INFO = {
   attack: { label: 'Attack', pct: false }, armor: { label: 'Armour', pct: false },
   maxHp: { label: 'Life', pct: false }, maxEnergy: { label: 'Energy', pct: false }, maxStamina: { label: 'Stamina', pct: false },
@@ -126,13 +126,21 @@ export const UPGRADES = {
   aegis: ['The shield bursts when it ends and wounds everything close by.', 'A 40% stronger shield that heals twice as much.', 'Whoever hits the shield is hurt in return.'],
   arrow: ['The arrow flies on through everyone it hits.', 'Looses three arrows at once. The outer two are weaker.', 'Every arrow explodes where it strikes.'],
 };
+const MAX_OFFERINGS = 25;
 const UPGRADE_COST = [150, 500, 1200];
 const SKINS = [
   { id: 'aurora', name: 'Aurora', color: '#3fe0d0', desc: 'The first light. Cold teal, steady as a star.' },
   { id: 'solar', name: 'Solar', color: '#ffb52e', desc: 'Molten gold, carried down from the noon sky.' },
   { id: 'void', name: 'Void', color: '#9a5cff', desc: 'Violet light from the dark between stars.' },
-  { id: 'crimson', name: 'Crimson', color: '#ff3b4a', desc: 'A heart that burns red.', lock: 'Clear level 2 to unlock' },
-  { id: 'prism', name: 'Prism', color: '#ffffff', desc: 'Every colour at once.', lock: 'Finish the game to unlock' },
+  { id: 'crimson', name: 'Crimson', color: '#ff3b4a', desc: 'A heart that burns red.', clear: 1 },
+  { id: 'wild', name: 'Wildheart', color: '#7dff4a', desc: 'Antlers of living wood. Something still grows in there.', chest: 2 },
+  { id: 'rime', name: 'Rimecrown', color: '#bff2ff', desc: 'A crown and shoulders of ice that never melts.', clear: 3 },
+  { id: 'widow', name: 'Widow', color: '#ff2a50', desc: 'Six legs of red light on your back. They twitch when you sleep.', chest: 5 },
+  { id: 'foxfire', name: 'Foxfire', color: '#4ab8ff', desc: 'Five burning tails, taken from one who had nine.', clear: 6 },
+  { id: 'seraph', name: 'Seraph', color: '#fff0b8', desc: 'Wings of white and gold, and a halo that hums.', clear: 8 },
+  { id: 'dragon', name: 'Dragonlord', color: '#ff6a14', desc: 'Horns and wings of a dragon that did not need them any more.', gold: 25000 },
+  { id: 'blood', name: 'Bloodlord', color: '#ff0a28', desc: 'Red wings, a black crown and a red halo. Nobody asks how you paid for it.', gold: 60000 },
+  { id: 'prism', name: 'Prism', color: '#ffffff', desc: 'Every colour at once, with the wings to carry it.', clear: LAST_LEVEL },
 ];
 
 /* ------------------------------------------------------------------ items */
@@ -155,7 +163,7 @@ export const ELEMENTS = {
   ice: { name: 'Ice', color: '#7fd8ff', note: 'Slows enemies, finishers freeze them', pre: ['Frozen', 'Rimebound', 'Glacial'] },
   lightning: { name: 'Lightning', color: '#b9a2ff', note: 'Bolts leap to nearby enemies', pre: ['Crackling', 'Stormcalled', 'Thunderous'] },
 };
-const ELEMENT_CHANCE = [0, 0.3, 0.5, 0.8, 1]; // by rarity
+const ELEMENT_CHANCE = [0, 0.3, 0.5, 0.8, 1, 1]; // by rarity
 const QUALITY = ['Worn', 'Sturdy', 'Fine', 'Masterwork'];
 // value(level) of one affix roll at strength 1
 const AFFIX = {
@@ -214,13 +222,16 @@ const FLAVOUR = {
   boots: ['Hobnails for ice, soft soles for stone.', 'They know the way up.', 'Dry inside, which is a small miracle.'],
   amulet: ['Warm to the touch, even in snow.', 'The cord is newer than the stone.', 'Something inside it is still turning.'],
 };
-const RARITY_POWER = [1, 1.12, 1.26, 1.42, 1.62];
-const RARITY_VALUE = [1, 1.8, 3.2, 6, 12];
+const RARITY_POWER = [1, 1.12, 1.26, 1.42, 1.62, 1.95];
+const RARITY_VALUE = [1, 1.8, 3.2, 6, 12, 36];
+/** Red gear, the rarest there is. Every piece you wear also adds to all damage you deal. */
+const MYTHIC = { weapon: ['Godsbane', 'Red Verdict', 'The Last Argument'], helm: ['Gaze of the Red Moon', 'Tyrant\u2019s Brow'], chest: ['Heart of the Slaughter', 'Bloodforged Aegis'], gloves: ['Hands That Took the Throne', 'Red Right Hands'], boots: ['March of Ruin', 'Where No Grass Grows'], amulet: ['A Drop of the First Blood', 'The Beating Stone'] };
+export const RED_DAMAGE = 0.03;
 const TIER = {
-  common: { drop: 0.22, w: [58, 30, 10, 1.8, 0.2] },
-  elite: { drop: 0.6, w: [24, 44, 24, 7, 1] },
-  chest: { drop: 1, w: [0, 48, 36, 13, 3] },
-  boss: { drop: 1, w: [0, 0, 52, 36, 12] },
+  common: { drop: 0.22, w: [58, 30, 10, 1.8, 0.2, 0] },
+  elite: { drop: 0.6, w: [24, 44, 24, 7, 1, 0.03] },
+  chest: { drop: 1, w: [0, 48, 36, 13, 3, 0.25] },
+  boss: { drop: 1, w: [0, 0, 52, 36, 12, 1.5] },
 };
 const ROUND = { critChance: 1000, critDamage: 100, speed: 1000, lifesteal: 1000, energyRegen: 10, staminaRegen: 10 };
 const roundStat = (k, v) => { const r = ROUND[k] || 1; return Math.max(1, Math.round(v * r)) / r; };
@@ -240,8 +251,8 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     maxLevel: MAX_LEVEL, maxInventory: MAX_INVENTORY,
     /** true once a run was started or loaded in this page */
     active: false,
-    skills: SKILLS.map((s) => ({ ...s, rank: 0 })), ranks: { wave: 0, nova: 0, aegis: 0, arrow: 0 }, stock: [], boost: 1,
-    skins: SKINS.map((s) => ({ ...s, unlocked: !s.lock })),
+    skills: SKILLS.map((s) => ({ ...s, rank: 0 })), ranks: { wave: 0, nova: 0, aegis: 0, arrow: 0 }, stock: [], boost: 1, offerings: 0,
+    skins: SKINS.map((s) => { const lock = s.clear !== undefined ? (s.clear === LAST_LEVEL ? 'Finish the game to unlock' : `Clear level ${s.clear + 1} to unlock`) : s.chest !== undefined ? `Hidden in a chest, from level ${s.chest + 1} on` : s.gold ? `Sold in the merchant\u2019s vault for ${s.gold.toLocaleString('en')} gold` : null; return { ...s, lock, unlocked: !lock }; }),
     abilities: Object.fromEntries(ABILITIES.map((a) => [a.id, { ...a, unlocked: a.unlockLevel <= 1 }])),
 
     get xpNext() { return xpForLevel(rpg.level); },
@@ -346,13 +357,13 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       for (const k of STAT_KEYS) { const d = (item.stats[k] || 0) - (cur[k] || 0); if (Math.abs(d) > 1e-6) out.push({ stat: k, delta: d }); }
       return out;
     },
-    temperCost(item) { return (item.plus || 0) >= MAX_TEMPER ? 0 : Math.round((14 + 6 * item.level) * (1 + 0.6 * (item.plus || 0)) * (1 + 0.2 * RARITIES.indexOf(item.rarity))); },
-    /** Improve an owned item by about 8 % for gold, up to +5. */
+    temperCost(item) { return (item.plus || 0) >= MAX_TEMPER ? 0 : Math.round((14 + 6 * item.level) * (1 + 0.6 * (item.plus || 0)) * (1 + 0.2 * RARITIES.indexOf(item.rarity)) * ((item.plus || 0) >= 5 ? 6 * (item.plus - 3) : 1)); },
+    /** Improve an owned item for gold: about 8 % a step up to +5, then 4 % a step at a far higher price. */
     temper(item) {
       const it = rpg.inventory.find((x) => x.id === item?.id) || SLOTS.map((s) => rpg.equipment[s]).find((x) => x && x.id === item?.id);
       if (!it || it.plus >= MAX_TEMPER || rpg.gold < rpg.temperCost(it)) return false;
       rpg.gold -= rpg.temperCost(it); it.plus++;
-      for (const k in it.stats) { const r = ROUND[k] || 1, v = it.stats[k]; it.stats[k] = Math.max(roundStat(k, v * 1.08), Math.round(v * r + 1) / r); }
+      for (const k in it.stats) { const r = ROUND[k] || 1, v = it.stats[k]; it.stats[k] = Math.max(roundStat(k, v * (it.plus > 5 ? 1.04 : 1.08)), it.plus > 5 ? v : Math.round(v * r + 1) / r); }
       it.value = Math.round(it.value * 1.12) + 2;
       changed(); return true;
     },
@@ -365,10 +376,10 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       if (r < 0) {
         const w = t.w.map((x, i) => (i >= 3 ? x * (1 + level * 0.06) : x));
         let roll = random() * w.reduce((a, b) => a + b, 0);
-        for (r = 0; r < 4; r++) { roll -= w[r]; if (roll < 0) break; }
+        for (r = 0; r < w.length - 1; r++) { roll -= w[r]; if (roll < 0) break; }
         if (!w[r]) r = w.findIndex((x) => x > 0);
       }
-      if (r > 2 && !slot && !kind && !element && random() < 0.4) return rpg.rollSet({ level, r });
+      if (r > 2 && r < 5 && !slot && !kind && !element && random() < 0.4) return rpg.rollSet({ level, r });
       if (!SLOTS.includes(slot)) {
         // lean towards slots that are empty or have fallen behind, so drops stay useful
         const w = SLOTS.map((s) => { const e = rpg.equipment[s]; return !e ? 2.6 : e.level + 2 < level ? 1.7 : 1; });
@@ -431,11 +442,27 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       rpg.gold = Math.min(9999999, rpg.gold + stake * mult); changed(); return mult;
     },
 
+    /* the vault: what a fortune is good for */
+    forgeCost() { return 6000 + 300 * rpg.level; },
+    /** A red piece for a slot that has none yet. Null when it cannot be paid or carried. */
+    forge() {
+      if (rpg.gold < rpg.forgeCost() || rpg.inventory.length >= MAX_INVENTORY) return null;
+      const own = [...rpg.inventory, ...Object.values(rpg.equipment)].filter((x) => x?.rarity === 'mythic').map((x) => x.slot), free = SLOTS.filter((s) => !own.includes(s)); rpg.gold -= rpg.forgeCost();
+      const it = makeItem(pick(free.length ? free : SLOTS), 5, Math.min(MAX_LEVEL, rpg.level + 1)); rpg.addItem(it, true); changed(); return it;
+    },
+    offeringCost() { return rpg.offerings >= MAX_OFFERINGS ? 0 : Math.round(2500 * 1.18 ** rpg.offerings / 50) * 50; },
+    /** Gold burned for good: +1% attack and life each time, kept forever. */
+    offer() { const c = rpg.offeringCost(); if (!c || rpg.gold < c) return false; rpg.gold -= c; rpg.offerings++; changed(); return true; },
+    buySkin(id) { const s = rpg.skins.find((x) => x.id === id); if (!s?.gold || s.unlocked || rpg.gold < s.gold) return false; rpg.gold -= s.gold; rpg.unlockSkin(id); rpg.setSkin(id); changed(); return true; },
+    /** A chest may hide a skin. Returns it, or null. */
+    chestSkin(chance) { const s = rpg.skins.find((x) => !x.unlocked && x.chest <= (G.levelIndex || 0)); return s && random() < chance && rpg.unlockSkin(s.id) ? s : null; },
+    get reds() { return SLOTS.filter((s) => rpg.equipment[s]?.rarity === 'mythic').length; },
+
     playerDamage(mult = 1) {
       const s = rpg.stats, crit = random() < s.critChance;
       let a = s.attack * num(mult, 0, 100, 1) * (0.93 + 0.14 * random());
       if (rpg.buffStacks() > 0) a *= 1 + 0.08 * tranceStacks;
-      if (crit) a *= s.critDamage; a *= rpg.boost;
+      if (crit) a *= s.critDamage; a *= rpg.boost * (1 + RED_DAMAGE * rpg.reds);
       return { amount: Math.max(1, Math.round(a)), crit };
     },
     /** live Battle Trance stacks */
@@ -472,8 +499,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       index = int(index, 0, LAST_LEVEL, 0);
       if (!rpg.progress.cleared.includes(index)) rpg.progress.cleared.push(index);
       rpg.progress.unlockedLevel = Math.max(rpg.progress.unlockedLevel, Math.min(LAST_LEVEL, index + 1));
-      if (index >= 1) rpg.unlockSkin('crimson');
-      if (index >= LAST_LEVEL) rpg.unlockSkin('prism');
+      for (const s of rpg.skins) if (s.clear <= index) rpg.unlockSkin(s.id);
       rpg.save();
     },
 
@@ -485,7 +511,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
           v: 1, level: rpg.level, xp: rpg.xp, gold: rpg.gold, points: rpg.points, skillPoints: rpg.skillPoints, potions: rpg.potions,
           attrs: rpg.attrs, equipment: rpg.equipment, inventory: rpg.inventory,
           skills: Object.fromEntries(rpg.skills.filter((s) => s.rank).map((s) => [s.id, s.rank])),
-          ranks: rpg.ranks, skin: rpg.skin, skins: rpg.skins.filter((s) => s.unlocked).map((s) => s.id), progress: rpg.progress,
+          ranks: rpg.ranks, skin: rpg.skin, skins: rpg.skins.filter((s) => s.unlocked).map((s) => s.id), progress: rpg.progress, offerings: rpg.offerings,
         }));
         return true;
       } catch { return false; }
@@ -522,10 +548,10 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     const m = { attack: 1, armor: 1, maxHp: 1, maxEnergy: 1, spellPower: 1 }; // set bonuses: percentages of the whole, or added to chances
     for (const id in SETS) { const n = rpg.setCount(id); for (const t of SETS[id].tiers) if (t.stat && n >= t.n) { if (t.stat in m) m[t.stat] += t.v; else g[t.stat] += t.v; } }
     cachedStats = {
-      maxHp: Math.round((56.5 + 7 * L + 7.5 * a.vitality + g.maxHp) * (1 + 0.08 * k('vigor')) * m.maxHp),
+      maxHp: Math.round((56.5 + 7 * L + 7.5 * a.vitality + g.maxHp) * (1 + 0.08 * k('vigor')) * m.maxHp * (1 + 0.01 * rpg.offerings)),
       maxEnergy: Math.round((80 + 1.5 * L + 4 * a.spirit + g.maxEnergy) * (1 + 0.1 * k('conduit')) * m.maxEnergy),
       maxStamina: Math.round(88 + L + 2.4 * a.agility + g.maxStamina),
-      attack: Math.round((5.5 + 0.8 * L + 0.9 * a.might + g.attack) * (1 + 0.07 * k('edge')) * m.attack * 10) / 10,
+      attack: Math.round((5.5 + 0.8 * L + 0.9 * a.might + g.attack) * (1 + 0.07 * k('edge')) * m.attack * (1 + 0.01 * rpg.offerings) * 10) / 10,
       armor: Math.round((L + 0.5 * a.vitality + g.armor) * (1 + 0.12 * k('plate')) * m.armor),
       critChance: Math.min(0.6, 0.02 + 0.006 * a.agility + g.critChance + 0.04 * k('precision')),
       critDamage: 1.6 + g.critDamage + 0.2 * k('savage'),
@@ -572,7 +598,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
       stats[k] = (stats[k] || 0) + AFFIX[k].v(lvl) * (0.85 + 0.12 * r) * (0.85 + 0.3 * random()); used.push(k);
     }
     for (const k in stats) stats[k] = roundStat(k, stats[k]);
-    const weapon = slot === 'weapon', unique = r === 4 && !set && pick(weapon ? UNIQUES.weapon.filter((u) => (!kind || u[2] === kind) && (!element || u[3] === element)) : UNIQUES[slot]);
+    const weapon = slot === 'weapon', unique = r === 5 ? [pick(MYTHIC[slot]), 'Red all the way through. It is warm, and it is not finished.', kind || pick(Object.keys(WEAPONS)), element || pick(Object.keys(ELEMENTS))] : r === 4 && !set && pick(weapon ? UNIQUES.weapon.filter((u) => (!kind || u[2] === kind) && (!element || u[3] === element)) : UNIQUES[slot]);
     if (weapon) { kind = unique ? unique[2] : kind || (random() < 0.4 ? 'sword' : pick(['axe', 'spear', 'hammer'])); element = set ? element : unique ? unique[3] : element || (random() < ELEMENT_CHANCE[r] ? pick(Object.keys(ELEMENTS)) : null); }
     const base = (weapon ? WEAPONS[kind].bases : BASES[slot])[clamp(Math.floor((lvl - 1) / 3.2) + (random() < 0.3 ? 1 : 0), 0, 4)];
     let name, desc = pick(FLAVOUR[slot]);
@@ -611,7 +637,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
         weapon: starter('weapon', 'Pilgrim\u2019s Sword', { attack: 5 }, 'Given at the foot of the mountain. Few are returned.'), helm: null,
         chest: starter('chest', 'Traveller\u2019s Jerkin', { armor: 5, maxHp: 6 }, 'Good wool under old leather.'), gloves: null, boots: null, amulet: null,
       },
-      inventory: [], skills: {}, ranks: { wave: 0, nova: 0, aegis: 0, arrow: 0 }, skin, skins: [...skins], progress: { unlockedLevel: 0, cleared: [] },
+      inventory: [], skills: {}, ranks: { wave: 0, nova: 0, aegis: 0, arrow: 0 }, skin, skins: [...skins], offerings: 0, progress: { unlockedLevel: 0, cleared: [] },
     };
   }
 
@@ -643,14 +669,14 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     const cleared = Array.isArray(d.progress?.cleared) ? [...new Set(d.progress.cleared)].filter((i) => Number.isInteger(i) && i >= 0 && i <= LAST_LEVEL) : [];
     out.progress = { unlockedLevel: Math.max(int(d.progress?.unlockedLevel, 0, LAST_LEVEL, 0), ...cleared.map((i) => Math.min(LAST_LEVEL, i + 1)), 0), cleared };
     out.skins = Array.isArray(d.skins) ? d.skins.filter((i) => SKINS.some((s) => s.id === i)) : [];
-    if (cleared.includes(1)) out.skins.push('crimson');
-    if (cleared.includes(LAST_LEVEL)) out.skins.push('prism');
+    for (const s of SKINS) if (cleared.some((i) => s.clear <= i)) out.skins.push(s.id);
+    out.offerings = int(d.offerings, 0, MAX_OFFERINGS, 0);
     const sk = SKINS.find((s) => s.id === d.skin);
-    out.skin = sk && (!sk.lock || out.skins.includes(sk.id)) ? sk.id : 'aurora';
+    out.skin = sk && (rpg.skins.some((s) => s.id === sk.id && !s.lock) || out.skins.includes(sk.id)) ? sk.id : 'aurora';
     return out;
   }
   function apply(d) {
-    for (const k of ['level', 'xp', 'gold', 'points', 'skillPoints', 'potions', 'attrs', 'equipment', 'inventory', 'ranks', 'skin', 'progress']) rpg[k] = d[k];
+    for (const k of ['level', 'xp', 'gold', 'points', 'skillPoints', 'potions', 'attrs', 'equipment', 'inventory', 'ranks', 'skin', 'progress', 'offerings']) rpg[k] = d[k];
     for (const s of rpg.skills) s.rank = d.skills[s.id] || 0;
     for (const s of rpg.skins) s.unlocked = !s.lock || d.skins.includes(s.id);
     tranceStacks = 0; tranceUntil = windReady = -1;

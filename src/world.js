@@ -90,6 +90,7 @@ export function createWorld(G) {
       const item = G.rpg.rollLoot({ level: Math.max(G.rpg.level, 1), tier: 'chest' });
       if (item) G.rpg.addItem(item);
     }
+    G.rpg.chestSkin(c.tier === 'epic' ? 0.35 : 0.12);
     G.rpg.addGold(20 + Math.round(Math.random() * 20) + G.rpg.level * 6);
   }
   /** a forgotten sack: gold, a potion or a piece of gear */

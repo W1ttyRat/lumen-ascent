@@ -191,7 +191,7 @@ async function boot() {
     const pr = G.rpg.progress, i = G.levelIndex, last = i === LEVELS.length - 1;
     if (!pr.cleared.includes(i)) pr.cleared.push(i);
     pr.unlockedLevel = Math.max(pr.unlockedLevel, Math.min(i + 1, LEVELS.length - 1));
-    for (const s of G.rpg.skins) if ((s.id === 'crimson' && i >= 1) || (s.id === 'prism' && last)) { if (!s.unlocked) { s.unlocked = true; E.emit('toast', { text: `New skin unlocked: ${s.name}`, kind: 'legendary' }); } }
+    for (const s of G.rpg.skins) if (s.clear <= i) G.rpg.unlockSkin(s.id);
     G.rpg.save(); G.input.unlock(); G.ui.levelSummary({ name: G.level.name, ...run });
     G.state = last ? 'victory' : 'levelcomplete'; G.ui.show(G.state); G.audio.music('victory');
   }
