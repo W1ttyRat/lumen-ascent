@@ -380,7 +380,7 @@ export function createUi(G) {
     },
     death: () => `<div class="screen death"><h2>Your light fades</h2><div class="column">${btn('respawn', 'Rise at the last beacon', 'main')}${btn('quit', 'Quit to title')}</div></div>`,
     levelcomplete: () => won(summary.name || levelInfo(G.levelIndex || 0).name, 'The guardian has fallen. The way up is open.', `${btn('next', 'Climb on', 'main')}${btn('go:inventory', 'Inventory')}${btn('go:skills', 'Skills')}${btn('quit', 'Quit to title')}`),
-    victory: () => won('The summit is yours', 'The Broodmother\u2019s web is torn and the first light burns all the way down to the bottom of the world. Return to any level with your gear, your skills and the Prism skin.', btn('quit', 'Return to title', 'main')),
+    victory: () => won('The summit is yours', 'The devourer of dragons is dead, and the first light burns all the way down to the bottom of the world. Return to any level with your gear, your skills and the Prism skin.', btn('quit', 'Return to title', 'main')),
   };
   const pct = (v) => `${Math.round(v * 100)}%`, pct1 = (v) => `${+(v * 100).toFixed(1)}%`;
   function won(title, sub, buttons) {

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { lerp } from '../util.js';
 import { createHorror } from '../models/horror.js';
+import { createWorms } from '../models/worms.js';
 import { createKit, glowMat, V } from './kit.js';
 
 // name: x, top, z, radius
@@ -65,14 +66,14 @@ export function createLevel(G) {
   /* ---- sky pieces ---- */
   const sea = K.sheet(new THREE.CircleGeometry(420, 64).rotateX(-Math.PI / 2).translate(0, FLOOR + 32, 0), 'vec2 p=(vU-.5)*22.; float r=length(p); float a=fb(p*.8+vec2(uT*.02,0.)+fb(p*.5-uT*.015)*2.2), b=fb(p*2.+a*2.-uT*.03); float st=step(.985,h(floor(p*26.)))*h(floor(p*26.)+7.); vec3 c=mix(vec3(.02,.01,.07),uCol,smoothstep(.35,.85,a))+vec3(.1,.3,.6)*smoothstep(.55,.9,b)*.5+st*vec3(.8,.9,1.2)*(1.-a); gl_FragColor=vec4(c*.75,smoothstep(11.,6.,r));', '#4a1c96');
   const eye = K.sheet(new THREE.PlaneGeometry(190, 190), 'vec2 p=vU*2.-1.; float r=length(p), a=atan(p.y,p.x); float rays=fb(vec2(a*3.,r*3.-uT*.08))*.6+fb(vec2(a*9.,r*5.-uT*.12))*.4; float ring=exp(-abs(r-.43)*34.)*2.2, cor=smoothstep(1.,.42,r)*pow(rays,1.6)*1.6*step(.42,r); vec3 c=uCol*(ring+cor)+vec3(.7,.6,1.)*exp(-abs(r-.425)*90.)*1.6; float disc=smoothstep(.43,.42,r); gl_FragColor=vec4(c,max(disc,clamp(ring+cor,0.,1.)));', '#6a3cff', { fog: false }); const eyeMesh = group.children[group.children.length - 1]; eyeMesh.position.set(-120, 150, -230); eyeMesh.lookAt(0, 30, 0); eyeMesh.renderOrder = 1;
-  const horror = createHorror(); group.add(horror.mesh); K.disposables.push(horror);
+  const horror = createHorror(); group.add(horror.mesh); K.disposables.push(horror); const worms = createWorms(), ear = V(0, 0, 0), dir = V(0, 0, 0); group.add(worms.group); K.disposables.push(worms);
   const drift = []; for (let i = 0; i < 26; i++) { const a = R() * 6.283, m = new THREE.Mesh(new THREE.OctahedronGeometry(rr(0.2, 0.7)), mats.crystalF ||= new THREE.MeshStandardMaterial({ color: '#7a5cff', emissive: '#3a18a8', roughness: 0.1 })); m.scale.y = 2.2; m.position.set(Math.sin(a) * rr(20, 26), 58 + rr(-4, 9), Math.cos(a) * rr(20, 26)); m.userData.y = m.position.y; drift.push(m); group.add(m); }
   K.disposables.push(mats.crystalF);
   const lights = [[-22, 6, 52, '#5a8cff'], [-50, 9.5, 18, '#9a5cff'], [10, 28.5, -42, '#5ab4ff'], [44, 42.5, -14, '#9a5cff']].map(([x, y, z, c]) => { const l = new THREE.PointLight(c, 45, 18, 1.8); l.position.set(x, y, z); group.add(l); return l; });
 
   const heightAt = () => FLOOR, S = K.spawn(heightAt), C = (x, y, z, r = 3.2) => ({ pos: V(x, y, z), radius: r }), P = ([x, y, z]) => ({ pos: V(x, y, z) });
   return {
-    name: 'Shattered Firmament', subtitle: 'What was left when the sky came down', summit: 'the throne of the Hollow Star', group, heightAt, colliders, climbs: K.climbs, path: K.path, music: 'astral',
+    name: 'Shattered Firmament', subtitle: 'What was left when the sky came down', summit: 'the throne of the Hollow Star', group, heightAt, colliders, climbs: K.climbs, path: K.path, music: 'abyss', fatality: true,
     spawn: { pos: V(0, 0, 85), yaw: Math.PI }, bounds: { minX: -108, maxX: 108, minZ: -108, maxZ: 108 }, killY: -16, hazards: [],
     spawns: [S('voidling', -2, 0, 72, 15, 2), S('voidling', 5, 0, 74, 15, 2), S('stalker', -22, 3, 50, 15, 3), S('stalker', -26, 3, 54, 15, 3), S('voidling', -18, 3, 48, 15, 2), S('riftknight', -53, 6, 24, 15, 3), S('voidling', -47, 6, 21, 16, 2), S('voidling', -56, 6, 22, 16, 2),
       S('stalker', -30, 21, -20, 16, 3), S('riftknight', -27, 21, -27, 16, 3), S('voidling', -35, 21, -24, 16, 2), S('riftknight', 8, 25, -46, 16, 3), S('voidling', 4, 25, -42, 16, 2), S('voidling', 12, 25, -48, 16, 2), S('stalker', 44, 39, -14, 17, 3), S('stalker', 47, 39, -18, 17, 3), S('voidling', 41, 39, -13, 17, 2), S('riftknight', 50, 45, 25, 17, 2.5), S('voidling', 47, 45, 22, 17, 2), S('voidling', 53, 45, 21, 17, 2)],
@@ -81,10 +82,13 @@ export function createLevel(G) {
     chests: chests.map(([x, y, z, yaw, tier]) => ({ pos: V(x, y, z), yaw, tier })), potions: potions.map(P),
     merchant: { pos: V(12.5, 25, -38), yaw: -2.6 }, loot: islets.map(([x, y, z]) => V(x, y, z)),
     env: {
-      sky: { top: '#070318', horizon: '#3a1c78', bottom: '#0a0424', sunColor: '#cdb8ff', sunSize: 0.6, clouds: 0.12, cloudColor: '#5a3aa8', stars: 1, aurora: 0.9 }, sunDir: V(-0.42, 0.6, -0.55).normalize(), sunColor: '#c4b4ff', sunIntensity: 4.2, hemiSky: '#8a78e8', hemiGround: '#3a2a80', hemiIntensity: 2.0, envIntensity: 1.1,
-      fogColor: '#2a1660', fogDensity: 0.0045, heightFog: { y: -34, density: 0.02 }, exposure: 1.25, bloom: { strength: 0.6, radius: 0.7, threshold: 0.95 }, grade: { tint: '#f2eeff', saturation: 1.12, contrast: 1.04, vignette: 0.34 }, ambient: 'stardust',
+      sky: { top: '#070318', horizon: '#2c1150', bottom: '#080216', sunColor: '#cdb8ff', sunSize: 0.6, clouds: 0.12, cloudColor: '#5a3aa8', stars: 1, aurora: 0.4 }, sunDir: V(-0.42, 0.6, -0.55).normalize(), sunColor: '#c4b4ff', sunIntensity: 3.5, hemiSky: '#8a78e8', hemiGround: '#3a2a80', hemiIntensity: 1.7, envIntensity: 1.1,
+      fogColor: '#1c0c42', fogDensity: 0.0045, heightFog: { y: -34, density: 0.02 }, exposure: 1.25, bloom: { strength: 0.6, radius: 0.7, threshold: 0.95 }, grade: { tint: '#f2eeff', saturation: 1.0, contrast: 1.1, vignette: 0.46 }, ambient: 'stardust',
     },
-    update(dt, time) { horror.update(time); sea.uT.value = eye.uT.value = time; const p = 0.8 + 0.2 * Math.sin(time * 1.2); mats.glyph.color.setRGB(1.1 * p, 0.55 * p, 2.6 * p); drift.forEach((m, i) => { m.rotation.y = time * (0.3 + (i % 5) * 0.1); m.position.y = m.userData.y + Math.sin(time * 0.5 + i) * 0.5; }); lights.forEach((l, i) => { l.intensity = 45 * (0.85 + 0.15 * Math.sin(time * 0.9 + i * 2)); }); },
+    update(dt, time, who) {
+      if (horror.update(time)) { dir.copy(horror.mesh.position).sub(who).normalize(); G.audio?.play('horror_call', { pos: ear.copy(who).addScaledVector(dir, 30) }); G.vfx.shake?.(0.16, 3.5); } // it has noticed someone
+      const hole = worms.update(time); if (hole && hole.distanceTo(who) < 95) { G.audio?.play('worm_hole', { pos: ear.copy(hole) }); G.audio?.play('worm_call', { pos: ear }); if (hole.distanceTo(who) < 45) G.vfx.shake?.(0.12, 1.4); }
+      sea.uT.value = eye.uT.value = time; const p = 0.8 + 0.2 * Math.sin(time * 1.2); mats.glyph.color.setRGB(1.1 * p, 0.55 * p, 2.6 * p); drift.forEach((m, i) => { m.rotation.y = time * (0.3 + (i % 5) * 0.1); m.position.y = m.userData.y + Math.sin(time * 0.5 + i) * 0.5; }); lights.forEach((l, i) => { l.intensity = 45 * (0.85 + 0.15 * Math.sin(time * 0.9 + i * 2)); }); },
     dispose: K.dispose,
   };
 }

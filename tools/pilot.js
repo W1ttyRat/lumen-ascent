@@ -48,7 +48,7 @@ window.PILOT = async function (o = {}) {
     for (const e of EN.list) { const a = e.alive && e.atk; if (!a || !['melee', 'leap', 'charge'].includes(a.def.kind)) continue; const d = e.pos.distanceTo(p); if (d > 9) continue; const imp = a.data.rush ? d / a.def.speed - 0.1 : a.def.kind === 'charge' ? 9 : a.def.dur * 0.5 - a.t; if (imp < -0.05) continue; const r = decide(a, S.melee, imp, a.def.kind === 'charge' ? 'charge' : 'melee'); if (r) return r; }
     return null;
   }
-  const canFight = (x) => x.alive && !((ignore.get(x) || 0) > t) && Math.abs(x.pos.y - P.pos.y) < 3 && x.pos.distanceTo(P.pos) < (x.isBoss ? (x.active ? 40 : 6) : x.state === 'idle' ? 9 : 13);
+  const canFight = (x) => x.alive && x.hp > 0 && !((ignore.get(x) || 0) > t) && Math.abs(x.pos.y - P.pos.y) < 3 && x.pos.distanceTo(P.pos) < (x.isBoss ? (x.active ? 40 : 6) : x.state === 'idle' ? 9 : 13);
   const max = o.maxSeconds || 1500;
   while (t < max && !['levelcomplete', 'victory'].includes(G.state)) {
     t += dt; if (Math.round(t * 60) % 900 === 0) { manage(); await new Promise((r) => setTimeout(r, 0)); }
@@ -57,6 +57,7 @@ window.PILOT = async function (o = {}) {
     if (G.state !== 'playing') { rep.errors.push('unexpected state ' + G.state); break; }
     const e = P.climbing || !P.body.onGround ? null : EN.list.filter(canFight).sort((a, b) => a.pos.distanceTo(P.pos) - b.pos.distanceTo(P.pos))[0];
     let tx, tz; const w = path[wp]; atkCd -= dt; let fwd = false, keys = { left: false, right: false, back: false };
+    if (EN.dazed) inp.tap('interact');
     const danger = P.climbing ? null : threats();
     if (danger === 'dodge') { side = rand() < 0.5 ? -1 : 1; evade = { until: t + 0.1, side }; inp.tap('dodge'); } else if (danger === 'parry') blockUntil = t + 0.4; else if (danger === 'jump') inp.tap('jump');
     hold('block', t < blockUntil);

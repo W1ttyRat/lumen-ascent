@@ -117,7 +117,7 @@ const ABILITIES = [
   { id: 'wave', name: 'Lumen Wave', key: '1', icon: 'wave', cost: 24, cooldown: 6, unlockLevel: 1, mult: 1.4, desc: 'Hurl a crescent of light that cuts through every enemy in its path.' },
   { id: 'nova', name: 'Radiant Nova', key: '2', icon: 'nova', cost: 35, cooldown: 11, unlockLevel: 2, mult: 2.6, desc: 'Burst with light, wounding all nearby enemies and throwing them back.' },
   { id: 'aegis', name: 'Aegis', key: '3', icon: 'shield', cost: 40, cooldown: 20, unlockLevel: 4, mult: 1, desc: 'Raise a shield of light that absorbs damage and restores some life.' },
-  { id: 'arrow', name: 'Dawn Arrow', key: '4', icon: 'arrow', cost: 35, cooldown: 20, unlockLevel: 3, mult: 3, desc: 'Loose one great arrow of light that strikes hard from far away.' },
+  { id: 'arrow', name: 'Dawn Arrow', key: '4', icon: 'arrow', cost: 35, cooldown: 32, unlockLevel: 3, mult: 1.9, desc: 'Loose one great arrow of light that strikes hard from far away.' },
 ];
 /** Gold upgrades of the three abilities, ranks 1 to 3. player.js reads abilities[id].rank. */
 export const UPGRADES = {

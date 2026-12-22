@@ -276,7 +276,7 @@ export function createEnemies(G) {
   function hardReset(e) {
     cancelAttack(e); releaseToken(e);
     e.pos.copy(e.home); e.vel.set(0, 0, 0); e.mv.set(0, 0, 0); e.kb.set(0, 0, 0); e.yaw = e.homeYaw; e.hp = e.maxHp; e.barHp = 1; e.barT = 0; e.poise = e.maxPoise = e.def.poise;
-    e.vulnerable = 1; e.flying = !!e.def.hover; e.state = e.isBoss ? 'dormant' : 'idle'; e.hidden = e.isBoss; e.t = 0; e.blocked = 0; e.phase = 1; e.pendingPhase = false; e.active = false; e.last = null; e.plan = null; e.cds = {}; e.wait = 0; e.away = 0; e.guardUp = !!e.def.shield; e.onGround = false; e.ground = null;
+    e.vulnerable = 1; e.flying = !!e.def.hover; e.state = e.isBoss ? 'dormant' : 'idle'; e.hidden = e.isBoss; e.t = 0; e.blocked = 0; e.phase = 1; e.pendingPhase = false; e.active = false; e.last = null; e.plan = null; e.cds = {}; e.spared = false; e.wait = 0; e.away = 0; e.guardUp = !!e.def.shield; e.onGround = false; e.ground = null;
     e.px = e.pos.x; e.pz = e.pos.z; e.wander.copy(e.home); e.wanderT = rnd(1, 4);
     anim(e, 'spawn', 0.6); settle(e);
   }
@@ -813,6 +813,8 @@ export function createEnemies(G) {
       case 'attack': runAttack(e, dt); break;
       case 'recover': stop(e, dt); if (e.t > 0.2) facePlayer(e, dt, 5); if (e.t > e.stateDur) { releaseToken(e); setState(e, 'chase'); } break;
       case 'stagger': stop(e, dt); if (e.t > e.stateDur) { e.vulnerable = 1; e.poise = e.maxPoise; e.guardUp = !!def.shield; e.cool = Math.max(e.cool, 0.25); setState(e, 'chase'); } break;
+      case 'dazed': stop(e, dt); if ((e.dazeT -= dt) <= 0) { e.dazeT = 1.5; anim(e, 'stagger', 1.6); burst('magic', _c.set(e.pos.x, e.pos.y + e.height + 0.3, e.pos.z), { color: 0xffd27a, scale: 0.6, count: 7 }); }
+        if (e.t > e.stateDur) { e.spared = true; e.hp = Math.round(e.maxHp * 0.3); e.poise = e.maxPoise; setState(e, 'chase'); e.cool = 0.4; anim(e, 'spawn', 0.7); sound('roar', e.pos, { volume: 0.6 }); } break;
       case 'return': {
         const hx = e.home.x - e.pos.x, hz = e.home.z - e.pos.z, hl = Math.hypot(hx, hz);
         e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.2 * dt);
@@ -1267,7 +1269,7 @@ export function createEnemies(G) {
   }
   /** mult scales rpg.playerDamage. Returns {amount, crit, blocked, killed}, or null when nothing was hit. */
   function damage(e, mult = 1, o = {}) {
-    if (!e || !e.alive || e.hidden || Math.abs(e.sink) > 1 || !list.includes(e)) return null; // nothing to hit while it is under the sand or up on its thread
+    if (!e || !e.alive || e.hidden || e.state === 'dazed' || Math.abs(e.sink) > 1 || !list.includes(e)) return null; // nothing to hit while it is under the sand or up on its thread
     let r = G.rpg && G.rpg.playerDamage ? G.rpg.playerDamage(mult) : { amount: 14 * mult, crit: false };
     const base = r.amount * e.vulnerable;
     let amount = G.rpg && G.rpg.enemyMitigate ? G.rpg.enemyMitigate(base, e.armor, e.level) : base * (100 / (100 + e.armor)), crit = !!r.crit, blocked = false;
@@ -1291,7 +1293,7 @@ export function createEnemies(G) {
     if (G.vfx && G.vfx.damageNumber) guard('damageNumber', () => G.vfx.damageNumber(new V3(pos.x, e.pos.y + Math.min(e.height, 3.2) + 0.2, pos.z), amount, { crit, kind: 'enemy' }));
     emit('enemy:hit', { enemy: e, amount, crit, pos, blocked, kind });
     if (!e.alive || !list.includes(e)) return { amount, crit, blocked, killed: true }; // a listener finished it
-    if (e.hp <= 0) { if (o.knockback) { e.kb.x += dx * o.knockback; e.kb.z += dz * o.knockback; } die(e); return { amount, crit, blocked, killed: true }; }
+    if (e.hp <= 0) { if (o.knockback) { e.kb.x += dx * o.knockback; e.kb.z += dz * o.knockback; } if (daze(e)) return { amount, crit, blocked, killed: false }; die(e); return { amount, crit, blocked, killed: true }; }
     if (e.isBoss) {
       if (e.state === 'downed') return { amount, crit, blocked, killed: false };
       checkPhase(e); e.poise -= poiseHit * 0.6; e.poiseT = 4; if (e.poise <= 0 && e.state !== 'stagger') breakPoise(e);
@@ -1307,6 +1309,14 @@ export function createEnemies(G) {
     }
     return { amount, crit, blocked, killed: false };
   }
+  /** Where the level asks for it, nobody falls over: they stagger on the spot until the hero ends it by hand, or get back up once. */
+  const DAZE = 7;
+  function daze(e) {
+    if (!level.fatality || e.isBoss || e.summoned || e.spared) return false;
+    cancelAttack(e); releaseToken(e); e.hp = 0; e.burnT = e.chillT = 0; e.guardUp = false; e.vulnerable = 1; e.dazeT = 0; e.barT = 0; setState(e, 'dazed', DAZE); burst('parry', bodyPoint(e, _c).setY(e.pos.y + e.height), { scale: 1.2 }); sound('shield_break', e.pos, { volume: 0.5 }); emit('enemy:dazed', { enemy: e }); return true;
+  }
+  /** The finishing move is over: rewards, but no body left behind. */
+  function execute(e) { if (!e.alive) return; die(e); e.dead = 9; e.model.object.visible = false; }
   function die(e, silent = false) {
     if (!e.alive) return;
     e.alive = false; e.hp = 0; cancelAttack(e); releaseToken(e); setState(e, 'dead'); e.dead = 0; e.flying = false; e.mv.set(0, 0, 0); e.vulnerable = 1;
@@ -1354,12 +1364,12 @@ export function createEnemies(G) {
   function updateAfflictions(dt) {
     for (const m of fx.bolt || []) if (m.visible) { m.userData.t -= dt; m.userData.fade(Math.max(0, m.userData.t / 0.2)); if (m.userData.t <= 0) m.visible = false; }
     for (const e of [...list]) {
-      if (!e.alive) continue;
+      if (!e.alive || e.state === 'dazed') continue;
       if (e.chillT > 0) { e.chillT -= dt; if ((e.iceT -= dt) <= 0) { e.iceT = 0.25; burst('ice', bodyPoint(e, _c), { scale: 0.18, count: 3 }); } }
       if (e.burnT > 0 && e.state !== 'intro' && e.state !== 'phase' && e.state !== 'downed') {
         e.burnT -= dt; if ((e.burnN -= dt) > 0) continue; e.burnN = 0.5; burst('fire', bodyPoint(e, _c), { scale: 0.4, count: 7 });
         const n = Math.max(1, Math.round(e.burnD)); e.hp = Math.max(0, e.hp - n); e.barT = 5; if (G.vfx && G.vfx.damageNumber) guard('damageNumber', () => G.vfx.damageNumber(_c.setY(e.pos.y + Math.min(e.height, 3.2)), n, { kind: 'enemy', color: 0xff8a3a }));
-        if (e.hp <= 0) die(e); else if (e.isBoss) checkPhase(e);
+        if (e.hp <= 0) { if (!daze(e)) die(e); } else if (e.isBoss) checkPhase(e);
       }
     }
   }
@@ -1459,7 +1469,9 @@ export function createEnemies(G) {
   }
 
   return {
-    list, spawnLevel, update, clear, closest, damageInArc, damageInRadius, damage, nearest, mimic, nestling, respawnNonBoss, resetBoss, finish, rise, heir, succeed,
+    list, spawnLevel, update, clear, closest, damageInArc, damageInRadius, damage, nearest, mimic, nestling, respawnNonBoss, resetBoss, finish, execute, rise, heir, succeed,
+    /** The nearest staggering enemy within reach of a finishing move. */
+    get dazed() { let best = null, bd = 3.4; if (playerOk()) for (const e of list) if (e.state === 'dazed') { const d = e.pos.distanceTo(G.player.pos) - e.radius; if (d < bd) { bd = d; best = e; } } return best; },
     /** Nobody notices the hero for this many seconds, or before the first steps away from here, unless attacked. */
     calm(seconds) { calmT = time + seconds; calmAt = G.player.pos.clone(); },
     /** The boss, while it is down and the hero is close enough for the finisher. */

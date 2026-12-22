@@ -16,6 +16,7 @@ import { createWorld } from './world.js';
 import { createPreview } from './preview.js';
 import { createFinisher } from './finisher.js';
 import { createTiming } from './timing.js';
+import { createFatality } from './fatality.js';
 import { scatter } from './scatter.js';
 import { createCutscene } from './cutscene.js';
 import { createLevel as level1 } from './levels/level1.js';
@@ -66,7 +67,7 @@ async function boot() {
   G.preview = createPreview(G);
   G.enemies = createEnemies(G);
   G.player = createPlayer(G);
-  const world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G), timing = createTiming(G), powers = createSetPowers(G);
+  const world = G.world = createWorld(G), cutscene = createCutscene(G), finisher = createFinisher(G), timing = createTiming(G), fatality = createFatality(G), powers = createSetPowers(G);
   const run = { time: 0, kills: 0, xp: 0, gold: 0 };
   let menu = null, loading = false, panel = null, bossDead = 0, deadT = 0;
 
@@ -165,6 +166,9 @@ async function boot() {
     bossSeen = G.level; G.state = 'cutscene'; G.ui.show(null);
     cutscene.play(boss, () => { G.state = 'playing'; G.ui.show('hud'); G.ui.boss(boss); });
   });
+  E.on('enemy:finish', ({ enemy }) => {
+    if (G.state !== 'playing') return; G.state = 'cutscene'; G.ui.show(null); fatality.play(enemy, () => { G.state = 'playing'; G.ui.show('hud'); });
+  });
   E.on('boss:finish', ({ boss }) => {
     if (G.state !== 'playing') return; G.state = 'timing';
     timing.play(boss, (hit) => { // one try: miss it and the boss gets back up
@@ -217,7 +221,7 @@ async function boot() {
       if (bossDead > 0 && G.state === 'playing' && (bossDead -= dt) <= 0) completeLevel();
     } else if (s === 'timing') { timing.update(dt); G.vfx.update(dt * 0.3); if (G.state === 'timing') G.player.updateCamera(dt);
     } else if (G.state === 'cutscene') {
-      G.level.update?.(dt, G.time, G.player.pos); const show = finisher.on ? finisher : cutscene; show.update(dt); G.vfx.update(dt * show.speed);
+      G.level.update?.(dt, G.time, G.player.pos); const show = fatality.on ? fatality : finisher.on ? finisher : cutscene; show.update(dt); G.vfx.update(dt * show.speed);
     } else if (s === 'menu' && menu) {
       const a = Math.sin(G.time * 0.12) * 0.35 + 0.25, wide = innerWidth > 900;
       G.camera.fov = 38; G.camera.updateProjectionMatrix();
