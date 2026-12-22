@@ -72,16 +72,16 @@ const ENEMIES = {
   mimicling: { hp: 30, dmg: 15, armor: 0, xp: 8, gold: 0 },
   mimic: { hp: 120, dmg: 26, armor: 8, xp: 45, gold: 30 },
   mossking: { hp: 1600, dmg: 32, armor: 8, xp: 150, gold: 120, boss: true },
-  jotunn: { hp: 1850, dmg: 33, armor: 10, xp: 230, gold: 150, boss: true },
-  warlord: { hp: 1900, dmg: 34, armor: 12, xp: 430, gold: 200, boss: true },
-  scorpion: { hp: 1700, dmg: 48, armor: 17, xp: 620, gold: 300, boss: true },
-  nyxar: { hp: 1700, dmg: 47, armor: 16, xp: 700, gold: 320, boss: true },
-  broodmother: { hp: 1500, dmg: 54, armor: 16, xp: 900, gold: 420, boss: true },
-  kitsune: { hp: 1500, dmg: 52, armor: 15, xp: 1050, gold: 460, boss: true },
-  medusa: { hp: 1550, dmg: 53, armor: 16, xp: 1200, gold: 500, boss: true },
-  archmage: { hp: 1550, dmg: 54, armor: 15, xp: 1350, gold: 540, boss: true },
-  dragon: { hp: 1300, dmg: 55, armor: 17, xp: 700, gold: 300, boss: true },
-  hydra: { hp: 2600, dmg: 66, armor: 19, xp: 900, gold: 500, boss: true }, unbound: { hp: 1950, dmg: 72, armor: 20, xp: 2600, gold: 1800, boss: true },
+  jotunn: { hp: 1980, dmg: 36, armor: 10, xp: 230, gold: 150, boss: true },
+  warlord: { hp: 2050, dmg: 35, armor: 12, xp: 430, gold: 200, boss: true },
+  scorpion: { hp: 2030, dmg: 45, armor: 17, xp: 620, gold: 300, boss: true },
+  nyxar: { hp: 2060, dmg: 48, armor: 16, xp: 700, gold: 320, boss: true },
+  broodmother: { hp: 2220, dmg: 60, armor: 16, xp: 900, gold: 420, boss: true },
+  kitsune: { hp: 2380, dmg: 61, armor: 15, xp: 1050, gold: 460, boss: true },
+  medusa: { hp: 2650, dmg: 62, armor: 16, xp: 1200, gold: 500, boss: true },
+  archmage: { hp: 2850, dmg: 63, armor: 15, xp: 1350, gold: 540, boss: true },
+  dragon: { hp: 1300, dmg: 64, armor: 17, xp: 700, gold: 300, boss: true },
+  hydra: { hp: 2600, dmg: 68, armor: 19, xp: 900, gold: 500, boss: true }, unbound: { hp: 2650, dmg: 74, armor: 20, xp: 2600, gold: 1800, boss: true },
 };
 export const hpGrowth = (l) => 1 + 0.31 * (l - 1) + 0.003 * (l - 1) ** 2;
 export const damageGrowth = (l) => 1 + 0.175 * (l - 1) + 0.004 * (l - 1) ** 2;
@@ -96,7 +96,7 @@ const SKILLS = [
   { id: 'savage', name: 'Savage Light', branch: 'blade', icon: 'claw', maxRank: 3, requires: 'precision', row: 1, col: 1, desc: '+20% critical damage per rank.' },
   { id: 'trance', name: 'Battle Trance', branch: 'blade', icon: 'flame', maxRank: 1, requires: 'savage', branchPoints: 5, row: 2, col: 0.5, desc: 'Each kill grants +8% damage for 8 seconds. Stacks three times.' },
 
-  { id: 'wavemastery', name: 'Piercing Radiance', branch: 'radiance', icon: 'wave', maxRank: 3, requires: null, row: 0, col: 0, desc: 'Lumen Wave and Dawn Arrow deal 20% more damage per rank.' },
+  { id: 'wavemastery', name: 'Focused Light', branch: 'radiance', icon: 'wave', maxRank: 3, requires: null, row: 0, col: 0, desc: 'Lumen Wave and Dawn Arrow deal 20% more damage per rank.' },
   { id: 'conduit', name: 'Conduit', branch: 'radiance', icon: 'bolt', maxRank: 3, requires: null, row: 0, col: 1, desc: '+10% energy and +15% energy regeneration per rank.' },
   { id: 'starburst', name: 'Starburst', branch: 'radiance', icon: 'nova', maxRank: 3, requires: 'wavemastery', row: 1, col: 0, desc: 'Radiant Nova deals 20% more damage and recovers 8% faster per rank.' },
   { id: 'siphon', name: 'Soul Siphon', branch: 'radiance', icon: 'soul', maxRank: 2, requires: 'conduit', row: 1, col: 1, desc: 'Each kill restores 8 energy per rank.' },
@@ -114,14 +114,14 @@ export const BRANCHES = [
   { id: 'warden', name: 'Warden', desc: 'Life, armour and potions' },
 ];
 const ABILITIES = [
-  { id: 'wave', name: 'Lumen Wave', key: '1', icon: 'wave', cost: 24, cooldown: 6, unlockLevel: 1, mult: 1.4, desc: 'Hurl a crescent of light that cuts through every enemy in its path.' },
+  { id: 'wave', name: 'Lumen Wave', key: '1', icon: 'wave', cost: 24, cooldown: 6, unlockLevel: 1, mult: 0.7, desc: 'Hurl a crescent of light at the first enemy in its path.' },
   { id: 'nova', name: 'Radiant Nova', key: '2', icon: 'nova', cost: 35, cooldown: 11, unlockLevel: 2, mult: 2.6, desc: 'Burst with light, wounding all nearby enemies and throwing them back.' },
   { id: 'aegis', name: 'Aegis', key: '3', icon: 'shield', cost: 40, cooldown: 20, unlockLevel: 4, mult: 1, desc: 'Raise a shield of light that absorbs damage and restores some life.' },
   { id: 'arrow', name: 'Dawn Arrow', key: '4', icon: 'arrow', cost: 35, cooldown: 32, unlockLevel: 3, mult: 1.9, desc: 'Loose one great arrow of light that strikes hard from far away.' },
 ];
 /** Gold upgrades of the three abilities, ranks 1 to 3. player.js reads abilities[id].rank. */
 export const UPGRADES = {
-  wave: ['Holds two charges, so you can throw a second wave right away. They refill one at a time.', 'One far wider wave that hits a third harder.', 'The wave turns around and cuts again on its way back.'],
+  wave: ['Holds two charges, so you can throw a second wave right away. They refill one at a time.', 'A far wider wave that cuts straight through everyone in its path.', 'The wave turns around and cuts again on its way back.'],
   nova: ['A second, weaker burst follows the first.', 'Every burst reaches a third further.', 'A third burst follows the second.'],
   aegis: ['The shield bursts when it ends and wounds everything close by.', 'A 40% stronger shield that heals twice as much.', 'Whoever hits the shield is hurt in return.'],
   arrow: ['The arrow flies on through everyone it hits.', 'Looses three arrows at once. The outer two are weaker.', 'Every arrow explodes where it strikes.'],
@@ -140,7 +140,7 @@ const SKINS = [
   { id: 'seraph', name: 'Seraph', color: '#fff0b8', desc: 'Wings of white and gold, and a halo that hums.', clear: 8 },
   { id: 'dragon', name: 'Dragonlord', color: '#ff6a14', desc: 'Horns and wings of a dragon that did not need them any more.', gold: 25000 },
   { id: 'blood', name: 'Bloodlord', color: '#ff0a28', desc: 'Red wings, a black crown and a red halo. Nobody asks how you paid for it.', gold: 60000 },
-  { id: 'prism', name: 'Prism', color: '#ffffff', desc: 'Every colour at once, with the wings to carry it.', clear: LAST_LEVEL },
+  { id: 'prism', name: 'Prism', color: '#ffffff', desc: 'Armour as black as the first night, six wings of loose crystal, and a sun that turns behind your back.', clear: LAST_LEVEL },
 ];
 
 /* ------------------------------------------------------------------ items */
@@ -228,8 +228,8 @@ const RARITY_VALUE = [1, 1.8, 3.2, 6, 12, 36];
 const MYTHIC = { weapon: ['Godsbane', 'Red Verdict', 'The Last Argument'], helm: ['Gaze of the Red Moon', 'Tyrant\u2019s Brow'], chest: ['Heart of the Slaughter', 'Bloodforged Aegis'], gloves: ['Hands That Took the Throne', 'Red Right Hands'], boots: ['March of Ruin', 'Where No Grass Grows'], amulet: ['A Drop of the First Blood', 'The Beating Stone'] };
 export const RED_DAMAGE = 0.03;
 const TIER = {
-  common: { drop: 0.22, w: [58, 30, 10, 1.8, 0.2, 0] },
-  elite: { drop: 0.6, w: [24, 44, 24, 7, 1, 0.03] },
+  common: { drop: 0.07, w: [30, 45, 21, 3.6, 0.4, 0] },
+  elite: { drop: 0.25, w: [0, 50, 36, 12, 2, 0.06] },
   chest: { drop: 1, w: [0, 48, 36, 13, 3, 0.25] },
   boss: { drop: 1, w: [0, 0, 52, 36, 12, 1.5] },
 };

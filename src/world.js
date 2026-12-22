@@ -86,17 +86,13 @@ export function createWorld(G) {
     if (c.mimic) { c.open = true; c.t = 1; c.object.visible = false; c.collider.disabled = true; G.enemies.mimic(c.pos, c.yaw || 0, Math.max(1, G.rpg.level), c.tier === 'epic' ? 2 : 1); return; }
     c.open = true; G.events.emit('chest:open', { chest: c });
     G.vfx.burst('pickup', tmp.copy(c.pos).setY(c.pos.y + 0.8), { color: '#ffd27a' });
-    const count = c.tier === 'epic' || c.tier === 'boss' ? 2 : 1;
-    for (let i = 0; i < count; i++) {
-      const item = G.rpg.rollLoot({ level: Math.max(G.rpg.level, 1), tier: 'chest' });
-      if (item) G.rpg.addItem(item);
-    }
+    const item = G.rpg.rollLoot({ level: Math.max(G.rpg.level, 1), tier: c.tier === 'epic' ? 'boss' : 'chest' }); if (item) G.rpg.addItem(item); // one piece; the grand chests hold a rare one or better
     G.rpg.chestSkin(c.tier === 'epic' ? 0.35 : 0.12);
     G.rpg.addGold(20 + Math.round(Math.random() * 20) + G.rpg.level * 6);
   }
   /** a forgotten sack: gold, a potion or a piece of gear */
   function takeLoot(l) {
-    l.taken = true; l.object.visible = false; const r = Math.random(), item = r < 0.3 && G.rpg.rollLoot({ level: G.rpg.level, tier: 'chest', force: true });
+    l.taken = true; l.object.visible = false; const r = Math.random(), item = r < 0.12 && G.rpg.rollLoot({ level: G.rpg.level, tier: 'chest', force: true });
     if (item) G.rpg.addItem(item); else if (r > 0.65 || !G.rpg.addPotion()) G.rpg.addGold(15 + Math.round(Math.random() * 20) + G.rpg.level * 5);
     G.vfx.burst('pickup', tmp.copy(l.pos).setY(l.pos.y + 0.3), { color: '#ffd27a' }); G.audio.play('pickup', { pos: l.pos });
   }

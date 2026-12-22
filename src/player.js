@@ -204,7 +204,7 @@ export function createPlayer(G) {
   function fireAbility(id) {
     const ab = G.rpg.abilities[id], mult = num(ab.mult, 1), r = ab.rank | 0, t = act.target;
     if (id === 'wave') {
-      launch(id, t, 0, r > 1 ? mult * 1.35 : mult, r > 2);
+      launch(id, t, 0, mult, r > 2);
     } else if (id === 'arrow') {
       for (const off of r > 1 ? [0, -0.14, 0.14] : [0]) launch(id, t, off, mult * (off ? 0.45 : 1));
       G.vfx?.shake?.(0.2, 0.2);
@@ -225,7 +225,7 @@ export function createPlayer(G) {
   /** Sends a wave or an arrow toward the target, turned aside by off radians. Waves thrown aside curve back in on it. */
   function launch(id, t, off, mult, back = false) {
       const arrow = id === 'arrow', rank = G.rpg.abilities[id].rank | 0;
-      const w = { id, ...(arrow ? ARROW : WAVE), pos: center(V()), dir: V(), dist: 0, mult, hit: new Set(), aimed: arrow, back, returning: false, pierce: !arrow || rank > 0, blast: arrow && rank > 2, fx: G.vfx?.projectile?.(arrow ? 'dawnarrow' : 'lumenwave', { color }) };
+      const w = { id, ...(arrow ? ARROW : WAVE), pos: center(V()), dir: V(), dist: 0, mult, hit: new Set(), aimed: arrow, back, returning: false, pierce: rank > (arrow ? 0 : 1), blast: arrow && rank > 2, fx: G.vfx?.projectile?.(arrow ? 'dawnarrow' : 'lumenwave', { color }) };
       if (valid(t)) { w.dir.copy(t.pos).setY(t.pos.y + t.height * 0.5).sub(w.pos).normalize(); w.aimed = arrow || Math.abs(w.dir.y) > 0.12; if (!w.aimed) w.dir.setY(0).normalize(); } else w.dir.set(Math.sin(yaw), 0, Math.cos(yaw));
       if (!Number.isFinite(w.dir.x) || w.dir.lengthSq() < 0.5) w.dir.set(Math.sin(yaw), 0, Math.cos(yaw));
       if (off) w.dir.applyAxisAngle(UP, off);
@@ -523,7 +523,7 @@ export function createPlayer(G) {
       if (!Number.isFinite(pos.x + pos.y + pos.z + vel.x + vel.y + vel.z + yaw)) { place(respawnPoint.pos, respawnPoint.yaw); grace = 1; } else if (pos.y < num(lv.killY, -50)) fallRespawn();
       else if (grace <= 0) hazards(lv, dt);
     }
-    updateWaves(dt);
+    if (alive) G.arena?.hold(pos, vel); updateWaves(dt);
     syncModel(adt); updateMarker();
   }
 
