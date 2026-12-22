@@ -214,6 +214,8 @@ export function createPhysics() {
     },
     addCollider(c) { colliders.push(c); insert(c); return c; },
     heightAt: (x, z) => heightAt(x, z),
+    /** is something solid in the way of a thing r wide, standing at height y? */
+    blocked: (x, z, y, r) => query(x, z, r).some((c) => { const h = c.type === 'box' ? c.half.y : c.halfH; return c.center.y + h > y + 0.6 && c.center.y - h < y + 3 && separation(c, x, z).d < r; }),
     groundAt, moveCharacter, raycast, lineOfSight, findClimb, terrainNormal, query,
     get climbs() { return climbs; },
   };
