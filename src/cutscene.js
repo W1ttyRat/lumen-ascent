@@ -1,6 +1,7 @@
 // Boss cutscenes: a few camera shots for each boss's entrance and death.
 import * as THREE from 'three';
 import { lerp, smoothstep } from './util.js';
+import { makeThread } from './bossfx.js';
 
 // Shot: [seconds, subject, camera from, camera to, look height from, to, field of view, [[time, cue]...], speed of the world (1)]
 // 'boss' shots measure in boss heights: [toward the hero, sideways, up]. 'hero' and 'over' shots measure in metres: [toward the boss, sideways, up].
@@ -143,13 +144,14 @@ const DROP = 1.7, CLIMB = 1.8, FX = { mossking: 'stone', jotunn: 'ice', warlord:
 
 export function createCutscene(G) {
   const V = () => new THREE.Vector3(), from = V(), to = V(), look = V(), f = V(), s = V(), cam = V(), dir = V(), at = V();
-  let boss = null, done = null, shots = null, n = 0, t = 0, cue = 0, drop = -1, fallH = 0, climb = 0, form = 0, dying = false, speed = 1, prey = null, bite = -1;
+  let boss = null, done = null, shots = null, n = 0, t = 0, cue = 0, drop = -1, fallH = 0, climb = 0, form = 0, dying = false, speed = 1, prey = null, bite = -1, silk = 0; // silk: how long the strand has been hanging
+  const strand = makeThread(0xf4fbff, 0.14), tip = V(), knot = V(); G.scene.add(strand);
 
   const play3 = (name, o) => G.audio.play(name, { pos: boss.pos, ...o }), fx = (kind, scale, up = 0.2) => G.vfx.burst(kind, at.copy(boss.pos).setY(boss.pos.y + up), { scale });
   const CUES = {
     climb() { arrive(); climb = CLIMB; boss.model.play('spawn', 2.6); fx('dust', 2.5); play3('slam', { volume: 0.6 }); G.vfx.shake(0.25, 1.9); }, // up out of the ground
     rift() { arrive(); form = 1; boss.model.play('spawn', 2.6); boss.model.setDissolve(1); play3('nova', { volume: 0.7 }); fx('magic', 4, boss.height * 0.6); fx('nova', 2, boss.height * 0.5); G.vfx.shake(0.2, 1.2); }, // out of thin air
-    thread() { arrive(); boss.model.play('spawn', 4.2); play3('growl_wraith', { volume: 0.7 }); },
+    thread() { arrive(); boss.model.play('spawn', 4.2); silk = 0.001; play3('growl_wraith', { volume: 0.7 }); },
     crumble() { play3('stone_crumble'); fx('stone', 1.4); },
     crack() { play3('ice_hit'); fx('ice', 1.6); },
     slam() { boss.model.play('slam', 1.4); drop = 0.7; fallH = 0; },
@@ -185,7 +187,7 @@ export function createCutscene(G) {
     G.ui.cinema(true); aim(0);
   }
   function end() {
-    G.ui.cinema(false); speed = 1;
+    G.ui.cinema(false); speed = 1; silk = 0; strand.visible = false;
     if (!dying) { arrive(); boss.model.setDissolve(0); boss.model.object.position.copy(boss.pos); boss.t = boss.stateDur - 2; G.player.takeCamera(boss); } // the boss waits until the camera has arrived
     const fn = done; boss = done = prey = null; fn();
   }
@@ -211,6 +213,9 @@ export function createCutscene(G) {
       if (k > 0.6) prey.model.setDissolve((k - 0.6) / 0.4);
     }
     if (climb > 0) { climb -= dt; boss.model.object.position.y = boss.pos.y - boss.height * 1.15 * Math.max(0, climb / CLIMB) ** 1.6; if (Math.random() < dt * 14) fx(FX[boss.type], 1.6); }
+    if (silk > 0) { // she comes down on it; once she stands it snaps and is drawn back up
+      silk += dt; const up = Math.max(0, silk - 3.1) ** 2 * 22; boss.model.muzzle.getWorldPosition(tip); if (up === 0) knot.copy(tip); tip.copy(knot).y += up; at.copy(knot).y += 45; strand.visible = up < 44; strand.userData.set(tip, at);
+    }
     if (form > 0) { form = Math.max(0, form - dt / 1.7); boss.model.setDissolve(form); if (Math.random() < dt * 10) fx('magic', 1.6, boss.height * Math.random()); }
     G.player.hold(dt * speed, boss.pos); G.enemies.update(dt * speed); // only corpses move on during a cutscene
     for (const e of G.enemies.list) if (e.alive && !e.asleep) { e.model.setLocomotion(0); e.model.update(dt); }

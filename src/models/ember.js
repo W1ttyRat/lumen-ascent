@@ -405,7 +405,7 @@ function makeModel(G, type) {
   const muzzle = new THREE.Object3D(); { const [bn, p] = D.muzzle, b = rig.bones[rig.id[bn]]; muzzle.position.copy(v3(p).multiplyScalar(S).applyQuaternion(b.R.clone().invert())); bones[rig.id[bn]].add(muzzle); }
   const nc = rig.nc, cur = Float32Array.from(D.base), pose = Float32Array.from(D.base), snap = Float32Array.from(D.base), cp = new Float32Array(nc);
   const Wq = [], Wp = []; for (let i = 0; i < nb; i++) { Wq.push(new THREE.Quaternion()); Wp.push(new THREE.Vector3()); } const Aq = rig.bones.map(() => new THREE.Quaternion());
-  let act = null, actT = 0, actD = 1, snapT = 1, snapD = 0.12, speedT = 0, first = true, lastYaw = 0, disp = false;
+  let act = null, actT = 0, actD = 1, snapT = 1, snapD = 0.12, speedT = 0, first = true, lastYaw = 0, disp = false, back = false;
   const st = { t: Math.random() * 20, ph: Math.random(), speed: 0, turn: 0, dt: 0 }; const lastPos = new THREE.Vector3();
   const pset = (n, x, y = 0, z = 0) => { const c = rig.chan[n]; if (c === undefined) return; pose[c] += x; pose[c + 1] += y; pose[c + 2] += z; };
   const pset2 = (n, x, y = 0, z = 0) => { pset(n + 'L', x, y, z); pset(n + 'R', x, -y, -z); };
@@ -449,7 +449,8 @@ function makeModel(G, type) {
       const C = D.clips; name = C[name] ? name : name === 'attack2' || name === 'charge' || name === 'slam' ? 'attack1' : /hit|parr/.test(name) ? 'hit' : 'attack1'; if (act && act.hold && name !== 'spawn') return;
       snap.set(cur); snapT = first ? 1 : 0; act = C[name]; actD = max(0.05, duration); snapD = min(0.14, actD * 0.22); actT = 0;
     },
-    setLocomotion(s) { speedT = max(0, s || 0); },
+    /** negative = walking backwards: the same steps, played in reverse */
+    setLocomotion(s) { speedT = abs(s || 0); back = s < 0; },
     hitFlash() { U.uFlash.value = 1; },
     setDissolve(k) { k = clamp(k); U.uDis.value = k; const on = k <= 0; for (const m of meshes) { if (m.material.isShaderMaterial) m.visible = k < 0.6; else { m.castShadow = on; m.visible = k < 0.999; } } },
     update(dt) {
@@ -458,7 +459,7 @@ function makeModel(G, type) {
       const e = object.matrixWorld.elements, yaw = object.rotation.y; if (first) { lastPos.set(e[12], e[13], e[14]); lastYaw = yaw; }
       if (dt > 0) { st.turn = damp(st.turn, clamp(wrapAngle(yaw - lastYaw) / dt, -4, 4), 6, dt); const vx = clamp((e[12] - lastPos.x) / dt, -12, 12), vz = clamp((e[14] - lastPos.z) / dt, -12, 12), v = U.uVel.value; v.x = damp(v.x, -vx * 0.13, 6, dt); v.z = damp(v.z, -vz * 0.13, 6, dt); }
       lastYaw = yaw; lastPos.set(e[12], e[13], e[14]);
-      pose.set(D.base); D.loco(P, st);
+      pose.set(D.base); if (back) { st.dt = -dt; if (st.ph < 0.5) st.ph += 1; } D.loco(P, st);
       if (act) {
         actT += dt; const t = actT / actD; if (t >= 1 && !act.hold) { snap.set(cur); snapT = 0; snapD = 0.18; act = null; } else {
           sample(act, min(t, 1), cp); const out = act.hold ? 1 : 1 - smoothstep(0.82, 1, t), mv = smoothstep(0.4, 2, st.speed / S);
@@ -835,7 +836,7 @@ BUILD.warlord = () => {
   return finishDef(rig, B, base, clips, loco, { height: 5.5, radius: 1.3, bound: 8, muzzle: ['handL', [0, -0.18, 0.02]], maps: { flesh: 'skin', metal: 'darkmetal', wing: 'leather' }, scl: { flesh: 0.85, metal: 0.6 }, cs: 0.44, wind: 0.03 });
 };
 
-function finishDef(rig, B, base, clips, loco, o) { const c = compileClips(rig, base, clips), f = B.finish(), legCh = new Uint8Array(rig.nc); for (const l of rig.legs) for (const n of ['foot' + l.id, 'toe' + l.id]) for (let i = 0; i < 3; i++) legCh[rig.chan[n] + i] = 1; return { rig, ...f, ...c, loco, legCh, ...o }; }
+function finishDef(rig, B, base, clips, loco, o) { if (clips.charge) clips.charge.free ??= 0.85; for (const k of ['attack1', 'attack2']) if (clips[k]) clips[k].free ??= 0.6; const c = compileClips(rig, base, clips), f = B.finish(), legCh = new Uint8Array(rig.nc); for (const l of rig.legs) for (const n of ['foot' + l.id, 'toe' + l.id]) for (let i = 0; i < 3; i++) legCh[rig.chan[n] + i] = 1; return { rig, ...f, ...c, loco, legCh, ...o }; }
 
 export const models = { imp: (G) => makeModel(G, 'imp'), emberknight: (G) => makeModel(G, 'emberknight'), hellhound: (G) => makeModel(G, 'hellhound'), warlord: (G) => makeModel(G, 'warlord') };
 // the kit is shared with the desert and void creatures

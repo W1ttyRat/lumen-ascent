@@ -130,4 +130,11 @@ export function makePlanet(i) {
   if (i % 4 === 0 || i % 4 === 3) g.add(new THREE.Mesh(belt, shader(u, 'varying vec3 vO; void main(){ vO=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', 'uniform vec3 uB,uC; varying vec3 vO; void main(){ float r=length(vO), k=smoothstep(1.35,1.45,r)*smoothstep(2.15,2.,r)*(.35+.65*n(vec2(r*26.,1.))); gl_FragColor=vec4(mix(uB,uC,.4)*1.3,k*.85); }', { side: THREE.DoubleSide })));
   g.userData.set = (t) => { u.uT.value = t; }; g.userData.free = () => g.children.forEach((m) => m.material.dispose()); return hidden(g, 'planet');
 }
+/** A ball of blue foxfire: white heart, licking edge. */
+export function makeOrb(color) {
+  ball ||= new THREE.SphereGeometry(1, 36, 24); const u = { uT: { value: 0 }, uC: { value: new THREE.Color(color) } }, g = new THREE.Group(), vs = (k) => `uniform float uT; varying vec3 vO,vN,vV; void main(){ vO=position; vec3 p=position*(1.+${k}*(sin(position.x*7.+uT*5.)*sin(position.y*6.-uT*7.)*sin(position.z*8.+uT*4.))); vN=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(p,1.); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`;
+  g.add(new THREE.Mesh(ball, shader(u, vs('.1'), 'uniform float uT; uniform vec3 uC; varying vec3 vO,vN,vV; void main(){ float c=abs(dot(normalize(vN),normalize(vV))), f=fbm(vec2(atan(vO.z,vO.x)*2.+uT*.6,vO.y*3.-uT*1.4)); gl_FragColor=vec4(mix(uC*1.5,vec3(2.6,3.,3.4),smoothstep(.45,1.,c*.75+f*.45))+uC*pow(1.-c,2.)*2.,1.); }', { transparent: false, depthWrite: true })));
+  const halo = new THREE.Mesh(ball, shader(u, vs('.22'), 'uniform vec3 uC; varying vec3 vO,vN,vV; void main(){ float c=abs(dot(normalize(vN),normalize(vV))); gl_FragColor=vec4(uC*1.6,pow(c,2.2)*.42); }', { blending: THREE.AdditiveBlending })); halo.scale.setScalar(1.5); g.add(halo);
+  g.userData.set = (t) => { u.uT.value = t; }; g.userData.free = () => g.children.forEach((m) => m.material.dispose()); return hidden(g, 'orb');
+}
 export function disposeFx(o) { o.removeFromParent(); if (o.userData.free) return o.userData.free(); o.traverse((m) => { m.geometry?.dispose(); m.material?.dispose(); }); }

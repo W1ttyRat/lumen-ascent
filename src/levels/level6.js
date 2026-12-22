@@ -120,7 +120,7 @@ export function createLevel(G) {
     yolks.instanceMatrix.needsUpdate = husks.instanceMatrix.needsUpdate = yolks.instanceColor.needsUpdate = true;
   }
   for (const nest of nests) poseNest(nest, 0);
-  const HATCH = 4, WAKE = 4.5, CROWD = 6; let brood = []; // seconds from the first shake to hatching, how near wakes a nest, most hatchlings alive at once
+  const HATCH = 3.3, WAKE = 4.5, CROWD = 6; let brood = []; // seconds from the first shake to hatching, how near wakes a nest, most hatchlings alive at once
   function burstNest(nest, color) { nest.gone = true; poseNest(nest, 0); G.vfx?.burst?.('magic', ep.copy(nest.pos).setY(nest.pos.y + 0.5), { color, count: 40, scale: 1.4 }); }
   /** Weapons and abilities break nests: a circle, or a cone when an angle is given. */
   function smash(pos, range, yaw = 0, angle = 7) {

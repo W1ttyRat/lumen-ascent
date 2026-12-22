@@ -69,6 +69,7 @@ const ENEMIES = {
   apprentice: { hp: 50, dmg: 22, armor: 0, xp: 23, gold: 9 },
   tome: { hp: 46, dmg: 21, armor: 2, xp: 20, gold: 6 },
   golem: { hp: 200, dmg: 34, armor: 16, xp: 55, gold: 20 },
+  mimicling: { hp: 30, dmg: 15, armor: 0, xp: 8, gold: 0 },
   mimic: { hp: 120, dmg: 26, armor: 8, xp: 45, gold: 30 },
   mossking: { hp: 1600, dmg: 32, armor: 8, xp: 150, gold: 120, boss: true },
   jotunn: { hp: 1850, dmg: 33, armor: 10, xp: 230, gold: 150, boss: true },
