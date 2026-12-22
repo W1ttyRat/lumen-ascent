@@ -14,7 +14,7 @@ const SKINS = {
   solar: { a: 0xffc23a, b: 0xff8a10, metal: 0x75665a, trim: 0xc08a3c, cloth: 0x4a2a0a, rainbow: 0 },
   void: { a: 0x8a3bff, b: 0xff38d8, metal: 0x5f5876, trim: 0x8d7fae, cloth: 0x2a1a49, rainbow: 0 },
   crimson: { a: 0xff1a22, b: 0xff5a18, metal: 0x685a5e, trim: 0xa0664e, cloth: 0x560b10, rainbow: 0 },
-  prism: { a: 0xffffff, b: 0xffffff, metal: 0x747c8b, trim: 0xb79a63, cloth: 0x4a5070, rainbow: 1 },
+  prism: { a: 0xffffff, b: 0xffffff, metal: 0x16161f, trim: 0xe8ecff, cloth: 0x0b0a16, rainbow: 1 },
   wild: { a: 0x7dff4a, b: 0xffe08a, metal: 0x5a5240, trim: 0x8a6a3a, cloth: 0x1c3a14, rainbow: 0 },
   rime: { a: 0xbff2ff, b: 0x5ab4ff, metal: 0x8a9cae, trim: 0xd8ecf6, cloth: 0x1e4a72, rainbow: 0 },
   seraph: { a: 0xfff0b8, b: 0xffc04a, metal: 0xd6d2c6, trim: 0xe0b050, cloth: 0xb8a888, rainbow: 0 },
