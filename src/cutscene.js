@@ -187,7 +187,7 @@ export function createCutscene(G) {
     G.ui.cinema(true); aim(0);
   }
   function end() {
-    G.ui.cinema(false); speed = 1; silk = 0; strand.visible = false;
+    G.ui.cinema(false); speed = 1; silk = 0; bite = -1; strand.visible = false; // nothing of this scene may leak into the next one
     if (!dying) { arrive(); boss.model.setDissolve(0); boss.model.object.position.copy(boss.pos); boss.t = boss.stateDur - 2; G.player.takeCamera(boss); } // the boss waits until the camera has arrived
     const fn = done; boss = done = prey = null; fn();
   }
