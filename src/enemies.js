@@ -8,9 +8,14 @@ import { models as emberModels } from './models/ember.js';
 import { models as desertModels } from './models/desert.js';
 import { models as astralModels } from './models/astral.js';
 import { models as broodModels } from './models/brood.js';
-import { makeBolt, makeMist, makeTwister, makeBeam, makeHole, makeMound, makeWeb, makeThread, makeShadow, makeEgg, makePlanet, disposeFx } from './bossfx.js';
+import { models as foxModels } from './models/fox.js';
+import { models as gorgonModels } from './models/gorgon.js';
+import { models as arcaneModels } from './models/arcane.js';
+import { models as dragonModels } from './models/dragon.js';
+import { summitPatterns } from './summitbosses.js';
+import { makeVenom, makeBolt, makeMist, makeTwister, makeBeam, makeHole, makeMound, makeWeb, makeThread, makeShadow, makeEgg, makePlanet, disposeFx } from './bossfx.js';
 
-const FACTORIES = { alphahound: (G) => emberModels.hellhound(G), ...forestModels, ...frostModels, ...emberModels, ...desertModels, ...astralModels, ...broodModels };
+const FACTORIES = { alphahound: (G) => emberModels.hellhound(G), ...forestModels, ...frostModels, ...emberModels, ...desertModels, ...astralModels, ...broodModels, ...foxModels, ...gorgonModels, ...arcaneModels, ...dragonModels };
 const V3 = THREE.Vector3;
 const SLEEP_DIST = 60, HIDE_DIST = 110;
 const MAX_MELEE = 2, MAX_RANGED = 2;
@@ -67,6 +72,26 @@ const TYPES = {
     melee('scythe', 'attack1', 1.1, 3.0, 130, 1, { w: 3, knockback: 4, lunge: 3.5 }), melee('backhand', 'attack2', 1.3, 3.1, 130, 1.15, { w: 2, knockback: 5, lunge: 4 }), slam('guillotine', 'slam', 1.6, 2.4, 2.6, 1.55, { w: 1, cd: 5, knockback: 8 }), leap('ambush', 'slam', 1.5, 5, 11, 2.8, 1.3, { w: 2, cd: 7, knockback: 7 })] },
   mimic: { name: 'Mimic', elite: true, loot: 'chest', walk: 1.8, run: 5.2, sight: 24, poise: 90, circle: 3, cool: [0.6, 1.3], color: 0xffb030, attacks: [
     melee('chomp', 'attack1', 0.9, 2.0, 110, 1, { w: 3, lunge: 4.5 }), leap('lunge', 'attack2', 1.15, 3, 9, 2.0, 1.25, { w: 3, knockback: 6, cd: 3 }), melee('tongue', 'cast', 1.2, 3.6, 40, 0.8, { w: 2, knockback: 7, cd: 3 })] },
+  fox: { name: 'Ember Fox', walk: 2, run: 7.2, sight: 23, poise: 28, circle: 5, circleSpeed: 0.75, cool: [0.6, 1.4], color: 0x4ab8ff, attacks: [
+    melee('bite', 'attack1', 0.75, 1.8, 95, 0.9, { lunge: 4, w: 2 }), leap('pounce', 'attack2', 1.0, 3, 9, 1.9, 1.15, { w: 3, knockback: 4, cd: 3 }), shoot('foxfire', 'cast', 1.3, 'fireball', 15, 0.7, { min: 4, max: 15, home: 1.2, color: 0x4ab8ff, w: 1, cd: 6, status: 'fire' })] },
+  twintail: { name: 'Shadow Vixen', elite: true, walk: 1.8, run: 6.6, sight: 24, poise: 110, circle: 6, circleSpeed: 0.6, cool: [0.7, 1.5], color: 0x4a90ff, attacks: [
+    melee('bite', 'attack1', 0.85, 2.8, 100, 1, { lunge: 4.5, w: 3 }), melee('rake', 'attack2', 1.0, 3.0, 140, 1.05, { w: 2, knockback: 5, lunge: 3 }), leap('pounce', 'slam', 1.2, 4, 11, 3.0, 1.35, { w: 3, knockback: 8, cd: 4 }), shoot('foxfan', 'cast', 1.5, 'fireball', 15, 0.6, { min: 4, max: 17, count: 5, spread: 0.7, color: 0x4a90ff, cd: 7, status: 'fire' })] },
+  foxwisp: { name: 'Mask Spirit', walk: 1.8, run: 4.8, sight: 27, poise: 26, circle: 10, keep: [7, 14], hover: 0.6, blink: true, cool: [1.2, 2.1], color: 0x4ab8ff, attacks: [
+    shoot('wisp', 'cast', 1.4, 'fireball', 12, 0.85, { min: 3, max: 22, home: 2.6, splash: 1.2, color: 0x4ab8ff, w: 3, status: 'fire' }), shoot('charm', 'cast', 1.7, 'fireball', 17, 0.55, { min: 3, max: 18, count: 3, spread: 0.34, color: 0xff4a5a, cd: 5 }), melee('ram', 'attack1', 0.9, 1.9, 100, 0.8, { cd: 2, lunge: 4 })] },
+  foxblade: { name: 'Shrine Ronin', elite: true, walk: 1.6, run: 5.2, sight: 21, poise: 115, circle: 4.4, cool: [0.7, 1.5], color: 0x4ab8ff, attacks: [
+    melee('draw', 'attack1', 0.95, 3.1, 140, 1.1, { w: 3, knockback: 5, lunge: 5 }), melee('return', 'attack2', 1.1, 3.0, 140, 1.05, { w: 3, knockback: 5, lunge: 3.5 }), slam('mooncut', 'slam', 1.5, 2.4, 2.7, 1.5, { cd: 5, knockback: 8 }), charge('ghoststep', 1.25, 5, 13, 15, 1.2, { knockback: 7, cd: 6 })] },
+  viper: { name: 'Garden Viper', walk: 1.7, run: 5.8, sight: 22, poise: 24, circle: 4, circleSpeed: 0.7, cool: [0.7, 1.6], color: 0x7dff3a, attacks: [
+    melee('fangs', 'attack1', 0.7, 1.9, 80, 0.85, { lunge: 4, w: 3, status: 'poison' }), leap('spring', 'attack2', 1.0, 2.5, 7.5, 1.7, 1.05, { w: 2, knockback: 3, cd: 4, status: 'poison' }), shoot('spit', 'cast', 1.3, 'fireball', 16, 0.6, { min: 4, max: 15, color: 0x7dff3a, gravity: 4, cd: 4, status: 'poison' })] },
+  gorgon: { name: 'Gorgon Archer', walk: 1.6, run: 4.8, sight: 28, poise: 40, circle: 11, keep: [8, 16], cool: [1.0, 1.9], color: 0xb8ff5a, attacks: [
+    shoot('arrow', 'cast', 1.4, 'arrow', 29, 1.0, { min: 3, max: 25, gravity: 3, w: 3 }), shoot('stonearrow', 'cast', 1.9, 'arrow', 23, 0.6, { min: 5, max: 24, w: 1, cd: 9, scale: 1.6, status: 'stone', color: 0xc8c8b8 }), melee('lash', 'attack2', 0.95, 2.4, 130, 0.8, { knockback: 7, cd: 2 })] },
+  sentinel: { name: 'Marble Sentinel', elite: true, walk: 1.3, run: 3.9, sight: 19, poise: 130, circle: 4, cool: [0.9, 1.7], shield: true, color: 0xd8d4c4, attacks: [
+    melee('spear', 'attack1', 1.15, 3.6, 50, 1.15, { w: 3, knockback: 6, lunge: 4 }), melee('bash', 'attack2', 1.25, 2.5, 110, 1.1, { w: 2, knockback: 9, lunge: 3, heavy: true }), slam('toppling', 'slam', 1.7, 2.1, 3.0, 1.5, { cd: 6, knockback: 9, fx: 'stone' }), charge('phalanx', 1.5, 5, 12, 10.5, 1.2, { knockback: 10 })] },
+  apprentice: { name: 'Drowned Apprentice', walk: 1.4, run: 4.2, sight: 27, poise: 38, circle: 10, keep: [7, 14], blink: true, cool: [1.0, 1.9], color: 0x8a8aff, attacks: [
+    shoot('firebolt', 'cast', 1.4, 'fireball', 19, 0.8, { min: 3, max: 22, splash: 1.3, w: 2, status: 'fire' }), shoot('frostbolt', 'cast', 1.5, 'iceshard', 21, 0.6, { min: 3, max: 22, count: 3, spread: 0.2, w: 2, cd: 4 }), shoot('spark', 'cast', 1.3, 'fireball', 26, 0.7, { min: 4, max: 22, color: 0xc9a8ff, w: 1, cd: 5, status: 'shock' }), melee('staff', 'attack1', 1.0, 2.4, 110, 0.85, { knockback: 7, cd: 2 })] },
+  tome: { name: 'Hungry Grimoire', walk: 1.9, run: 5.8, sight: 24, poise: 22, circle: 5, circleSpeed: 0.8, hover: 0.5, cool: [0.7, 1.5], color: 0x8a6aff, attacks: [
+    melee('bite', 'attack1', 0.8, 1.8, 95, 0.95, { lunge: 5, w: 3 }), shoot('curse', 'cast', 1.4, 'fireball', 13, 0.65, { min: 4, max: 17, home: 2, color: 0x9a3cff, cd: 4, status: 'void' })] },
+  golem: { name: 'Rune Golem', elite: true, walk: 1.2, run: 3.7, sight: 19, poise: 150, circle: 4.6, cool: [1.0, 1.8], color: 0x8a8aff, attacks: [
+    melee('fist', 'attack1', 1.25, 3.0, 130, 1.1, { w: 3, knockback: 8, lunge: 3 }), slam('hammer', 'slam', 1.65, 2.2, 3.3, 1.6, { w: 2, cd: 4, knockback: 10 }), charge('boulder', 1.6, 6, 14, 11, 1.3, { knockback: 12, heavy: true, cd: 7 }), shoot('runes', 'cast', 1.7, 'fireball', 15, 0.6, { min: 5, max: 17, count: 5, spread: 0.8, color: 0x8a8aff, cd: 8 })] },
   mossking: { name: 'The Moss King', boss: true, walk: 3.0, run: 5.0, stalk: 1.4, poise: 190, thresholds: [0.6, 0.25], color: 0x8fe06a, tele: 0xff7a1e, adds: 'goblin', fx: 'stone' },
   jotunn: { name: 'Jötunn, the Pale Giant', boss: true, walk: 3.2, run: 5.6, stalk: 1.6, poise: 220, thresholds: [0.66, 0.33], color: 0x4aa8ff, tele: 0xff3348, fx: 'ice' },
   warlord: { name: 'Vharok, Infernal Warlord', boss: true, walk: 4.2, run: 7.0, stalk: 1.1, poise: 220, thresholds: [0.7, 0.35], color: 0xff5a20, tele: 0xff3a10, fx: 'fire' },
@@ -74,6 +99,12 @@ const TYPES = {
   scorpion: { name: 'Sahkra, the Dune Empress', boss: true, tempo: true, walk: 3.6, run: 8.2, stalk: 0.8, haste: 0.88, poise: 300, thresholds: [0.72, 0.4], color: 0xffb030, tele: 0xff5a1a, fx: 'stone' },
   nyxar: { name: 'Nyxar, the Hollow Star', boss: true, tempo: true, walk: 5.4, run: 9.2, stalk: 0.7, haste: 0.8, poise: 300, thresholds: [0.72, 0.4], color: 0xa45cff, tele: 0xff4ad0, fx: 'magic' },
   broodmother: { name: 'Ysmera, the Broodmother', boss: true, tempo: true, walk: 4.2, run: 8.4, stalk: 0.7, haste: 0.88, poise: 300, thresholds: [0.72, 0.4], color: 0xff3a48, tele: 0xff2a3c, adds: 'spiderling', fx: 'dust' },
+  kitsune: { name: 'Tamazusa, the Nine-Tailed', boss: true, tempo: true, walk: 5.6, run: 10.5, stalk: 0.5, haste: 0.82, poise: 310, thresholds: [0.72, 0.4], color: 0x4ab8ff, tele: 0x2a9aff, adds: 'fox', fx: 'magic' },
+  medusa: { name: 'Euryale, the Gorgon Queen', boss: true, tempo: true, walk: 5.0, run: 9.0, stalk: 0.6, haste: 0.82, poise: 330, thresholds: [0.72, 0.4], color: 0x9dff4a, tele: 0x8aff2a, adds: 'viper', fx: 'stone' },
+  archmage: { name: 'Veyra, the Drowned Archmage', boss: true, tempo: true, walk: 5.2, run: 9.0, stalk: 0.4, haste: 0.78, poise: 320, thresholds: [0.72, 0.4], color: 0x8a8aff, tele: 0xb08aff, fx: 'magic' },
+  // the dragon does not live to see its last phase: at the second threshold its heir takes over
+  dragon: { name: 'Vharoth, the Last Dragon', boss: true, tempo: true, heir: 'hydra', girth: 2.1, walk: 5.0, run: 9.5, stalk: 0.6, haste: 0.82, poise: 360, thresholds: [0.7, 0.35], color: 0xff5a1a, tele: 0xff3a10, fx: 'fire' },
+  hydra: { name: 'Ouranys, Devourer of Dragons', boss: true, tempo: true, girth: 2.6, walk: 5.4, run: 10.5, stalk: 0.3, haste: 0.74, poise: 420, thresholds: [0.7, 0.35], color: 0x2affd8, tele: 0x20e8ff, fx: 'ice' },
 };
 
 // Fallback numbers when rpg.enemyStats is missing or returns something unusable.
@@ -81,6 +112,7 @@ const BASE = {
   goblin: [46, 16, 2, 14, 6], archer: [36, 15, 1, 15, 7], brute: [130, 24, 8, 36, 18], wolf: [42, 15, 2, 15, 5], wraith: [48, 17, 2, 20, 9], frostguard: [120, 22, 12, 36, 18],
   imp: [36, 15, 1, 16, 7], emberknight: [125, 22, 14, 40, 20], hellhound: [54, 17, 3, 18, 7], alphahound: [150, 25, 9, 46, 18], mossking: [1250, 25, 8, 320, 160], jotunn: [1500, 27, 12, 460, 240], warlord: [1550, 29, 14, 700, 400],
   scarab: [40, 16, 4, 17, 6], acolyte: [50, 18, 2, 21, 9], jackal: [130, 23, 13, 42, 20], voidling: [46, 18, 1, 21, 9], stalker: [62, 19, 5, 22, 8], riftknight: [140, 24, 15, 44, 22], scorpion: [1600, 29, 14, 850, 500], nyxar: [1650, 30, 14, 1000, 600],
+  fox: [50, 19, 2, 19, 7], twintail: [165, 28, 9, 50, 22], foxwisp: [48, 20, 1, 22, 9], foxblade: [155, 28, 12, 50, 23], viper: [48, 19, 2, 20, 7], gorgon: [58, 21, 3, 24, 10], sentinel: [175, 28, 18, 52, 24], apprentice: [54, 21, 1, 24, 10], tome: [50, 20, 2, 22, 8], golem: [190, 30, 16, 55, 25], kitsune: [1750, 33, 14, 1400, 800], medusa: [1800, 34, 15, 1600, 900], archmage: [1800, 35, 14, 1800, 1000], dragon: [1500, 35, 16, 900, 500], hydra: [2300, 38, 17, 2600, 1600],
   spiderling: [44, 18, 2, 18, 6], hornet: [44, 19, 1, 21, 9], mantis: [150, 27, 12, 48, 22], mimic: [130, 24, 10, 45, 60], broodmother: [1700, 32, 14, 1200, 700],
 };
 
@@ -137,13 +169,13 @@ export function createEnemies(G) {
     const def = TYPES[type];
     if (!def) { console.warn('enemies: unknown type', type); return null; }
     const pool = reserve.get(type);
-    const model = ((o.summoned || type === 'mimic') && pool && pool.length && pool.pop()) || buildModel(type);
+    const model = ((o.summoned || o.heir || type === 'mimic') && pool && pool.length && pool.pop()) || buildModel(type);
     const s = readStats(type, lvl);
     const e = {
       id: nextId++, type, name: def.name, def, model, level: lvl, pos: new V3().copy(pos), vel: new V3(), yaw: o.yaw ?? rnd(-Math.PI, Math.PI),
       hp: s.maxHp, maxHp: s.maxHp, damage: s.damage, armor: s.armor, xp: s.xp, gold: s.gold,
       alive: true, isBoss: !!def.boss, isElite: !!def.elite, state: 'idle', phase: 1,
-      height: model.height || 1.7, radius: clamp(model.radius || 0.45, 0.3, def.boss ? 1.8 : 0.9),
+      height: model.height || 1.7, radius: clamp(model.radius || 0.45, 0.3, def.girth || (def.boss ? 1.8 : 0.9)),
       home: new V3().copy(pos), homeYaw: 0, patrol: o.patrol ?? 4, spawnIndex: o.spawnIndex ?? -1, summoned: !!o.summoned,
       onGround: false, ground: null, flying: !!def.hover,
       mv: new V3(), kb: new V3(), t: 0, stateDur: 0, cool: rnd(0.2, 0.9), cds: {}, atk: null, last: null, token: null,
@@ -174,7 +206,7 @@ export function createEnemies(G) {
   }
   function fillReserve() {
     if (level.chests?.length) stock('mimic', 1); // built with the level, so opening the wrong chest does not stutter
-    if (boss?.def.adds) stock(boss.def.adds, 2);
+    if (boss?.def.adds) stock(boss.def.adds, 2); if (boss?.def.heir) stock(boss.def.heir, 1);
   }
   function stock(t, n) {
     let a = reserve.get(t); if (!a) reserve.set(t, (a = []));
@@ -194,10 +226,11 @@ export function createEnemies(G) {
         boss.yaw = boss.homeYaw = Math.atan2(tc.x - boss.pos.x, tc.z - boss.pos.z) || 0; sync(boss);
       }
     }
-    fillReserve(); makeBars(); makeWaves(); if (boss) makeSpikes(); if (boss?.type === 'warlord') makePuddles();
-    const own = { jotunn: { mist: [makeMist(0xd8efff, 9.8, 26 * DEG)] }, scorpion: { mound: [makeMound(0xc99a5a)], twister: [0, 1, 2, 3, 4].map(() => makeTwister(0xe0b070)) }, nyxar: { hole: [makeHole(0xa45cff)], planet: Array.from({ length: 7 }, (_, i) => makePlanet(i)), beam: [0, 1, 2, 3].map(() => makeBeam(0xa45cff, 26)) }, broodmother: { web: Array.from({ length: 12 }, (_, i) => makeWeb(0xdfeef2, i * 2.4)), thread: [makeThread(0xeaf6ff)], shade: [makeShadow()], egg: [0, 1, 2, 3, 4].map(makeEgg) } }[boss?.type] || {};
+    fillReserve(); makeBars(); makeWaves(); if (boss) makeSpikes(); if (boss?.type === 'warlord' || boss?.type === 'dragon') makePuddles();
+    const own = { jotunn: { mist: [makeMist(0xd8efff, 9.8, 26 * DEG)] }, scorpion: { mound: [makeMound(0xc99a5a)], twister: [0, 1, 2, 3, 4].map(() => makeTwister(0xe0b070)) }, nyxar: { hole: [makeHole(0xa45cff)], planet: Array.from({ length: 7 }, (_, i) => makePlanet(i)), beam: [0, 1, 2, 3].map(() => makeBeam(0xa45cff, 26)) }, broodmother: { web: Array.from({ length: 12 }, (_, i) => makeWeb(0xdfeef2, i * 2.4)), thread: [makeThread(0xeaf6ff)], shade: [makeShadow()], egg: [0, 1, 2, 3, 4].map(makeEgg) },
+      medusa: { venom: Array.from({ length: 10 }, (_, i) => makeVenom(i)) }, archmage: { venom: Array.from({ length: 6 }, (_, i) => makeVenom(i)), hole: [makeHole(0x9a3cff)] }, dragon: { breath: [makeMist(0xff7a22, 17, 13 * DEG)] } }[boss?.type === 'hydra' ? 'dragon' : boss?.type] || {};
     fx = own; for (const o of Object.values(fx).flat()) G.scene.add(o);
-    if (boss?.type === 'nyxar') for (let i = 0; i < 4; i++) { const m = buildModel('nyxar'); m.setDissolve(0.4); m.object.visible = false; G.scene.add(m.object); phantoms.push({ m, t: 0, life: 0 }); }
+    if (boss?.type === 'nyxar' || boss?.type === 'kitsune') for (let i = 0; i < 4; i++) { const m = buildModel(boss.type); m.setDissolve(0.4); m.object.visible = false; G.scene.add(m.object); phantoms.push({ m, t: 0, life: 0 }); }
     if (G.events) offs.push(G.events.on('player:death', () => { playerDied = true; clearHazards(); }));
   }
   function clearHazards() {
@@ -267,7 +300,7 @@ export function createEnemies(G) {
     const a = e.atk; e.atk = null;
     for (let i = zones.length - 1; i >= 0; i--) if (zones[i].atk === a) { const z = zones[i]; if (z.tele) guard('tele cancel', () => z.tele.cancel()); zones.splice(i, 1); }
     if (a.tele) guard('tele cancel', () => a.tele.cancel());
-    e.sink = 0; if (fx.mound) fx.mound[0].visible = false; for (const o of [...(fx.beam || []), ...(fx.planet || []), ...(fx.hole || []), ...(fx.mist || []), ...(fx.thread || []), ...(fx.shade || [])]) o.visible = false;
+    e.sink = 0; if (fx.mound) fx.mound[0].visible = false; for (const o of [...(fx.beam || []), ...(fx.planet || []), ...(fx.hole || []), ...(fx.mist || []), ...(fx.breath || []), ...(fx.thread || []), ...(fx.shade || [])]) o.visible = false;
     if (e.isBoss) e.flying = false;
   }
   function begin(e, def, cues, dur, tick) {
@@ -304,7 +337,9 @@ export function createEnemies(G) {
   }
 
   // ───────── ground zones: telegraphed strikes (circle, cone, line) ─────────
+  let tuned = null; // extra options for zones laid by a shared helper
   function zone(e, o) {
+    if (tuned) o = { ...o, ...tuned };
     const z = { e, atk: null, t: 0, shape: 'circle', radius: 2, angle: Math.PI / 2, length: 0, yaw: 0, mult: 1, color: e.def.tele || e.def.color, fx: e.def.fx || 'stone', ...o, pos: new V3().copy(o.pos) };
     z.pos.y = groundY(z.pos.x, z.pos.z, z.pos.y + 1);
     z.tele = z.silent ? null : telegraph({ pos: z.pos.clone().setY(z.pos.y + 0.05), radius: z.radius, duration: z.delay, color: z.color, shape: z.shape, yaw: z.yaw, angle: z.angle, length: z.shape === 'line' ? z.length : z.radius });
@@ -319,13 +354,13 @@ export function createEnemies(G) {
   }
   function strikeZone(z) {
     const e = z.e;
-    if (z.shape === 'line') { for (let f = 1; f < z.length; f += z.step || 2.2) { _c.set(z.pos.x + Math.sin(z.yaw) * f, z.pos.y + 0.1, z.pos.z + Math.cos(z.yaw) * f); burst(z.fx, _c, { count: 10, scale: 1.2 }); if (z.spike) spike(_c, z.spikeFx || z.fx, z.spike); } }
-    else if (z.shape === 'cone') { for (let k = -1; k <= 1; k++) { const a = z.yaw + k * z.angle * 0.3; _c.set(z.pos.x + Math.sin(a) * z.radius * 0.65, z.pos.y + 0.3, z.pos.z + Math.cos(a) * z.radius * 0.65); burst(z.fx, _c, { count: 8 }); } }
-    else { _c.set(z.pos.x, z.pos.y + 0.1, z.pos.z); burst(z.big ? 'slam' : z.fx, _c, { count: z.big ? 26 : 12, scale: clamp(z.radius / 2.2, 0.7, 2.2), color: e.def.color }); if (z.big) burst(z.fx, _c, { count: 16, scale: 1.4 }); if (z.spike && !(z.chase && inZone(z))) spike(z.pos, z.spikeFx || z.fx, z.spike); }
+    if (z.shape === 'line') { for (let f = 1; f < z.length; f += z.step || 2.2) { _c.set(z.pos.x + Math.sin(z.yaw) * f, z.pos.y + 0.1, z.pos.z + Math.cos(z.yaw) * f); burst(z.fx, _c, { count: 10, scale: 1.2, color: z.tint }); if (z.spike) spike(_c, z.spikeFx || z.fx, z.spike); } }
+    else if (z.shape === 'cone') { for (let k = -1; k <= 1; k++) { const a = z.yaw + k * z.angle * 0.3; _c.set(z.pos.x + Math.sin(a) * z.radius * 0.65, z.pos.y + 0.3, z.pos.z + Math.cos(a) * z.radius * 0.65); burst(z.fx, _c, { count: 8, color: z.tint }); if (z.radius > 11) burst(z.fx, _c.set(z.pos.x + Math.sin(a) * z.radius * 0.35, z.pos.y + 0.3, z.pos.z + Math.cos(a) * z.radius * 0.35), { count: 8, color: z.tint }); } }
+    else { _c.set(z.pos.x, z.pos.y + 0.1, z.pos.z); burst(z.big ? 'slam' : z.fx, _c, { count: z.big ? 26 : 12, scale: clamp(z.radius / 2.2, 0.7, 2.2), color: z.tint ?? e.def.color }); if (z.big) burst(z.fx, _c, { count: 16, scale: 1.4, color: z.tint }); if (z.spike && !(z.chase && inZone(z))) spike(z.pos, z.spikeFx || z.fx, z.spike); }
     if (z.shake) shake(z.shake, 0.35);
     if (z.sound !== null) sound(z.sound || 'slam', z.pos);
     if (z.onStrike) z.onStrike(z);
-    if (playerOk() && inZone(z) && !z.chase?.caught) {
+    if (playerOk() && inZone(z) && !z.chase?.caught && !z.spare?.()) {
       _p.set(G.player.pos.x - z.pos.x, 0, G.player.pos.z - z.pos.z); if (_p.lengthSq() < 0.01 || z.shape !== 'circle') { toPlayer(e); _p.copy(_dir); }
       const r = hurtPlayer(e, z.mult, { knockback: z.knockback ?? 7, heavy: z.heavy !== false, unblockable: !!z.unblockable, remote: !!z.remote, root: z.root || (z.chase && ROOT_TIME), status: z.status }, _p);
       if (r === 'hit') z.onHit?.();
@@ -355,7 +390,7 @@ export function createEnemies(G) {
       m.visible = false; m.frustumCulled = false; m.name = 'shockwave'; G.scene.add(m); waveMeshes.push(m);
     }
   }
-  const SPIKE = { stone: [0x5b3d22, 0x24400c, 0.6], ice: [0xcdeeff, 0x3aa4f0, 0.9], fire: [0x2b1712, 0xff4708, 1.1], sting: [0x24150a, 0x6fc01a, 0.035], star: [0x2a1450, 0xa45cff, 1.6], web: [0x14090c, 0xff2030, 0.25] }; // colour, glow, glow strength
+  const SPIKE = { stone: [0x5b3d22, 0x24400c, 0.6], ice: [0xcdeeff, 0x3aa4f0, 0.9], fire: [0x2b1712, 0xff4708, 1.1], sting: [0x24150a, 0x6fc01a, 0.035], star: [0x2a1450, 0xa45cff, 1.6], web: [0x14090c, 0xff2030, 0.25], fox: [0x0c2448, 0x2a8cff, 0.55], ember: [0x2b1712, 0xff4708, 0.4], marble: [0x9a9a8c, 0x2a4a20, 0.15] }; // colour, glow, glow strength
   function makeSpikes() { // one shared shape: a tall cone with smaller ones leaning out of its foot
       const g = mergeGeometries([[0, 0, 1, 0.3, 0], [0.24, 0.1, 0.62, 0.2, -0.4], [-0.2, 0.18, 0.7, 0.2, 0.36], [0.02, -0.26, 0.5, 0.18, 0.1]].map(([x, z, l, r, a]) => new THREE.ConeGeometry(r, l, 6).toNonIndexed().translate(0, l / 2, 0).rotateZ(a).translate(x, -0.04, z))); g.computeVertexNormals();
       const mats = {}; for (const k in SPIKE) mats[k] = new THREE.MeshStandardMaterial({ color: SPIKE[k][0], emissive: SPIKE[k][1], emissiveIntensity: SPIKE[k][2], roughness: k === 'ice' ? 0.12 : 0.85 });
@@ -452,7 +487,7 @@ export function createEnemies(G) {
   function splashHit(p) {
     if (!p.splash) return;
     if (p.reflected) { damageInRadius({ pos: p.pos, radius: p.splash, mult: 0.8, knockback: 4, kind: 'reflect' }); return; }
-    if (playerOk() && G.player.pos.distanceTo(p.pos) < p.splash + PLAYER_R) hurtPlayer(p.e, p.mult * 0.6, { knockback: p.knockback, remote: true }, _p.subVectors(G.player.pos, p.pos).setY(0).lengthSq() > 1e-4 ? _p : _p.copy(p.vel));
+    if (playerOk() && G.player.pos.distanceTo(p.pos) < p.splash + PLAYER_R) hurtPlayer(p.e, p.mult * 0.6, { knockback: p.knockback, status: p.status, remote: true }, _p.subVectors(G.player.pos, p.pos).setY(0).lengthSq() > 1e-4 ? _p : _p.copy(p.vel));
   }
   function updateProjectiles(dt) {
     for (let i = projectiles.length - 1; i >= 0; i--) {
@@ -1005,7 +1040,7 @@ export function createEnemies(G) {
         }); a.turn = false; Object.assign(a.data, { y: y0, v: (rand() < 0.5 ? -1 : 1) * (0.42 + 0.08 * e.phase), now: 0, flip: 1.6, hit: 0 });
         for (let i = 0; i < n; i++) telegraph({ pos: e.pos.clone().setY(e.pos.y + 0.05), radius: 0.7, duration: 1.0, color: e.def.tele, shape: 'line', yaw: y0 + (i / n) * 6.283, angle: 0.5, length: level.boss.arena.radius * 1.5 });
       } },
-      { name: 'mirrors', min: 0, max: 40, dur: 1.4, recover: 1.3, w: 3, cd: 10, run(e, def) { // false stars surround the player and strike one after another
+      { name: 'mirrors', copies: true, min: 0, max: 40, dur: 1.4, recover: 1.3, w: 3, cd: 10, run(e, def) { // false stars surround the player and strike one after another
         anim(e, 'roar', 1.0); const n = Math.min(4, 2 + e.phase), a0 = rnd(0, 6.283), set = []; for (let i = 0; i < n && playerOk(); i++) { const g = phantoms[i], y = a0 + (i / n) * 6.283, c = inArena(e, new V3(G.player.pos.x + Math.sin(y) * 6.5, e.pos.y, G.player.pos.z + Math.cos(y) * 6.5), 1); g.pos = c; g.t = 0; g.life = 30; g.go = 0; g.m.object.visible = true; g.m.object.position.copy(c); g.m.object.rotation.y = y + Math.PI; g.m.play('spawn', 0.7); burst('magic', _c.copy(c).setY(c.y + 1.5), { color: e.def.color, count: 20 }); set.push(g); }
         sound('blink', e.pos); string(e, def, n + 1, (i, d) => { const g = set[i - 1]; if (!g || !playerOk()) return; const p = G.player.pos, y = Math.atan2(p.x - g.pos.x, p.z - g.pos.z); g.m.object.rotation.y = y; g.yaw = y; g.m.play('charge', d * 2); zone(e, { pos: g.pos, shape: 'line', radius: 1.2, length: 13, yaw: y, delay: d, mult: 0.85, remote: true, knockback: 6, step: 2.6, sound: 'blink', onStrike: () => { g.go = 1; g.life = g.t + 0.45; } }); });
       } },
@@ -1066,6 +1101,7 @@ export function createEnemies(G) {
         anim(e, 'cast', 1.6); begin(e, def, [[0.8, () => { const n = Math.min(fx.egg.length, 1 + e.phase), a0 = rnd(0, 6.283); sound('enemy_spawn', e.pos); for (let i = 0; i < n; i++) { const a = a0 + (i / n) * 6.283, m = fx.egg[i]; m.position.copy(inArena(e, _c.set(e.pos.x + Math.sin(a) * rnd(5, 8), e.pos.y, e.pos.z + Math.cos(a) * rnd(5, 8)), 1.5)); m.visible = true; m.userData.u = { e, t: rnd(-0.5, 0), w: i * 2 }; m.userData.set(time, 0); } }]], 1.6);
       } },
   ] });
+  Object.assign(PATTERNS, summitPatterns({ G, P, rnd, rand, begin, string, zone, wave, ringOf, rain, lob, fan, puddle, riftstep, flight, aim, muzzleOf, inArena, advance, turnNow, facePlayer, steer, stop, toPlayer, dir: _dir, anim, sound, burst, shake, playerOk, spawnProjectile, bolt, phantoms, groundY, telegraph, beat, spike, now: () => time, fx: () => fx, level: () => level, tune: (o) => { tuned = o; } }));
   /** Vanishes and appears r metres from the player. */
   function riftstep(e, r) {
     const p = G.player.pos, y = Math.atan2(e.pos.x - p.x, e.pos.z - p.z) + rnd(-1.2, 1.2), to = inArena(e, new V3(p.x + Math.sin(y) * r, e.pos.y, p.z + Math.cos(y) * r), e.radius + 0.4); to.y = groundY(to.x, to.z, e.pos.y + 1.5); if (Math.abs(to.y - e.pos.y) > 1.5) return;
@@ -1083,6 +1119,10 @@ export function createEnemies(G) {
       const u = m.userData.u, L = 11; u.t += dt; if (!u.e.alive) u.t = Math.max(u.t, L - 1); if (u.t >= L) { m.visible = false; continue; } m.userData.set(Math.min(clamp(u.t / 0.25), clamp(L - u.t)));
       const p = G.player.pos; if (playerOk() && Math.abs(p.y - m.position.y) < 0.4 && Math.hypot(p.x - m.position.x, p.z - m.position.z) < u.r * 0.9) G.player.mire?.();
     }
+    for (const m of fx.venom || []) if (m.visible) {
+      const u = m.userData.u; u.t += dt; if (!u.e.alive) u.t = Math.max(u.t, u.L - 1); if (u.t >= u.L) { m.visible = false; continue; } m.userData.set(time, Math.min(clamp(u.t / 0.3), clamp(u.L - u.t)));
+      const p = G.player.pos; if (u.t > 0.3 && playerOk() && Math.abs(p.y - m.position.y) < 0.4 && Math.hypot(p.x - m.position.x, p.z - m.position.z) < u.r * 0.85 && !G.player.poisoned) G.player.afflict?.('poison');
+    }
     for (const m of fx.egg || []) if (m.visible) {
       const u = m.userData.u, L = 4.2, p = G.player.pos; u.t += dt; m.userData.set(time + u.w, clamp(u.t / L));
       const crushed = u.t > 0.6 && Math.hypot(p.x - m.position.x, p.z - m.position.z) < 1.15 && Math.abs(p.y - m.position.y) < 1.2; if (u.t < L && !crushed && u.e.alive) continue;
@@ -1096,7 +1136,7 @@ export function createEnemies(G) {
     }
     for (const g of phantoms) if (g.m.object.visible) {
       g.t += dt; if (g.go) { g.pos.x += Math.sin(g.yaw) * 28 * dt; g.pos.z += Math.cos(g.yaw) * 28 * dt; g.m.object.position.copy(g.pos); }
-      if (g.t > g.life || (!g.go && boss?.atk?.def.name !== 'mirrors')) { g.m.object.visible = false; burst('magic', _c.copy(g.pos).setY(g.pos.y + 1.5), { color: 0xa45cff, count: 16 }); continue; } guard('phantom', () => g.m.update(dt));
+      if (g.t > g.life || (!g.go && !boss?.atk?.def.copies)) { g.m.object.visible = false; burst('magic', _c.copy(g.pos).setY(g.pos.y + 1.5), { color: boss?.def.color, count: 16 }); continue; } guard('phantom', () => g.m.update(dt));
     }
   }
   /** Take off, hang above the player, dive onto a telegraphed circle; repeated n times. */
@@ -1133,6 +1173,13 @@ export function createEnemies(G) {
     guard('flash', () => e.model.hitFlash()); if (G.vfx?.damageNumber) guard('damageNumber', () => G.vfx.damageNumber(_c.set(e.pos.x, e.pos.y + Math.min(e.height, 3.2) + 0.6, e.pos.z), amount, { crit: true, kind: 'enemy' }));
     emit('enemy:hit', { enemy: e, amount, crit: true, pos: e.pos.clone(), blocked: false, kind: 'finisher' }); return amount;
   }
+  /** The heir of a doomed boss, hidden until its cutscene wants it. It fights in its place from now on. */
+  function heir(e) {
+    const h = makeEnemy(e.def.heir, level.boss.arena.center, e.level + 1, { patrol: 0, heir: true }); h.home.copy(e.home); h.state = 'dormant'; h.hidden = true; h.model.object.visible = false;
+    h.pos.copy(e.pos); h.yaw = h.homeYaw = e.yaw; h.active = true; setState(h, 'intro', 2.4); sync(h); return h;
+  }
+  /** The old boss is gone, without loot or death cry; h is the boss now. */
+  function succeed(e, h) { removeEnemy(e); boss = h; }
   /** Bosses never just stand there: they run the player down, and circle once they are close. */
   function prowl(e, dt, k = 1) {
     const d = toPlayer(e), near = e.radius + 2.2, x = _dir.x, z = _dir.z; facePlayer(e, dt, 5);
@@ -1152,12 +1199,16 @@ export function createEnemies(G) {
     // the player ran away: give up and reset
     e.away = Math.hypot(p.x - arena.center.x, p.z - arena.center.z) > arena.radius * 1.4 + 4 || Math.abs(p.y - e.home.y) > 14 ? e.away + dt : 0;
     if (e.away > 7) { resetBoss(); return; }
+    if (e.pendingPhase && e.def.heir && e.phase === e.def.thresholds.length && !(e.atk && e.atk.data.air)) { // the dragon's last phase belongs to something bigger
+      e.pendingPhase = false; cancelAttack(e); clearHazards(); setState(e, 'doomed'); e.vulnerable = 0; anim(e, 'stagger', 3); emit('boss:heir', { boss: e }); return;
+    }
     if (e.pendingPhase && !(e.atk && e.atk.data.air)) {
       e.pendingPhase = false; e.phase++; cancelAttack(e); clearHazards(); setState(e, 'downed', DOWN_TIME); anim(e, 'die', 1.6); sound('roar', e.pos, { volume: 0.7 }); shake(0.5, 0.9);
       burst('parry', _c.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z), { scale: 3 }); emit('boss:down', { boss: e }); return;
     }
     switch (e.state) {
       case 'intro': stop(e, dt); if (alive) facePlayer(e, dt, 4); if (e.t > e.stateDur) { setState(e, 'fight'); e.rest = 0.4; } break;
+      case 'doomed': stop(e, dt); break;
       case 'downed': stop(e, dt); if (e.t > e.stateDur) rise(e); break;
       case 'phase': stop(e, dt); if (alive) facePlayer(e, dt, 4); if (e.roarT > 0 && (e.roarT -= dt) <= 0) { anim(e, 'roar', 1.4); sound('roar', e.pos); shake(0.5, 0.9); burst('nova', _c.set(e.pos.x, e.pos.y + 1, e.pos.z), { color: e.def.color, scale: 2 }); } if (e.t > e.stateDur) { setState(e, 'fight'); e.rest = 0.3; e.last = null; } break;
       case 'stagger': stop(e, dt); if (e.t > e.stateDur) { e.vulnerable = 1; e.poise = e.maxPoise; setState(e, 'fight'); e.rest = 0.3; } break;
@@ -1189,7 +1240,7 @@ export function createEnemies(G) {
   function stagger(e, dur) { cancelAttack(e); releaseToken(e); setState(e, 'stagger', dur); anim(e, 'stagger', dur); e.guardUp = false; e.mv.set(0, 0, 0); }
   function breakPoise(e) {
     if (e.atk && e.atk.data.air) { e.poise = e.maxPoise * 0.3; return; }
-    if (e.isBoss) { if (!e.active || e.state === 'intro' || e.state === 'phase' || e.state === 'downed') { e.poise = 1; return; } e.maxPoise *= 1.15; e.poise = e.maxPoise; e.vulnerable = 1.35; stagger(e, 2.6); burst('parry', _c.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z), { scale: 2 }); shake(0.3, 0.3); } else stagger(e, e.isElite ? 1.25 : 0.85);
+    if (e.isBoss) { if (!e.active || e.state === 'intro' || e.state === 'phase' || e.state === 'downed' || e.state === 'doomed') { e.poise = 1; return; } e.maxPoise *= 1.15; e.poise = e.maxPoise; e.vulnerable = 1.35; stagger(e, 2.6); burst('parry', _c.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z), { scale: 2 }); shake(0.3, 0.3); } else stagger(e, e.isElite ? 1.25 : 0.85);
   }
   /** mult scales rpg.playerDamage. Returns {amount, crit, blocked, killed}, or null when nothing was hit. */
   function damage(e, mult = 1, o = {}) {
@@ -1211,7 +1262,7 @@ export function createEnemies(G) {
     }
     if (e.isBoss && (e.state === 'intro' || e.state === 'phase')) amount *= 0.4;
     amount = Math.max(1, Math.round(amount));
-    e.hp = Math.max(0, e.hp - amount); e.barT = 5;
+    e.hp = Math.max(e.def.heir ? 1 : 0, e.hp - amount); e.barT = 5; // a boss with an heir is not the hero's to kill
     guard('flash', () => e.model.hitFlash());
     if (!blocked) burst(crit ? 'crit' : 'hit', pos, { dir: new V3(dx, 0.3, dz) });
     if (G.vfx && G.vfx.damageNumber) guard('damageNumber', () => G.vfx.damageNumber(new V3(pos.x, e.pos.y + Math.min(e.height, 3.2) + 0.2, pos.z), amount, { crit, kind: 'enemy' }));
@@ -1377,7 +1428,7 @@ export function createEnemies(G) {
   }
 
   return {
-    list, spawnLevel, update, clear, damageInArc, damageInRadius, damage, nearest, mimic, nestling, respawnNonBoss, resetBoss, finish, rise,
+    list, spawnLevel, update, clear, damageInArc, damageInRadius, damage, nearest, mimic, nestling, respawnNonBoss, resetBoss, finish, rise, heir, succeed,
     /** Nobody notices the hero for this many seconds, or before the first steps away from here, unless attacked. */
     calm(seconds) { calmT = time + seconds; calmAt = G.player.pos.clone(); },
     /** The boss, while it is down and the hero is close enough for the finisher. */

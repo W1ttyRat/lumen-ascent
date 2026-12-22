@@ -84,14 +84,14 @@ html { font-size: max(12px, min(1.02vw, 1.75vh)); }
 @keyframes deal { from { transform: translateY(.5rem) scale(.96); opacity: 0; } }
 
 /* level select */
-#ui .stages { display: grid; grid-template-columns: repeat(6, 13rem); gap: .9rem; }
-#ui .stage { position: relative; display: block; height: 27rem; overflow: hidden; border: 1px solid var(--line) !important; transition: border-color .2s, transform .2s; }
+#ui .stages { display: grid; grid-template-columns: repeat(5, 15.5rem); gap: .9rem; }
+#ui .stage { position: relative; display: block; height: 17.5rem; overflow: hidden; border: 1px solid var(--line) !important; transition: border-color .2s, transform .2s; }
 #ui .stage .art { position: absolute; inset: 0; } #ui .stage .art svg { transition: transform .8s ease-out; }
 #ui .stage:hover:not(:disabled), #ui.kbd .stage:focus { border-color: var(--lumen) !important; } #ui .stage:hover:not(:disabled) .art svg { transform: scale(1.05); }
-#ui .stage .txt { position: absolute; inset: auto 0 0; padding: 4rem 1.3rem 1.2rem; background: linear-gradient(0deg, rgb(5 8 11 / .95) 35%, transparent); }
-#ui .stage h3 { font-size: 1.45rem; line-height: 1.15; color: #fff; }
+#ui .stage .txt { position: absolute; inset: auto 0 0; padding: 3rem 1.1rem .9rem; background: linear-gradient(0deg, rgb(5 8 11 / .95) 35%, transparent); }
+#ui .stage h3 { font-size: 1.3rem; line-height: 1.15; color: #fff; }
 #ui .stage:disabled .art { filter: grayscale(.9) brightness(.45); }
-#ui .stage .lock { position: absolute; left: 50%; top: 34%; width: 3rem; height: 3rem; margin-left: -1.5rem; color: var(--ash); }
+#ui .stage .lock { position: absolute; left: 50%; top: 18%; width: 3rem; height: 3rem; margin-left: -1.5rem; color: var(--ash); }
 #ui .stage p { text-wrap: balance; } #ui .stage .done { color: var(--good); }
 
 /* loading */

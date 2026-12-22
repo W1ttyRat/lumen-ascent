@@ -46,8 +46,24 @@ export function createKit(G, seed) {
   /** soft shader sheet used for falling sand, flames, light */
   function sheet(g, frag, col, o = {}) { const u = { uT: { value: 0 }, uCol: { value: new THREE.Color(col) } }, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: u, vertexShader: 'varying vec2 vU; varying float vD; void main(){ vU=uv; vec4 mv=modelViewMatrix*vec4(position,1.); vD=-mv.z; gl_Position=projectionMatrix*mv; }',
     fragmentShader: `uniform float uT; uniform vec3 uCol; varying vec2 vU; varying float vD; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f*=f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y); } float fb(vec2 p){ return n(p)*.55+n(p*2.1+3.)*.3+n(p*4.3+9.)*.15; } void main(){ ${frag} }`, ...o }); disposables.push(m); const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 4; group.add(mesh); return u; }
+  /** ground mesh over a square of half size ext, shaped by heightAt; tint(x, z, h) shades it */
+  function terrain(heightAt, ext, n, mat, tint) {
+    const p = [], uv = [], idx = [], col = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const x = (i / n * 2 - 1) * ext, z = (j / n * 2 - 1) * ext, h = heightAt(x, z); p.push(x, h, z); uv.push(x / 4, z / 4); col.push(...tint(x, z, h)); }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i, b = a + n + 1; idx.push(a, b, b + 1, a, b + 1, a + 1); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+    disposables.push(mat); const mesh = new THREE.Mesh(g, mat); mesh.name = 'terrain'; mesh.receiveShadow = true; group.add(mesh); return mesh;
+  }
+  /** flames of one colour at a list of points [x, y, z, size] */
+  function flames(list, hot, edge) {
+    const gs = []; for (const [x, y, z, s = 1] of list) for (let k = 0; k < 3; k++) gs.push(new THREE.PlaneGeometry(s, s * 1.7).translate(0, s * 0.8, 0).rotateY(k * 1.047).translate(x, y, z)); const c2 = new THREE.Color(edge);
+    return sheet(mergeGeometries(gs), `float x=vU.x*2.-1., f=fb(vec2(vU.x*3.,vU.y*2.2-uT*1.8)); float w=(1.-vU.y)*.75*sqrt(clamp(vU.y*6.,0.,1.)); float a=smoothstep(0.,.5,w-abs(x+(f-.5)*.9*vU.y)+f*.25-.1)*(1.-vU.y); gl_FragColor=vec4(mix(vec3(${c2.r.toFixed(3)},${c2.g.toFixed(3)},${c2.b.toFixed(3)}),uCol,a)*a*2.2,1.);`, hot, { blending: THREE.AdditiveBlending });
+  }
+  /** a still sheet of water with moving glints, r wide */
+  const water = (x, y, z, w, d, col, glint = 0.5) => sheet(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).translate(x, y, z), `vec2 p=vU*vec2(${(w / 5).toFixed(1)},${(d / 5).toFixed(1)}); float a=fb(p+vec2(uT*.05,uT*.03)), b=fb(p*2.3-vec2(uT*.07,-uT*.04)+a); vec3 c=uCol*(.55+.7*a)+mix(uCol,vec3(.8,.85,.9),.5)*smoothstep(.6,.95,b)*${glint.toFixed(2)}; gl_FragColor=vec4(c,.92*smoothstep(400.,120.,vD)+.0);`, col);
+  /** low wall around a round arena with openings [yaw, half width in radians] */
+  function rim(mat, x, y, z, r, h, gaps, o = {}) { const n = Math.round(r * 1.7), w = Math.PI * r / n; for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; if (gaps.some(([g, d]) => Math.abs(Math.atan2(Math.sin(a - g), Math.cos(a - g))) < d)) continue; block(mat, x + Math.sin(a) * r, y + h * (o.ruin ? rr(0.6, 1.25) : 1), z + Math.cos(a) * r, w + 0.04, h + 0.5, 0.45, { yaw: a, ...o }); } }
   const spawn = (heightAt) => (type, x, y, z, level, patrol) => ({ type, pos: V(x, y ?? heightAt(x, z), z), level, patrol });
-  return { group, R, rr, put, bb, block, drum, stairs, climb, rock, walk, jump, up, finish, sheet, spawn, colliders, climbs, path, disposables, mats, dispose() { for (const d of disposables) d.dispose?.(); } };
+  return { group, terrain, flames, water, rim, R, rr, put, bb, block, drum, stairs, climb, rock, walk, jump, up, finish, sheet, spawn, colliders, climbs, path, disposables, mats, dispose() { for (const d of disposables) d.dispose?.(); } };
 }
 /** colour that glows through bloom */
 export const glowMat = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color(r, g, b), vertexColors: true });

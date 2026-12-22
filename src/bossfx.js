@@ -21,6 +21,7 @@ export function makeMist(color, length, halfAngle) {
       vP=position.xy; vS=aS.x*17.; vA=smoothstep(0.,.08,ph)*(1.-smoothstep(.72,1.,ph))*smoothstep(.5,2.6,-mv.z); gl_Position=projectionMatrix*mv; }`,
   `uniform float uT,uK; uniform vec3 uCol; varying vec2 vP; varying float vA,vS;
     void main(){ float r=length(vP), f=fbm(vP*1.7+vS+vec2(0.,-uT*.5)); float a=smoothstep(1.,.15,r+(f-.5)*.9)*vA*uK*.5; if(a<.004) discard; gl_FragColor=vec4(uCol*(.7+.65*f),a); }`)), 'mist', 9);
+  m.userData.tint = (c) => u.uCol.value.set(c);
   m.userData.set = (t, k, drop) => { u.uT.value = t; u.uK.value = k; u.uDrop.value = drop; };
   return m;
 }
@@ -100,6 +101,12 @@ export function makeBolt(color, n) {
   m.userData.fade = (k) => { mat.color.copy(base).multiplyScalar(k); }; return m;
 }
 /** Dark spot under something that hangs overhead, radius 1. set(strength) */
+/** a round pool of bubbling venom, radius 1 */
+export function makeVenom(i) {
+  const u = { uT: { value: 0 }, uK: { value: 0 } }, m = hidden(new THREE.Mesh(new THREE.CircleGeometry(1, 36).rotateX(-Math.PI / 2), shader(u, 'varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    `uniform float uT,uK; varying vec2 vP; void main(){ vec2 q=vP*2.6+${(i * 7.3).toFixed(1)}; float r=length(vP)+(fbm(q)-.5)*.35, a=smoothstep(uK*.9,uK*.78,r); if(a<.01) discard; float f=fbm(q*1.6+vec2(uT*.3,-uT*.22)), b=smoothstep(.62,.7,fbm(q*2.4-uT*.35)), rim=smoothstep(uK*.6,uK*.85,r); gl_FragColor=vec4(mix(vec3(.02,.07,.01),vec3(.24,.75,.05),f*f)+vec3(.35,.8,.1)*(b*.6+rim*.45),a*.9); }`, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), 'venom', 3);
+  m.userData.set = (t, k) => { u.uT.value = t; u.uK.value = k; }; return m;
+}
 export function makeShadow() {
   const u = { uK: { value: 0 } }, m = hidden(new THREE.Mesh(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), shader(u, 'varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     'uniform float uK; varying vec2 vP; void main(){ float r=length(vP), a=atan(vP.y,vP.x); float legs=smoothstep(.5,1.,abs(cos(a*4.)))*smoothstep(1.,.5,r)*.8; gl_FragColor=vec4(0.,0.,0.,max(smoothstep(.55,.3,r),legs)*uK); }', { polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })), 'shadow', 4);

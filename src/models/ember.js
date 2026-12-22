@@ -608,9 +608,9 @@ function fist(S, B, rig, bone, sc, o) { // closed hand gripping something along 
 function clothGrid(B, fn, nu, nv, wt, o) { const g = { p: [], i: [], uv: [] }; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = fn(i / nu, j / nv, i); g.p.push(...p); g.uv.push(i / nu * 0.0, j / nv * 0.9); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; g.i.push(a, a + 1, a + nu + 2, a, a + nu + 2, a + nu + 1); } for (let i = 0; i < g.uv.length; i += 2) { const k = i / 2; g.uv[i] = ((k % (nu + 1)) / nu) * 1.3; } calcN(g); B.add('wing', g, (x, y, z, k) => wt(floor(k / (nu + 1)) / nv), { fx: [0, 0, 0.92, 0], ...o }); }
 
 /** skeleton of an armoured man, 2.1 m tall; the left arm holds a shield unless arm says 'fk' */
-const knightRig = (arm = 'shield', scale = 1) => {
+const knightRig = (arm = 'shield', scale = 1, extra = []) => {
   const rig = new Rig([['pelvis', null, [0, 1.05, 0]], ['spine', 'pelvis', [0, 1.18, 0]], ['chest', 'spine', [0, 1.36, 0]], ['neck', 'chest', [0, 1.66, 0.01]], ['head', 'neck', [0, 1.74, 0.03]], ...armDefs([0.24, 1.555, 0], 0.62, 0.31, 0.285, 0, 0.07), ...legDefs([0.12, 1.01, 0], 0.46, 0.45, 0.012),
-    ['cape0', 'chest', [0, 1.56, -0.19]], ['cape1', 'cape0', [0, 1.18, -0.25]], ['cape2', 'cape1', [0, 0.8, -0.27]], ['tab0', 'pelvis', [0, 1.04, 0.17]], ['tab1', 'tab0', [0, 0.78, 0.18]]], scale);
+    ['cape0', 'chest', [0, 1.56, -0.19]], ['cape1', 'cape0', [0, 1.18, -0.25]], ['cape2', 'cape1', [0, 0.8, -0.27]], ['tab0', 'pelvis', [0, 1.04, 0.17]], ['tab1', 'tab0', [0, 0.78, 0.18]], ...extra], scale);
   for (const [s, L] of [[1, 'L'], [-1, 'R']]) { rig.legs.push({ id: L, bones: ['thigh' + L, 'shin' + L, 'foot' + L], pole: [0, 0, 1], pivot: [0.13 * s, 0, 0.07], yaw: 0.22 * s }); rig.arms.push({ id: L, bones: ['arm' + L, 'fore' + L, 'hand' + L], pole: [0.4 * s, -0.4, -0.8], mode: s > 0 ? arm : 'weapon' }); }
   return rig.finish();
 };
@@ -696,11 +696,11 @@ BUILD.emberknight = () => {
 /* =============================================================== HELLHOUND ================================================================= */
 const houndTail = [[0, 1.0, -0.8], [0, 0.98, -0.98], [0, 0.92, -1.16], [0, 0.88, -1.34], [0, 0.88, -1.52]];
 /** skeleton of a big four-legged beast */
-const houndRig = () => {
+const houndRig = ({ extra = [], at = {}, scale = 1 } = {}) => { // extra: more bones, at: moved bones
   const T = houndTail;
-  const rig = new Rig([['pelvis', null, [0, 0.98, -0.55]], ['spine', 'pelvis', [0, 1.0, -0.22]], ['chest', 'spine', [0, 0.98, 0.14]], ['neck', 'chest', [0, 1.08, 0.46]], ['neck2', 'neck', [0, 1.2, 0.66]], ['head', 'neck2', [0, 1.31, 0.84]], ['jaw', 'head', [0, 1.262, 0.89]],
+  const rig = new Rig([...[['pelvis', null, [0, 0.98, -0.55]], ['spine', 'pelvis', [0, 1.0, -0.22]], ['chest', 'spine', [0, 0.98, 0.14]], ['neck', 'chest', [0, 1.08, 0.46]], ['neck2', 'neck', [0, 1.2, 0.66]], ['head', 'neck2', [0, 1.31, 0.84]], ['jaw', 'head', [0, 1.262, 0.89]],
     ...[[1, 'L'], [-1, 'R']].flatMap(([s, L]) => [['scap' + L, 'chest', [0.12 * s, 1.06, 0.22]], ['fa' + L, 'scap' + L, [0.17 * s, 0.84, 0.42]], ['fb' + L, 'fa' + L, [0.19 * s, 0.6, 0.22]], ['fc' + L, 'fb' + L, [0.185 * s, 0.25, 0.27]], ['ha' + L, 'pelvis', [0.13 * s, 0.93, -0.58]], ['hb' + L, 'ha' + L, [0.18 * s, 0.62, -0.38]], ['hc' + L, 'hb' + L, [0.175 * s, 0.36, -0.76]], ['ear' + L, 'head', [0.055 * s, 1.385, 0.83]]]),
-    ...T.slice(0, 5).map((t, i) => ['tail' + i, i ? 'tail' + (i - 1) : 'pelvis', t])]);
+    ...T.slice(0, 5).map((t, i) => ['tail' + i, i ? 'tail' + (i - 1) : 'pelvis', t])].map((b) => (at[b[0]] ? [b[0], b[1], at[b[0]]] : b)), ...extra], scale);
   for (const [s, L] of [[1, 'L'], [-1, 'R']]) { rig.legs.push({ id: 'F' + L, bones: ['fa' + L, 'fb' + L, 'fc' + L], pole: [0.15 * s, 0, -1], pivot: [0.185 * s, 0, 0.32] }, { id: 'H' + L, bones: ['ha' + L, 'hb' + L, 'hc' + L], pole: [0.25 * s, 0, 1], pivot: [0.175 * s, 0, -0.67] }); }
   return rig.finish();
 };
@@ -839,4 +839,4 @@ function finishDef(rig, B, base, clips, loco, o) { const c = compileClips(rig, b
 
 export const models = { imp: (G) => makeModel(G, 'imp'), emberknight: (G) => makeModel(G, 'emberknight'), hellhound: (G) => makeModel(G, 'hellhound'), warlord: (G) => makeModel(G, 'warlord') };
 // the kit is shared with the desert and void creatures
-export { Rig, Sculpt, Builder, BUILD, makeModel, finishDef, sweep, plate, band, blob, claw, fist, clothGrid, armDefs, legDefs, bipedGait, knightRig, knightMoves, knightBody, knightCloth, houndRig, houndMoves, add3, mixv };
+export { Rig, Sculpt, Builder, BUILD, makeModel, finishDef, sweep, plate, band, blob, claw, fist, clothGrid, armDefs, legDefs, wingDefs, buildWing, bipedGait, knightRig, knightMoves, knightBody, knightCloth, houndRig, houndMoves, add3, mixv };

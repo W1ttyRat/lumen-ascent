@@ -23,9 +23,13 @@ import { createLevel as level3 } from './levels/level3.js';
 import { createLevel as level4 } from './levels/level4.js';
 import { createLevel as level5 } from './levels/level5.js';
 import { createLevel as level6 } from './levels/level6.js';
+import { createLevel as level7 } from './levels/level7.js';
+import { createLevel as level8 } from './levels/level8.js';
+import { createLevel as level9 } from './levels/level9.js';
+import { createLevel as level10 } from './levels/level10.js';
 import { clamp, noise2 } from './util.js';
 
-const LEVELS = [level1, level2, level3, level4, level5, level6];
+const LEVELS = [level1, level2, level3, level4, level5, level6, level7, level8, level9, level10];
 const SETTINGS_KEY = 'lumen-ascent-settings';
 const frame = () => new Promise((r) => { const t = setTimeout(r, 120); requestAnimationFrame(() => { clearTimeout(t); setTimeout(r, 0); }); });
 
@@ -163,6 +167,11 @@ async function boot() {
   E.on('boss:finish', ({ boss }) => {
     if (G.state !== 'playing') return; G.state = 'cutscene'; G.ui.show(null);
     finisher.play(boss, () => { G.state = 'playing'; G.ui.show('hud'); G.ui.boss(boss); G.enemies.rise(boss); });
+  });
+  E.on('boss:heir', ({ boss }) => { // something bigger eats the boss and takes its place
+    const h = G.enemies.heir(boss), go = () => { G.enemies.succeed(boss, h); G.audio.music('boss'); G.ui.boss(h); };
+    if (G.state !== 'playing') { h.hidden = false; go(); return; }
+    G.audio.music(null); G.ui.boss(null); G.state = 'cutscene'; G.ui.show(null); cutscene.feast(boss, h, () => { G.state = 'playing'; G.ui.show('hud'); go(); });
   });
   E.on('boss:down', () => G.ui.banner('Brought to its knees', 'Get close and finish it'));
   E.on('boss:death', ({ boss }) => {

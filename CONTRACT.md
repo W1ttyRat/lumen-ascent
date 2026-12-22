@@ -71,7 +71,7 @@ enemy {type,name,model,pos,yaw,vel,hp,maxHp,level,alive,isBoss,state,height,radi
 Enemies damage the player only through G.player.takeDamage(rawAmount, {attacker, dir:Vector3, knockback, heavy, unblockable}) -> 'hit'|'blocked'|'parried'|'dodged'
 ## src/player.js — `createPlayer(G) -> player`
 player {pos (feet Vector3), vel, yaw, hp, energy, stamina, shield, alive, model, cooldowns, body} ; spawn(pos,yaw) ; update(dt) ; updateCamera(dt) ; takeDamage(...) ; heal(n) ; kill() ; restore()
-## src/levels/level1.js ... level6.js — `export function createLevel(G) -> level` (may be async)
+## src/levels/level1.js ... level10.js — `export function createLevel(G) -> level` (may be async)
 level { name, subtitle, group:Object3D, heightAt(x,z)->y, colliders[], climbs[], spawn:{pos,yaw}, bounds:{minX,maxX,minZ,maxZ}, killY, hazards:[{type:'lava'|'water'|'spikes', test(pos)->bool, dps, instakill?}],
  spawns:[{type,pos,level,patrol?:radius}], boss:{type,pos,level,trigger:{center:Vector3,radius}, arena:{center,radius}}, checkpoints:[{pos,radius}], chests:[{pos,yaw,tier}], potions:[{pos}],
  path:[{pos:Vector3, move:'walk'|'jump'|'climb'}] ordered route spawn->boss (used for objective marker AND by the automatic completability bot: a straight line between consecutive points must be traversable; 'jump' = jump at the previous point toward this one; 'climb' = previous point is at the wall's foot facing it, this one is ~1.2 m past the top edge),

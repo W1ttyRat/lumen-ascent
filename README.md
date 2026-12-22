@@ -1,6 +1,6 @@
 # Lumen Ascent
 
-A 3D action RPG that runs in the browser: six levels, twenty enemy types, six bosses, levelling, loot, swords, axes, spears and hammers of fire, ice and lightning, a merchant who sells and gambles, chests that bite, armour and glowing skins.
+A 3D action RPG that runs in the browser: ten levels, thirty enemy types, eleven bosses, levelling, loot, swords, axes, spears and hammers of fire, ice and lightning, a merchant who sells and gambles, chests that bite, armour and glowing skins.
 
 ## Play
 Play online: https://w1ttyrat.github.io/lumen-ascent/

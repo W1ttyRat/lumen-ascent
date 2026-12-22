@@ -38,7 +38,7 @@ export const xpForLevel = (level) => 160 + 20 * level ** 2; // two or three leve
 /** mystery box odds; whatever is left over is an empty box */
 export const BOX = [['legendary', 0.04], ['epic', 0.1], ['rare', 0.18], ['potion', 0.17], ['gold', 0.26]];
 export const WAGER = { double: 0.42, jackpot: 0.02 };
-const LAST_LEVEL = 5; // index of the final level
+const LAST_LEVEL = 9; // index of the final level
 const ENEMIES = {
   goblin: { hp: 46, dmg: 18, armor: 2, xp: 14, gold: 4 },
   archer: { hp: 34, dmg: 16, armor: 0, xp: 15, gold: 5 },
@@ -59,6 +59,16 @@ const ENEMIES = {
   spiderling: { hp: 42, dmg: 20, armor: 2, xp: 16, gold: 4 },
   hornet: { hp: 40, dmg: 20, armor: 0, xp: 18, gold: 6 },
   mantis: { hp: 150, dmg: 32, armor: 12, xp: 42, gold: 16 },
+  fox: { hp: 46, dmg: 21, armor: 2, xp: 18, gold: 5 },
+  twintail: { hp: 175, dmg: 32, armor: 9, xp: 48, gold: 18 },
+  foxwisp: { hp: 42, dmg: 21, armor: 0, xp: 19, gold: 7 },
+  foxblade: { hp: 160, dmg: 33, armor: 12, xp: 48, gold: 18 },
+  viper: { hp: 46, dmg: 21, armor: 2, xp: 19, gold: 5 },
+  gorgon: { hp: 54, dmg: 22, armor: 3, xp: 23, gold: 8 },
+  sentinel: { hp: 185, dmg: 33, armor: 17, xp: 52, gold: 20 },
+  apprentice: { hp: 50, dmg: 22, armor: 0, xp: 23, gold: 9 },
+  tome: { hp: 46, dmg: 21, armor: 2, xp: 20, gold: 6 },
+  golem: { hp: 200, dmg: 34, armor: 16, xp: 55, gold: 20 },
   mimic: { hp: 120, dmg: 26, armor: 8, xp: 45, gold: 30 },
   mossking: { hp: 1600, dmg: 32, armor: 8, xp: 150, gold: 120, boss: true },
   jotunn: { hp: 1850, dmg: 33, armor: 10, xp: 230, gold: 150, boss: true },
@@ -66,6 +76,11 @@ const ENEMIES = {
   scorpion: { hp: 1700, dmg: 48, armor: 17, xp: 620, gold: 300, boss: true },
   nyxar: { hp: 1700, dmg: 47, armor: 16, xp: 700, gold: 320, boss: true },
   broodmother: { hp: 1500, dmg: 54, armor: 16, xp: 900, gold: 420, boss: true },
+  kitsune: { hp: 1500, dmg: 52, armor: 15, xp: 1050, gold: 460, boss: true },
+  medusa: { hp: 1550, dmg: 53, armor: 16, xp: 1200, gold: 500, boss: true },
+  archmage: { hp: 1550, dmg: 54, armor: 15, xp: 1350, gold: 540, boss: true },
+  dragon: { hp: 1300, dmg: 55, armor: 17, xp: 700, gold: 300, boss: true },
+  hydra: { hp: 2000, dmg: 57, armor: 18, xp: 2000, gold: 900, boss: true },
 };
 export const hpGrowth = (l) => 1 + 0.31 * (l - 1) + 0.003 * (l - 1) ** 2;
 export const damageGrowth = (l) => 1 + 0.175 * (l - 1) + 0.004 * (l - 1) ** 2;
@@ -366,7 +381,7 @@ export function createRpg(G = {}, { random = Math.random } = {}) {
     /** A piece of a set, a slot you still miss when there is one. Without a boss it leans towards the set you own most of. */
     rollSet({ level = rpg.level, boss, r = random() < 0.15 ? 4 : 3 } = {}) {
       const ids = Object.keys(SETS), owned = [...rpg.inventory, ...Object.values(rpg.equipment)].filter((x) => x?.set), most = ids.map((id) => [id, owned.filter((x) => x.set === id).length]).sort((a, b) => b[1] - a[1])[0];
-      const id = ids.find((k) => SETS[k].boss === boss) || (most[1] && random() < 0.7 ? most[0] : ids[int(G.levelIndex, 0, LAST_LEVEL, 0)]);
+      const id = ids.find((k) => SETS[k].boss === boss) || (most[1] && random() < 0.7 ? most[0] : ids[int(G.levelIndex, 0, LAST_LEVEL, 0) % ids.length]);
       const missing = SLOTS.filter((s) => !owned.some((x) => x.set === id && x.slot === s));
       return makeItem(pick(missing.length ? missing : SLOTS), r, int(level, 1, MAX_LEVEL, 1), SETS[id].kind, SETS[id].element, id);
     },
